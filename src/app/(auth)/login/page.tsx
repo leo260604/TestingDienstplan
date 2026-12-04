@@ -26,7 +26,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <LoginScreen
       demo={demo}
       next={next}
-      sso={entraEnabled()}
+      sso={await entraEnabled()}
       error={error === 'unknown-account' ? 'Dieses Microsoft-Konto ist keinem Mitarbeiter zugeordnet.' : error ? 'Die Anmeldung ist fehlgeschlagen.' : ''}
       stats={`${teams.length} Teams · ${staffCount} Mitarbeiter · alle Schichten auf einen Blick.`}
       heroDuty={duty ? { title: `${duty.shift} · ${duty.start}–${duty.end}`, sub: `${duty.team?.name || ''} · ${today.filter((e) => e.kind === 'DIENSTPLAN' && e.teamId === duty.teamId).length} Mitarbeiter` } : null}

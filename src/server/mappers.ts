@@ -38,6 +38,7 @@ export const toPerson = (e: P.Employee): Person => ({
   teamsPhone: e.teamsPhone || '',
   photo: e.photo || '',
   role: e.roleName,
+  azure: !!e.azureId,
 });
 
 export const toTeam = (t: P.Team & { members: P.TeamMember[] }): Team => ({

@@ -1,5 +1,6 @@
 /* NextAuth (Auth.js v5) – Anmeldung
-   1. Microsoft Entra ID (Firmen-SSO), wenn AUTH_MICROSOFT_ENTRA_ID_* gesetzt ist
+   1. Microsoft Entra ID (Firmen-SSO) – eingerichtet unter Einstellungen → Microsoft 365
+      oder über die Umgebungsvariablen AUTH_MICROSOFT_ENTRA_ID_ID / _SECRET / _ISSUER
    2. E-Mail + Passwort (für Personen mit hinterlegtem Passwort-Hash)
    3. Demo-Anmeldung „Benutzer wählen“ – nur mit AUTH_DEMO_LOGIN=true
    Die Rolle wird nie im Token gespeichert, sondern bei jeder Anfrage frisch aus der Datenbank gelesen
@@ -11,15 +12,29 @@ import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { authConfig } from './auth.config';
 import { prisma } from './server/db';
+import { azureConfig, configComplete } from './server/graph';
 
 export const demoLoginEnabled = () => process.env.AUTH_DEMO_LOGIN === 'true';
-export const entraEnabled = () => !!process.env.AUTH_MICROSOFT_ENTRA_ID_ID && !!process.env.AUTH_MICROSOFT_ENTRA_ID_SECRET;
+
+/** Zugangsdaten für „Mit Microsoft anmelden“: zuerst aus Einstellungen → Microsoft 365, sonst aus Umgebungsvariablen */
+async function entraLogin(): Promise<{ clientId: string; clientSecret: string; issuer?: string } | null> {
+  try {
+    const cfg = await azureConfig();
+    if (cfg.integ.login.enabled && configComplete(cfg)) return { clientId: cfg.clientId, clientSecret: cfg.secret, issuer: `https://login.microsoftonline.com/${cfg.tenantId}/v2.0` };
+  } catch (e) {
+    console.error('Microsoft-Anmeldung: Einstellungen nicht lesbar', e);
+  }
+  if (process.env.AUTH_MICROSOFT_ENTRA_ID_ID && process.env.AUTH_MICROSOFT_ENTRA_ID_SECRET)
+    return { clientId: process.env.AUTH_MICROSOFT_ENTRA_ID_ID, clientSecret: process.env.AUTH_MICROSOFT_ENTRA_ID_SECRET, issuer: process.env.AUTH_MICROSOFT_ENTRA_ID_ISSUER };
+  return null;
+}
+export const entraEnabled = async () => !!(await entraLogin());
 
 class InactiveUser extends CredentialsSignin {
   code = 'inactive';
 }
 
-const providers = [
+const baseProviders = [
   Credentials({
     id: 'password',
     name: 'E-Mail & Passwort',
@@ -46,30 +61,28 @@ const providers = [
       return { id: emp.id, name: emp.name, email: emp.email };
     },
   }),
-  ...(entraEnabled()
-    ? [
-        MicrosoftEntraID({
-          clientId: process.env.AUTH_MICROSOFT_ENTRA_ID_ID,
-          clientSecret: process.env.AUTH_MICROSOFT_ENTRA_ID_SECRET,
-          issuer: process.env.AUTH_MICROSOFT_ENTRA_ID_ISSUER,
-        }),
-      ]
-    : []),
 ];
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
-  ...authConfig,
-  providers,
-  callbacks: {
-    ...authConfig.callbacks,
-    /** SSO: nur Personen, die als Mitarbeiter (gleiche E-Mail) angelegt sind */
-    async signIn({ user, account }) {
-      if (account?.provider !== 'microsoft-entra-id') return true;
-      const email = user.email?.toLowerCase();
-      const emp = email ? await prisma.employee.findUnique({ where: { email } }) : null;
-      if (!emp || !emp.active) return '/login?error=unknown-account';
-      user.id = emp.id;
-      return true;
+
+export const { handlers, auth, signIn, signOut } = NextAuth(async () => {
+  const entra = await entraLogin();
+  return {
+    ...authConfig,
+    providers: [...baseProviders, ...(entra ? [MicrosoftEntraID({ ...entra, authorization: { params: { scope: 'openid profile email User.Read' } } })] : [])],
+    callbacks: {
+      ...authConfig.callbacks,
+      /** SSO: nur Personen, die als Mitarbeiter angelegt sind – Zuordnung über die Entra-Objekt-ID, sonst über die E-Mail */
+      async signIn({ user, account, profile }) {
+        if (account?.provider !== 'microsoft-entra-id') return true;
+        const p = (profile || {}) as { oid?: string; preferred_username?: string; upn?: string; email?: string };
+        const oid = typeof p.oid === 'string' ? p.oid : '';
+        const mails = [user.email, p.email, p.preferred_username, p.upn].filter((x): x is string => typeof x === 'string' && x.includes('@')).map((x) => x.toLowerCase());
+        const emp = (oid ? await prisma.employee.findUnique({ where: { azureId: oid } }) : null) || (mails.length ? await prisma.employee.findFirst({ where: { email: { in: mails } } }) : null);
+        if (!emp || !emp.active) return '/login?error=unknown-account';
+        if (oid && emp.azureId !== oid) await prisma.employee.update({ where: { id: emp.id }, data: { azureId: oid } }).catch(() => undefined);
+        user.id = emp.id;
+        return true;
+      },
     },
-  },
+  };
 });

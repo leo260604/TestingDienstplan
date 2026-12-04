@@ -36,6 +36,8 @@ export interface Person {
   teamsPhone: string;
   photo: string;
   role: string;
+  /** Mit Microsoft Entra ID verknüpft (Teams-Status, Teams-Benachrichtigungen) */
+  azure?: boolean;
   /** Geburtstag ohne Jahr (MM-TT). Leer, wenn nicht eingetragen oder für die angemeldete Person nicht sichtbar
       (sichtbar nur für die Person selbst und Mitglieder derselben Teams). */
   birthday?: string;

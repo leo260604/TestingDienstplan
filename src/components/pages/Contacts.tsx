@@ -9,6 +9,7 @@ import { downloadCsv } from '@/lib/export/csv';
 import { deleteEmployees, saveEmployee } from '@/server/actions/admin';
 import { logExport } from '@/server/actions/account';
 import type { Person } from '@/lib/types';
+import { PresenceDot, PresenceLabel, usePresence } from '../Presence';
 
 const teamsCall = (n: string) => `https://teams.microsoft.com/l/call/0/0?users=4:${encodeURIComponent(n.replace(/[^\d+]/g, ''))}`;
 
@@ -24,6 +25,8 @@ export function Contacts() {
   const [edit, setEdit] = useState<Person | 'new' | null>(null);
   const [detail, setDetail] = useState<Person | null>(null);
   const favs = prefs.favorites.filter((id) => data.staff.some((s) => s.id === id));
+  const allIds = useMemo(() => data.staff.map((s) => s.id), [data.staff]);
+  const presence = usePresence(allIds);
   const teamsOf = (p: Person) => data.teams.filter((t) => t.memberIds.includes(p.id));
   const counts = data.roles.map((r) => [r, data.staff.filter((s) => visibleRole(s.role, user.role) === r).length] as [string, number]).filter((x) => x[1]);
   const rows = useMemo(
@@ -53,10 +56,14 @@ export function Contacts() {
           <Icon name="star" />
         </button>
         <div className="contact-tile-head">
-          <Avatar name={s.name} color={teamColor(ts[0])} size={48} />
+          <span className="presence-wrap">
+            <Avatar name={s.name} color={teamColor(ts[0])} size={48} />
+            <PresenceDot p={presence[s.id]} />
+          </span>
           <div className="contact-tile-name">
             <b>{s.name}</b>
             <span className="role-pill">{roleLabel(visibleRole(s.role, user.role))}</span>
+            <PresenceLabel p={presence[s.id]} />
           </div>
         </div>
         <div className="contact-tile-teams">
@@ -279,7 +286,10 @@ export function Contacts() {
                         </td>
                         <td className="st-name">
                           <div className="st-person">
-                            <Avatar name={s.name} color={teamColor(ts[0])} size={34} />
+                            <span className="presence-wrap">
+                              <Avatar name={s.name} color={teamColor(ts[0])} size={34} />
+                              <PresenceDot p={presence[s.id]} />
+                            </span>
                             <div>
                               <b>
                                 {s.name}

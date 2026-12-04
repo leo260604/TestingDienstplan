@@ -1,6 +1,7 @@
 import 'server-only';
 /* Lädt den gesamten Datenstand, den die angemeldete Person sehen darf. */
-import { normalizeExternalNotify } from '@/lib/notifications';
+import { normalizeExternalNotify, normalizeIntegrations } from '@/lib/notifications';
+import { backgroundTick } from './azureSync';
 import { prisma } from './db';
 import { dateToIso, toEntry, toPerson, toStandbyTime, toSwap, toTeam } from './mappers';
 import { canViewArea } from '@/lib/permissions';
@@ -12,6 +13,7 @@ export async function loadPermissions(): Promise<{ roles: string[]; permissions:
 }
 
 export async function loadAppData(user: CurrentUser): Promise<AppData> {
+  void backgroundTick();
   const { roles, permissions } = await loadPermissions();
   const [employees, teams, departments, shiftTypes, groups, times, entries, teamNotes, swaps, notifications, settings] = await Promise.all([
     prisma.employee.findMany({ where: { active: true }, orderBy: { name: 'asc' } }),
@@ -70,7 +72,12 @@ export async function loadAppData(user: CurrentUser): Promise<AppData> {
     settings: {
       features: setting('features'),
       cockpitLink: setting('cockpitLink'),
-      integrations: setting('integrations'),
+      integrations: (() => {
+        // Admins sehen die ganze Einrichtung, alle anderen nur, welche Funktionen aktiv sind
+        const i = normalizeIntegrations(setting('integrations') as never);
+        if (user.role === 'Admin') return i;
+        return { connected: i.connected, login: i.login, sync: { ...i.sync, groupId: undefined, groupName: undefined, last: undefined }, mail: { enabled: i.mail.enabled }, teams: i.teams, presence: i.presence };
+      })(),
       weekTemplates: (() => {
         const v = settings.find((s) => s.key === 'weekTemplates')?.value;
         return Array.isArray(v) ? (v as unknown as WeekTemplate[]) : [];

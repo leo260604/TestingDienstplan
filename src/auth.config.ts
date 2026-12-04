@@ -1,7 +1,7 @@
 /* NextAuth-Grundkonfiguration ohne Datenbankzugriff – wird auch im Proxy (vor jeder Anfrage) verwendet. */
 import type { NextAuthConfig } from 'next-auth';
 
-const PUBLIC_PATHS = ['/login', '/api/auth', '/api/health'];
+const PUBLIC_PATHS = ['/login', '/api/auth', '/api/health', '/teams'];
 
 export const authConfig = {
   pages: { signIn: '/login' },

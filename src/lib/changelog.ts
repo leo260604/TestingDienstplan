@@ -9,6 +9,18 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    v: '2026.12.04',
+    date: '04.12.2026',
+    title: 'Anbindung an Microsoft 365 / Azure',
+    items: [
+      ['neu', 'Einstellungen', 'Microsoft 365 einrichten', 'Admins verbinden DienstPlan mit einer Azure-App-Registrierung – mit Verbindungstest und Übersicht der erteilten Berechtigungen.'],
+      ['neu', 'Anmeldung', 'Mit Microsoft anmelden', 'Anmeldung mit dem Firmenkonto, direkt in den Einstellungen einschaltbar.'],
+      ['neu', 'Kontakte', 'Mitarbeiterdaten aus Entra ID', 'Namen, E-Mail, Teams-Telefonnummer und Profilbild abgleichen, neue Personen anlegen – mit Vorschau und optional täglich automatisch.'],
+      ['neu', 'Benachrichtigungen', 'E-Mail und Teams', 'Benachrichtigungen per E-Mail über Microsoft 365 und im Teams-Aktivitätsfeed.'],
+      ['neu', 'Kontakte', 'Teams-Status', 'Verfügbar, Beschäftigt, Abwesend … direkt bei den Kontakten.'],
+    ],
+  },
+  {
     v: '2026.11.19',
     date: '19.11.2026',
     title: 'Rotation: Dienste je Person',

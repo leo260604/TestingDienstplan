@@ -12,6 +12,7 @@ import { logExport, setCockpitLink, setFeature } from '@/server/actions/account'
 import type { DateFormat, ThemeMode } from '@/lib/types';
 import { offlineSavedAt, usePwaInstall } from '../PwaClient';
 import { checkPushSubscription, getPushKey, removePushSubscription, savePushSubscription, sendTestPush } from '@/server/actions/push';
+import { Microsoft365Section } from './Microsoft365';
 import { channelLive, NOTIFY_CHANNELS, NOTIFY_EVENTS, normalizeIntegrations, type ExternalNotifyPrefs } from '@/lib/notifications';
 
 export function Settings() {
@@ -27,6 +28,7 @@ export function Settings() {
     ['set-app', 'phone', 'App & Push'],
     ...(admin
       ? ([
+          ['set-m365', 'build', 'Microsoft 365'],
           ['set-feat', 'spark', 'Funktionen'],
           ['link-admin', 'external', 'Links'],
         ] as [string, string, string][])
@@ -135,6 +137,8 @@ export function Settings() {
           <NotifySection />
 
           <AppSection />
+
+          {admin && <Microsoft365Section />}
 
           {admin && (
             <section className="settings-card" id="set-feat">
@@ -273,11 +277,11 @@ function NotifySection() {
         <span>
           {integ.connected ? (
             <>
-              <b>Mit Microsoft Entra ID verbunden.</b> E-Mail {channelLive(integ, 'mail') ? 'aktiv' : 'noch nicht freigeschaltet'} · Teams {channelLive(integ, 'teams') ? 'aktiv' : 'noch nicht freigeschaltet'}.
+              <b>Mit Microsoft 365 verbunden.</b> E-Mail {channelLive(integ, 'mail') ? 'aktiv' : 'noch nicht freigeschaltet'} · Teams {channelLive(integ, 'teams') ? (me?.azure ? 'aktiv' : 'aktiv, sobald dein Konto mit Microsoft verknüpft ist') : 'noch nicht freigeschaltet'}.
             </>
           ) : (
             <>
-              <b>Noch nicht aktiv.</b> E-Mail- und Teams-Benachrichtigungen werden verschickt, sobald die Anbindung an Microsoft Entra ID / Microsoft 365 eingerichtet ist. Deine Auswahl wird schon jetzt gespeichert.
+              <b>Noch nicht aktiv.</b> E-Mail- und Teams-Benachrichtigungen werden verschickt, sobald ein Admin die Anbindung an Microsoft 365 eingerichtet hat (Einstellungen → Microsoft 365). Deine Auswahl wird schon jetzt gespeichert.
             </>
           )}
         </span>

@@ -67,9 +67,11 @@ automatisch (abschaltbar mit `SKIP_MIGRATIONS=1`).
 
 | Variante | Einrichtung |
 |---|---|
-| Microsoft Entra ID (Firmen-SSO) | `AUTH_MICROSOFT_ENTRA_ID_ID`, `…_SECRET`, `…_ISSUER` setzen. Angemeldet werden nur Personen, deren E-Mail als Mitarbeiter angelegt ist. |
+| Microsoft Entra ID (Firmen-SSO) | In der App unter **Einstellungen → Microsoft 365** (siehe [docs/microsoft-365.md](docs/microsoft-365.md)) oder per `AUTH_MICROSOFT_ENTRA_ID_ID`, `…_SECRET`, `…_ISSUER`. Angemeldet werden nur bestehende, aktive Mitarbeiter. |
 | E-Mail + Passwort | Für Personen mit `passwordHash` (bcrypt) in der Tabelle `Employee`. |
 | Demo „Benutzer wählen“ | `AUTH_DEMO_LOGIN=true` – **nur für Test-/Demosysteme**. |
+
+Weitere Microsoft-365-Funktionen (Mitarbeiter-Abgleich, E-Mail, Teams-Benachrichtigungen, Teams-Status): [docs/microsoft-365.md](docs/microsoft-365.md).
 
 `AUTH_SECRET` muss im Betrieb ein zufälliger Wert sein (`npx auth secret`). Die Rolle steht nicht im
 Session-Token, sondern wird bei jeder Anfrage aus der Datenbank gelesen – Rollenänderungen wirken sofort.

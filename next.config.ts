@@ -22,7 +22,8 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        source: '/:path*',
+        // Alles außer der Teams-Startseite (die läuft eingebettet in Microsoft Teams)
+        source: '/:path((?!teams$).*)',
         headers: [
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'X-Frame-Options', value: 'SAMEORIGIN' },

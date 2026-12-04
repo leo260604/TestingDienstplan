@@ -41,6 +41,10 @@ model Employee {
   role         Role     @relation(fields: [roleName], references: [name], onUpdate: Cascade)
   /// Optional: Passwort-Hash für die Anmeldung mit E-Mail + Passwort
   passwordHash String?
+  /// Objekt-ID des Benutzers in Microsoft Entra ID (Azure AD) – gesetzt durch den Abgleich oder die Microsoft-Anmeldung
+  azureId      String?  @unique
+  /// Zeitpunkt des letzten Abgleichs mit Entra ID
+  azureSyncedAt DateTime?
   active       Boolean  @default(true)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
