@@ -141,7 +141,7 @@ export async function saveM365Features(patch: FeaturePatch): Promise<ActionResul
     const keys = Object.keys(patch) as (keyof FeaturePatch)[];
     const desc = keys
       .map((k) => {
-        const p = patch[k] as Record<string, unknown>;
+        const p = (patch[k] || {}) as Record<string, unknown>;
         return 'enabled' in p ? `${FEATURE_LABEL[k]}: ${p.enabled ? 'an' : 'aus'}` : `${FEATURE_LABEL[k]}: Optionen geändert`;
       })
       .join(' · ');
