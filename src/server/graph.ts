@@ -182,7 +182,7 @@ async function graphAll<T>(path: string, hdr?: Record<string, string>, max = 500
   const out: T[] = [];
   let next: string | undefined = path;
   while (next && out.length < max) {
-    const page = await graph<{ value?: T[]; '@odata.nextLink'?: string }>(next, { headers: hdr });
+    const page: { value?: T[]; '@odata.nextLink'?: string } = await graph<{ value?: T[]; '@odata.nextLink'?: string }>(next, { headers: hdr });
     out.push(...(page.value || []));
     next = page['@odata.nextLink'];
   }
