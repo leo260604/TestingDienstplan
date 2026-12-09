@@ -2,7 +2,7 @@
 /* Rahmen der App: Seitenleiste, Kopfzeile, Benachrichtigungen, Mein Konto, Suche, Neuigkeiten */
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useApp } from '../AppProvider';
 import { Avatar, Icon, PickerPop, Toggle, resizeImage, useClientDate, useOutside } from '../ui';
 import { SwapCenter, SwapRequestDialog } from '../calendar/Swap';
@@ -17,7 +17,7 @@ import { logout } from '@/server/actions/auth';
 import { tRange } from '@/lib/entries';
 import type { Page } from '@/lib/types';
 
-const NAV: { page: Page; icon: string; group: 'work' | 'admin' | 'help' }[] = [
+const NAV: { page: Page; icon: string; group: 'work' | 'admin' }[] = [
   { page: 'Dashboard', icon: 'grid', group: 'work' },
   { page: 'Dienstplan', icon: 'cal', group: 'work' },
   { page: 'Bereitschaft', icon: 'moon', group: 'work' },
@@ -29,7 +29,6 @@ const NAV: { page: Page; icon: string; group: 'work' | 'admin' | 'help' }[] = [
   { page: 'Team Berechtigungen', icon: 'shield', group: 'admin' },
   { page: 'Audit Log', icon: 'history', group: 'admin' },
   { page: 'Export Audit', icon: 'download', group: 'admin' },
-  { page: 'Hilfe', icon: 'help', group: 'help' },
 ];
 
 interface ShellApi {
@@ -50,25 +49,74 @@ export function AppShell({ children }: { children: ReactNode }) {
   const mobileOpen = openOn === pathname;
   const setMobileOpen = (fn: (o: boolean) => boolean) => setOpenOn(fn(mobileOpen) ? pathname : null);
   const [collapsed, setCollapsed] = useState(() => prefs.sidebarCollapsed || (typeof window !== 'undefined' && window.innerWidth > 700 && window.innerWidth <= 1180));
+  /* Seitenleiste ganz ausblenden (am PC); optional erscheint sie wieder, wenn die Maus den linken Rand erreicht */
+  const [hidden, setHidden] = useState(prefs.sidebarHidden);
+  const [peek, setPeek] = useState(false);
+  const peekTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const [focus, setFocus] = useState(false);
   const [search, setSearch] = useState(false);
   const [whatsNew, setWhatsNew] = useState(false);
   const [swapCenter, setSwapCenter] = useState<{ focus?: string } | null>(null);
   const [swapReq, setSwapReq] = useState<{ entryId?: string } | null>(null);
   const now = useClientDate();
 
+  /* Änderungen aus den Einstellungen übernehmen (nicht beim ersten Laden – dort gilt die Fensterbreite) */
+  const prefsSeen = useRef(false);
+  useEffect(() => {
+    if (!prefsSeen.current) {
+      prefsSeen.current = true;
+      return;
+    }
+    setHidden(prefs.sidebarHidden);
+    setCollapsed(prefs.sidebarCollapsed);
+  }, [prefs.sidebarHidden, prefs.sidebarCollapsed]);
+  const toggleHidden = useCallback(() => {
+    setHidden((h) => {
+      setPrefs({ sidebarHidden: !h });
+      return !h;
+    });
+    setPeek(false);
+    setTimeout(() => window.dispatchEvent(new Event('resize')), 260);
+  }, [setPrefs]);
+
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      const typing = (e.target as HTMLElement | null)?.closest('input,textarea,select,[contenteditable]');
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setSearch(true);
+      } else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'b' && !typing) {
+        e.preventDefault();
+        toggleHidden();
       }
     };
     document.addEventListener('keydown', key);
     return () => document.removeEventListener('keydown', key);
-  }, []);
+  }, [toggleHidden]);
   useEffect(() => {
     document.body.classList.toggle('settings-mode', page === 'Einstellungen');
   }, [page]);
+  /* Fokusmodus (wird vom Kalender über ein Ereignis ein- und ausgeschaltet) */
+  useEffect(() => {
+    const on = (e: Event) => {
+      const v = !!(e as CustomEvent<boolean>).detail;
+      document.body.classList.toggle('focus-mode', v); // sofort, damit der Kalender richtig einpasst
+      setFocus(v);
+    };
+    window.addEventListener('dp-focus', on);
+    return () => window.removeEventListener('dp-focus', on);
+  }, []);
+  useEffect(() => {
+    if (page !== 'Dienstplan' && page !== 'Bereitschaft') setFocus(false);
+  }, [page]);
+  useEffect(() => {
+    document.body.classList.toggle('focus-mode', focus);
+    return () => document.body.classList.remove('focus-mode');
+  }, [focus]);
+  useEffect(() => {
+    document.body.classList.toggle('cal-size-xl', prefs.calSize === 'xl');
+    document.body.classList.toggle('cal-size-large', prefs.calSize === 'large');
+  }, [prefs.calSize]);
 
   const go = useCallback(
     (p: Page, query?: Record<string, string>) => {
@@ -84,12 +132,21 @@ export function AppShell({ children }: { children: ReactNode }) {
   const api = useMemo<ShellApi>(() => ({ openSwapCenter: (focus) => setSwapCenter({ focus }), openSwapRequest: (entryId) => setSwapReq({ entryId }), go }), [go]);
 
   const show = (g: string) => NAV.some((n) => n.group === g && allowed.includes(n.page));
+  const sbHidden = hidden || focus;
+  const edge = sbHidden && (prefs.sidebarEdge || focus);
+  const leave = () => {
+    clearTimeout(peekTimer.current);
+    peekTimer.current = setTimeout(() => setPeek(false), 350);
+  };
+  const enter = () => clearTimeout(peekTimer.current);
+  const openWhatsNew = () => setWhatsNew(true);
 
   return (
     <ShellContext.Provider value={api}>
       <PwaClient />
-      <div className="app-shell">
-        <aside className={`sidebar ${collapsed ? 'collapsed' : ''} ${mobileOpen ? 'open' : ''}`} id="sidebar">
+      <div className={`app-shell${sbHidden ? ' sb-hidden' : ''}${peek ? ' sb-peek' : ''}`}>
+        {edge && !peek && <div className="sidebar-edge" aria-hidden="true" onMouseEnter={() => { enter(); setPeek(true); }} />}
+        <aside className={`sidebar ${collapsed && !peek ? 'collapsed' : ''} ${mobileOpen ? 'open' : ''}`} id="sidebar" onMouseEnter={enter} onMouseLeave={() => peek && leave()}>
           <div className="brand">
             <div className="brand-mark">
               <Icon name="logo" />
@@ -100,24 +157,25 @@ export function AppShell({ children }: { children: ReactNode }) {
               </strong>
             </div>
           </div>
-          <button
-            className="sidebar-collapse"
-            type="button"
-            aria-label={collapsed ? 'Menü ausklappen' : 'Menü einklappen'}
-            title={collapsed ? 'Menü ausklappen' : 'Menü einklappen'}
-            onClick={() => {
-              setCollapsed(!collapsed);
-              setPrefs({ sidebarCollapsed: !collapsed });
-            }}
-          >
-            <Icon name="chev" />
-          </button>
+          {!sbHidden && (
+            <button
+              className="sidebar-collapse"
+              type="button"
+              aria-label={collapsed ? 'Menü ausklappen' : 'Menü einklappen'}
+              title={collapsed ? 'Menü ausklappen' : 'Menü einklappen'}
+              onClick={() => {
+                setCollapsed(!collapsed);
+                setPrefs({ sidebarCollapsed: !collapsed });
+              }}
+            >
+              <Icon name="chev" />
+            </button>
+          )}
           {show('work') && <div className="workspace-label">ARBEITSBEREICH</div>}
           <nav id="main-nav" aria-label="Hauptnavigation">
             {NAV.map((n, i) => (
               <span key={n.page} style={{ display: 'contents' }}>
                 {n.group === 'admin' && NAV[i - 1].group !== 'admin' && show('admin') && <div className="workspace-label admin-label">VERWALTUNG</div>}
-                {n.group === 'help' && <div className="workspace-label help-label">SUPPORT</div>}
                 {allowed.includes(n.page) && (
                   <Link href={PAGE_ROUTES[n.page]} className={`nav-item ${page === n.page ? 'active' : ''}`} title={n.page} aria-label={n.page} data-page={n.page}>
                     <Icon name={n.icon} />
@@ -127,47 +185,63 @@ export function AppShell({ children }: { children: ReactNode }) {
               </span>
             ))}
           </nav>
+          {/* Werkzeuge: Suche, Benachrichtigungen, Hilfe, Darstellung, Neuigkeiten, Profil */}
+          <div className="side-tools">
+            <button type="button" className="nav-item side-tool" title="Suche (Strg K)" aria-label="Suche" onClick={() => setSearch(true)}>
+              <Icon name="search" />
+              <em>Suche</em>
+              <kbd className="side-kbd">Strg K</kbd>
+            </button>
+            <Notifications place="side" />
+            {allowed.includes('Hilfe') && (
+              <Link href={PAGE_ROUTES['Hilfe']} className={`nav-item side-tool ${page === 'Hilfe' ? 'active' : ''}`} title="Hilfe" aria-label="Hilfe">
+                <Icon name="help" />
+                <em>Hilfe</em>
+              </Link>
+            )}
+            <button type="button" className="nav-item side-tool" title="Neuigkeiten" aria-label="Neuigkeiten der aktuellen Version" onClick={openWhatsNew}>
+              <span className="side-ic-wrap">
+                <Icon name="news" />
+                {prefs.seenVersion !== APP_VERSION && <span className="whatsnew-dot" />}
+              </span>
+              <em>Neuigkeiten</em>
+            </button>
+            <button
+              type="button"
+              className="nav-item side-tool"
+              title="Hell/Dunkel umschalten"
+              aria-label="Hell/Dunkel umschalten"
+              onClick={() => setPrefs({ theme: document.body.classList.contains('dark-mode') ? 'light' : 'dark' })}
+            >
+              <Icon name={prefs.theme === 'dark' ? 'sun' : 'moon'} />
+              <em>{prefs.theme === 'dark' ? 'Heller Modus' : 'Dunkler Modus'}</em>
+            </button>
+            <AccountMenu place="side" />
+          </div>
           <div className="sidebar-bottom side-info">
             <span className="side-ver">Version {APP_VERSION}</span>
-            <span className="side-copy">© 2026 DienstPlan Pro</span>
           </div>
         </aside>
 
         <main className="main">
           <header className="topbar">
-            <Link className="btn back-dashboard" href="/dashboard" aria-label="Zurück zum Dashboard">
-              <Icon name="chev" />
-              <span className="bd-long">Zurück zum Dashboard</span>
-              <span className="bd-short">Zurück</span>
-            </Link>
             <button className="mobile-menu" aria-label="Menü öffnen" aria-expanded={mobileOpen} onClick={() => setMobileOpen((o) => !o)}>
               <Icon name="menu" />
             </button>
+            <button type="button" className="top-icon-btn sb-toggle" title={sbHidden ? 'Seitenleiste einblenden (Strg B)' : 'Seitenleiste ausblenden (Strg B)'} aria-label={sbHidden ? 'Seitenleiste einblenden' : 'Seitenleiste ausblenden'} onClick={focus ? () => window.dispatchEvent(new CustomEvent('dp-focus', { detail: false })) : toggleHidden}>
+              <Icon name="sidebar" />
+            </button>
             <div className="breadcrumbs">
-              Arbeitsbereich <span>/</span> <b id="crumb">{page}</b>
+              <b id="crumb">{page}</b>
             </div>
             <div className="top-actions">
               <span className="top-date" suppressHydrationWarning>
                 {now ? `${f.fmtShortWd(now)} · KW ${isoWeek(now)}` : ''}
               </span>
-              <button className="top-icon-btn" type="button" title="Suche (Strg K)" aria-label="Suche" onClick={() => setSearch(true)}>
-                <Icon name="search" />
-              </button>
-              <button
-                className="top-icon-btn"
-                type="button"
-                title="Hell/Dunkel umschalten"
-                aria-label="Hell/Dunkel umschalten"
-                onClick={() => setPrefs({ theme: document.body.classList.contains('dark-mode') ? 'light' : 'dark' })}
-              >
-                <Icon name={prefs.theme === 'dark' ? 'sun' : 'moon'} />
-              </button>
-              <button className="top-icon-btn whatsnew-btn" type="button" title="Neuigkeiten" aria-label="Neuigkeiten der aktuellen Version" onClick={() => setWhatsNew(true)}>
-                <Icon name="news" />
-                {prefs.seenVersion !== APP_VERSION && <span className="whatsnew-dot" />}
-              </button>
-              <Notifications />
-              <AccountMenu />
+              <span className="top-mobile-only">
+                <Notifications place="top" />
+                <AccountMenu place="top" />
+              </span>
             </div>
           </header>
           <div className="content" id="content">
@@ -201,14 +275,27 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 }
 
+/** Panel neben einem Auslöser in der Seitenleiste platzieren (fixiert, damit es nicht abgeschnitten wird) */
+function useSidePanel(open: boolean, place: 'side' | 'top', trigger: React.RefObject<HTMLElement | null>) {
+  const [pos, setPos] = useState<React.CSSProperties | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (!open || place !== 'side' || !trigger.current) return setPos(undefined);
+    const r = trigger.current.getBoundingClientRect();
+    setPos({ position: 'fixed', left: r.right + 10, bottom: Math.max(10, window.innerHeight - r.bottom - 8), top: 'auto', right: 'auto' });
+  }, [open, place, trigger]);
+  return pos;
+}
+
 /* ---------------- Benachrichtigungen ---------------- */
-function Notifications() {
+function Notifications({ place }: { place: 'side' | 'top' }) {
   const { data, f, run, ask } = useApp();
   const shell = useShell();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const trig = useRef<HTMLButtonElement>(null);
   useOutside(open, ref, () => setOpen(false));
+  const pos = useSidePanel(open, place, trig);
   const items = data.notifications;
   const unread = items.filter((n) => !n.read).length;
   const openItem = (id: string) => {
@@ -221,13 +308,16 @@ function Notifications() {
     router.push(page + (n.targetDate ? `?date=${n.targetDate}` : ''));
   };
   return (
-    <div className="notification-wrap" ref={ref}>
-      <button className="notification-trigger" type="button" title="Benachrichtigungen" aria-label="Benachrichtigungen öffnen" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        <Icon name="bell" />
-        {unread > 0 && <span className="notification-count">{unread > 99 ? '99+' : unread}</span>}
+    <div className={`notification-wrap place-${place}`} ref={ref}>
+      <button ref={trig} className={place === 'side' ? 'nav-item side-tool notification-trigger-side' : 'notification-trigger'} type="button" title="Benachrichtigungen" aria-label="Benachrichtigungen öffnen" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <span className="side-ic-wrap">
+          <Icon name="bell" />
+          {unread > 0 && <span className="notification-count">{unread > 99 ? '99+' : unread}</span>}
+        </span>
+        {place === 'side' && <em>Benachrichtigungen</em>}
       </button>
       {open && (
-        <section className="notification-panel" aria-label="Benachrichtigungen">
+        <section className={`notification-panel ${place === 'side' ? 'panel-side' : ''}`} style={pos} aria-label="Benachrichtigungen">
           <div className="notification-panel-head">
             <div>
               <b>Benachrichtigungen</b>
@@ -287,22 +377,35 @@ function Notifications() {
 }
 
 /* ---------------- Mein Konto ---------------- */
-function AccountMenu() {
+function AccountMenu({ place }: { place: 'side' | 'top' }) {
   const { data, user, ctx, prefs, setPrefs, run, teamColor, toast } = useApp();
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<'konto' | 'notify'>('konto');
   const ref = useRef<HTMLDivElement>(null);
+  const trig = useRef<HTMLButtonElement>(null);
   useOutside(open, ref, () => setOpen(false));
+  const pos = useSidePanel(open, place, trig);
   const me = data.staff.find((p) => p.id === user.id);
   const teamsTxt = currentUserTeamNames(ctx).join(', ') || 'Ohne Team';
   const np = prefs.notify;
   return (
-    <div className="account-wrap" ref={ref}>
-      <button type="button" className="top-avatar" aria-label="Mein Konto" aria-haspopup="dialog" aria-expanded={open} title="Mein Konto" onClick={() => setOpen((o) => !o)}>
-        {me?.photo ? <img src={me.photo} alt="" /> : me?.initials}
-      </button>
+    <div className={`account-wrap place-${place}`} ref={ref}>
+      {place === 'side' ? (
+        <button ref={trig} type="button" className="side-profile" aria-label="Mein Konto" aria-haspopup="dialog" aria-expanded={open} title="Mein Konto" onClick={() => setOpen((o) => !o)}>
+          <span className="top-avatar">{me?.photo ? <img src={me.photo} alt="" /> : me?.initials}</span>
+          <span className="side-profile-copy">
+            <b>{me?.name}</b>
+            <small>{roleLabel(visibleRole(user.role, user.role))}</small>
+          </span>
+          <Icon name="gear" className="side-profile-gear" />
+        </button>
+      ) : (
+        <button ref={trig} type="button" className="top-avatar" aria-label="Mein Konto" aria-haspopup="dialog" aria-expanded={open} title="Mein Konto" onClick={() => setOpen((o) => !o)}>
+          {me?.photo ? <img src={me.photo} alt="" /> : me?.initials}
+        </button>
+      )}
       {open && me && (
-        <section className="account-panel" aria-label="Mein Konto">
+        <section className={`account-panel ${place === 'side' ? 'panel-side' : ''}`} style={pos} aria-label="Mein Konto">
           <div className="acc-head">
             <div className="acc-photo">
               <Avatar name={me.name} color={teamColor(currentUserTeamNames(ctx)[0])} size={64} />

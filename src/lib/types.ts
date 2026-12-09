@@ -234,6 +234,12 @@ export interface UserPrefs {
   memberOrder: Record<string, string[]>;
   dashLayout: Record<string, DashLayout>;
   sidebarCollapsed: boolean;
+  /** Seitenleiste ganz ausgeblendet (am PC) */
+  sidebarHidden: boolean;
+  /** Ausgeblendete Seitenleiste erscheint, wenn die Maus den linken Bildschirmrand erreicht */
+  sidebarEdge: boolean;
+  /** Größe von Zeilen und Spalten im Dienstplan */
+  calSize: 'normal' | 'large' | 'xl';
   seenVersion: string;
 }
 
@@ -253,6 +259,9 @@ export const DEFAULT_PREFS: UserPrefs = {
   memberOrder: {},
   dashLayout: {},
   sidebarCollapsed: false,
+  sidebarHidden: false,
+  sidebarEdge: true,
+  calSize: 'large',
   seenVersion: '',
 };
 

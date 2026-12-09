@@ -20,7 +20,14 @@ export const TIMED_ABSENCES = ['Abwesend untertägig', 'Arztbesuch'];
 export const ABSENCE_FULLDAY = ['Urlaub', 'Gleittag', 'Sonderurlaub', 'Berufsschule', 'Abwesend'];
 export const ABSENCE_COLOR = '#d69b38';
 
-export const SHIFT_SWATCHES = ['#3974c6', '#24966b', '#e09a2d', '#9b69c8', '#dc6475', '#159da8', '#596579', '#d95f20', '#7b8f32', '#263d75', '#e2b5ca', '#20242d'];
+export const SHIFT_SWATCHES = [
+  '#3974c6', '#24966b', '#e09a2d', '#9b69c8', '#dc6475', '#159da8', '#596579', '#d95f20', '#7b8f32', '#263d75', '#e2b5ca', '#20242d',
+  // weitere, gut unterscheidbare Farben
+  '#0891b2', '#16a34a', '#ca8a04', '#db2777', '#4f46e5', '#b45309', '#0f766e', '#be123c', '#7c3aed', '#65a30d',
+];
+
+/** Kräftige, gut unterscheidbare Farben – werden automatisch vergeben, wenn mehrere Dienste eines Teams dieselbe Farbe haben */
+export const SHIFT_PALETTE = ['#2f6fd0', '#0d9aa3', '#2e9d5b', '#e0861b', '#d64560', '#8a5bd6', '#c2410c', '#4f46e5', '#65a30d', '#db2777', '#0e7490', '#a16207', '#7c3aed', '#be123c', '#0f766e', '#475569'];
 export const STANDBY_COLORS = ['#3974c6', '#0068a8', '#263d75', '#159da8', '#24966b', '#7b8f32', '#e09a2d', '#d95f20', '#c2412d', '#dc6475', '#d0508a', '#b5487d', '#9b69c8', '#596579'];
 
 export const isHex = (v?: string) => /^#[0-9a-f]{6}$/i.test(v || '');
@@ -275,4 +282,70 @@ export function entrySeries(entries: Entry[], e: Entry, skippable: (iso: string)
     }
   }
   return { from, to, count: [...byDate].filter((d) => d >= from && d <= to).length };
+}
+
+
+/* ---------- Farben & Kürzel für Diensttypen ---------- */
+const hexRgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+/** Farbabstand (0 … ~440) – unter ~60 wirken zwei Farben gleich */
+const colorDist = (a: string, b: string) => {
+  const [r1, g1, b1] = hexRgb(a),
+    [r2, g2, b2] = hexRgb(b);
+  return Math.sqrt((r1 - r2) ** 2 + (g1 - g2) ** 2 + (b1 - b2) ** 2);
+};
+
+/** Pro Team eindeutige Farbe je Diensttyp: Schlüssel „Team|Dienstname“. Gleiche oder sehr ähnliche Farben
+    innerhalb eines Teams werden automatisch durch die nächste freie Palettenfarbe ersetzt. */
+export function distinctShiftColors(shiftTypes: ShiftType[]): Map<string, string> {
+  const out = new Map<string, string>();
+  const byTeam = new Map<string, ShiftType[]>();
+  shiftTypes.forEach((s) => byTeam.set(s.team, [...(byTeam.get(s.team) || []), s]));
+  byTeam.forEach((list, team) => {
+    const used: string[] = [];
+    [...list]
+      .sort((a, b) => (a.start || '').localeCompare(b.start || '') || a.name.localeCompare(b.name, 'de'))
+      .forEach((s) => {
+        let c = shiftHexColor(s.color);
+        if (used.some((u) => colorDist(u, c) < 60)) c = SHIFT_PALETTE.find((p) => !used.some((u) => colorDist(u, p) < 70)) || c;
+        used.push(c);
+        out.set(team + '|' + s.name, c);
+      });
+  });
+  return out;
+}
+
+/** Farbe eines Eintrags – Dienste mit automatisch unterscheidbarer Farbe je Diensttyp */
+export function entryColor(a: Entry, teams: Team[], shiftTypes: ShiftType[], distinct?: Map<string, string>): string {
+  if (!a.isAbsence && a.kind === 'Dienstplan' && distinct) {
+    const c = distinct.get(a.team + '|' + a.shift);
+    if (c) return c;
+  }
+  return shiftHexColor(assignmentColor(a, teams, shiftTypes));
+}
+
+/** Lesbare Schriftfarbe auf einer Hintergrundfarbe (weiß oder fast schwarz) */
+export function readableOn(hex: string): string {
+  const [r, g, b] = hexRgb(shiftHexColor(hex)).map((v) => {
+    const x = v / 255;
+    return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+  });
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return lum > 0.45 ? '#14181f' : '#ffffff';
+}
+
+/** Kurzes Kürzel für einen Dienst, z. B. Frühdienst → FD, Spätdienst 2 → SD2, Rufbereitschaft Wochenende → RW */
+export function shiftCode(name: string): string {
+  const n = (name || '').trim();
+  if (!n) return '•';
+  if (n === 'Homeoffice') return 'HO';
+  if (n === 'Büro') return 'BÜ';
+  const digits = (n.match(/\d+/g) || []).join('').slice(0, 2);
+  const words = n.replace(/\d+/g, ' ').split(/[\s\-/]+/).filter(Boolean);
+  let code = '';
+  if (words.length === 1) {
+    const w = words[0];
+    const m = w.match(/^(.+?)(dienst|schicht|bereitschaft)$/i);
+    code = m ? m[1].charAt(0).toUpperCase() + m[2].charAt(0).toUpperCase() : w.slice(0, 2).toUpperCase();
+  } else code = words.slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join('');
+  return (code + digits).slice(0, 4);
 }

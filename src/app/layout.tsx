@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { IconSprite } from '@/components/IconSprite';
 import '@/styles/app.css';
 import '@/styles/react.css';
+import '@/styles/v2.css';
 
 export const metadata: Metadata = {
   title: 'DienstPlan Pro',

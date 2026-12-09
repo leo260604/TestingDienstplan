@@ -83,6 +83,9 @@ export function Settings() {
             <Row title="Darstellung der Einträge" sub="Kompakt = Woche/Monat passen ins Fenster, Rest als „+ X weitere“ · Erweitert = alle Einträge anzeigen (Seite scrollt)">
               <Segmented value={prefs.expandedMonthView ? 'expanded' : 'compact'} options={[['compact', 'Kompakt'], ['expanded', 'Erweitert']]} onChange={(v) => { setPrefs({ expandedMonthView: v === 'expanded' }); saved(); }} />
             </Row>
+            <Row title="Zeilen- und Spaltengröße" sub="Größere Einträge, Zeilen und Spalten im Dienstplan – auch direkt im Plan über das A-Symbol umschaltbar">
+              <Segmented value={prefs.calSize} options={[['normal', 'Normal'], ['large', 'Groß'], ['xl', 'Sehr groß']]} onChange={(v) => { setPrefs({ calSize: v }); saved(); }} />
+            </Row>
           </section>
 
           <section className="settings-card" id="set-look">
@@ -106,6 +109,12 @@ export function Settings() {
                   </button>
                 ))}
               </div>
+            </Row>
+            <Row title="Seitenleiste" sub="Ausblenden schafft mehr Platz für den Plan (auch mit Strg B oder dem Symbol oben links)">
+              <Segmented value={prefs.sidebarHidden ? 'hidden' : prefs.sidebarCollapsed ? 'mini' : 'open'} options={[['open', 'Ausgeklappt'], ['mini', 'Nur Symbole'], ['hidden', 'Ausgeblendet']]} onChange={(v) => { setPrefs({ sidebarHidden: v === 'hidden', sidebarCollapsed: v === 'mini' }); saved(); }} />
+            </Row>
+            <Row title="Seitenleiste am linken Rand einblenden" sub="Ist die Seitenleiste ausgeblendet, erscheint sie automatisch, sobald die Maus den linken Bildschirmrand erreicht">
+              <Toggle on={prefs.sidebarEdge} label="Seitenleiste am linken Rand einblenden" onChange={(v) => { setPrefs({ sidebarEdge: v }); saved(); }} />
             </Row>
             <Row title="Schriftgröße" sub="Bessere Lesbarkeit auf großen Bildschirmen">
               <Segmented value={prefs.fontScale} options={[['small', 'Klein'], ['normal', 'Normal'], ['large', 'Groß']]} onChange={(v) => { setPrefs({ fontScale: v }); saved(); }} />

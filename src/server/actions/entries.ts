@@ -547,3 +547,87 @@ export async function deleteEntryRange(inp: { id: string; from: string; to: stri
     return ok(`${items.length} ${sb ? (items.length === 1 ? 'Bereitschaft' : 'Bereitschaften') : items.length === 1 ? 'Dienst' : 'Dienste'} gelöscht.`, { count: items.length });
   });
 }
+
+/* ---------------- Kopieren & Einfügen ---------------- */
+export interface PasteItem {
+  kind: 'Dienstplan' | 'Bereitschaft';
+  team: string;
+  employee: string;
+  date: string;
+  shift: string;
+  start: string;
+  end: string;
+  color?: string;
+  groupId?: string;
+  groupName?: string;
+}
+
+/** Kopierte Dienste/Bereitschaften einfügen. Mit „replace“ wird ein vorhandener Eintrag derselben Art am selben Tag ersetzt,
+    sonst wird der Platz übersprungen. Feiertage (Dienste), ganztägige Abwesenheiten und nicht erlaubte Bereitschaftstage werden ausgelassen. */
+export async function pasteEntries(inp: { items: PasteItem[]; replace?: boolean; label?: string }): Promise<ActionResult<{ count: number; skipped: number }>> {
+  return withCtx(async (c) => {
+    const items = (inp.items || []).slice(0, 500);
+    if (!items.length) return fail('Es gibt nichts zum Einfügen.');
+    const skip = { taken: 0, absent: 0, holiday: 0, rights: 0, day: 0 };
+    const removeIds: string[] = [];
+    const toCreate: Entry[] = [];
+    for (const it of items) {
+      if (!validDateInput(it.date) || (it.kind !== 'Dienstplan' && it.kind !== 'Bereitschaft')) continue;
+      const team = c.data.teams.find((t) => t.name === it.team);
+      const person = c.data.staff.find((p) => p.name === it.employee);
+      if (!team || !person || !team.memberIds.includes(person.id)) {
+        skip.rights++;
+        continue;
+      }
+      if (!canEditEntry(c, team.name, person.name, it.kind)) {
+        skip.rights++;
+        continue;
+      }
+      if (it.kind === 'Dienstplan' && isHoliday(it.date)) {
+        skip.holiday++;
+        continue;
+      }
+      if (it.kind === 'Bereitschaft') {
+        const st = standbyTimeByName(c.data.standbyTimes, c.data.teams, it.shift, team.name);
+        if (st && !standbyDayOk(st, it.date)) {
+          skip.day++;
+          continue;
+        }
+      }
+      if (c.data.entries.some((a) => a.isAbsence && a.employee === person.name && a.date === it.date && !a.start && a.shift !== 'Urlaub 1/2 Tag')) {
+        skip.absent++;
+        continue;
+      }
+      if (toCreate.some((a) => a.employee === person.name && a.date === it.date && a.kind === it.kind)) {
+        skip.taken++;
+        continue;
+      }
+      const existing = c.data.entries.filter((a) => a.employee === person.name && a.date === it.date && a.kind === it.kind && !a.isAbsence);
+      if (existing.length) {
+        if (!inp.replace || existing.some((a) => !mayChangeEntry(c, a))) {
+          skip.taken++;
+          continue;
+        }
+        removeIds.push(...existing.map((a) => a.id));
+      }
+      toCreate.push({ id: '', kind: it.kind, team: team.name, employee: person.name, date: it.date, shift: it.shift, start: it.start || '', end: it.end || '', color: it.color || '', groupId: it.groupId || '', groupName: it.groupName || '' });
+    }
+    if (removeIds.length) await prisma.entry.deleteMany({ where: { id: { in: removeIds } } });
+    const created = await insertEntries(c, toCreate.map((e) => ({ ...e, id: '' })));
+    const skipped = skip.taken + skip.absent + skip.holiday + skip.rights + skip.day;
+    if (created.length) {
+      const area = created[0].kind === 'Bereitschaft' ? 'Bereitschaft' : 'Dienstplan';
+      const dates = [...new Set(created.map((e) => e.date))].sort();
+      await audit(c, 'Erstellt', area, `${inp.label || 'Eingefügt'}: ${created.length} ${created.length === 1 ? 'Eintrag' : 'Einträge'}${removeIds.length ? `, ${removeIds.length} ersetzt` : ''} · ${F.fmtIsoDate(dates[0])}${dates.length > 1 ? ' – ' + F.fmtIsoDate(dates[dates.length - 1]) : ''}`, {
+        title: inp.label || 'Einträge eingefügt',
+        object: [...new Set(created.map((e) => e.employee))].slice(0, 6).join(', '),
+      });
+      await notifyAssignments(c, created);
+    }
+    const why = [skip.taken ? `${skip.taken}× schon belegt` : '', skip.absent ? `${skip.absent}× abwesend` : '', skip.holiday ? `${skip.holiday}× Feiertag` : '', skip.day ? `${skip.day}× Tag nicht erlaubt` : '', skip.rights ? `${skip.rights}× keine Berechtigung` : '']
+      .filter(Boolean)
+      .join(', ');
+    if (!created.length) return fail(`Nichts eingefügt${why ? ' – ' + why : ''}.`);
+    return ok(`${created.length} ${created.length === 1 ? 'Eintrag' : 'Einträge'} eingefügt${removeIds.length ? ` (${removeIds.length} ersetzt)` : ''}${why ? ' · ausgelassen: ' + why : ''}.`, { count: created.length, skipped });
+  });
+}

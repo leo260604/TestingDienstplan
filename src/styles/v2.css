@@ -1,0 +1,225 @@
+/* =====================================================================
+   DienstPlan Pro – Oberfläche 2026.12 (wird nach app.css/react.css geladen)
+   Seitenleiste mit Werkzeugen, kompakte Kopfzeile, Fokusmodus, Kontextmenü,
+   einheitliche Notizen, deutlichere Farben, Wochenenden & Kalenderwochen
+   ===================================================================== */
+
+/* ---------- Seitenleiste: Werkzeuge unten (Suche, Benachrichtigungen, Hilfe …, Profil) ---------- */
+.side-tools{flex:none;display:flex;flex-direction:column;gap:1px;padding-top:8px;margin-top:4px;border-top:1px solid var(--line)}
+.side-tools .nav-item{position:relative;padding:7px 10px;font-size:13px}
+.side-tools .notification-wrap,.side-tools .account-wrap{position:static;display:block}
+.side-ic-wrap{position:relative;display:inline-grid;place-items:center;flex:none}
+.side-ic-wrap .notification-count{position:absolute;top:-7px;right:-9px;min-width:16px;height:16px;padding:0 4px;border-radius:9px;font-size:10px;line-height:16px}
+.side-ic-wrap .whatsnew-dot{position:absolute;top:-2px;right:-3px}
+.side-kbd{margin-left:auto;font-size:10px;font-family:inherit;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:1px 5px;background:var(--surface)}
+.side-profile{width:100%;display:flex;align-items:center;gap:9px;margin-top:6px;padding:7px 8px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;text-align:left;font:inherit}
+.side-profile:hover,.side-profile[aria-expanded="true"]{border-color:var(--accent-color)}
+.side-profile .top-avatar{display:grid;width:32px;height:32px;overflow:hidden}
+.side-profile .top-avatar img{width:100%;height:100%;object-fit:cover}
+.side-profile-copy{flex:1;min-width:0;display:flex;flex-direction:column}
+.side-profile-copy b,.side-profile-copy small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side-profile-copy b{font-size:12.5px}
+.side-profile-copy small{font-size:11px;color:var(--muted)}
+.side-profile-gear{width:15px;height:15px;color:var(--muted);flex:none}
+.sidebar .side-info{padding-top:6px}
+.sidebar .side-info .side-ver{font-size:10.5px;color:var(--muted);padding-left:10px}
+/* eingeklappt: nur Symbole */
+.sidebar.collapsed .side-tools .nav-item em,.sidebar.collapsed .side-kbd,.sidebar.collapsed .side-profile-copy,.sidebar.collapsed .side-profile-gear{display:none}
+.sidebar.collapsed .side-profile{justify-content:center;border:0;background:transparent;padding:4px 0}
+/* Panels neben der Seitenleiste */
+.notification-panel.panel-side,.account-panel.panel-side{position:fixed;z-index:1300;max-height:min(640px,calc(100dvh - 24px))}
+#main-nav{padding-bottom:4px}
+
+/* ---------- Seitenleiste ausblenden / am Rand einblenden ---------- */
+@media (min-width:701px){
+  .app-shell.sb-hidden .sidebar{transform:translateX(-102%);box-shadow:none}
+  .app-shell.sb-hidden .main,.app-shell.sb-hidden .sidebar.collapsed~.main{margin-left:0!important}
+  .app-shell.sb-hidden.sb-peek .sidebar{transform:none;box-shadow:16px 0 40px rgba(10,20,30,.22);z-index:1250}
+  .sidebar-edge{position:fixed;left:0;top:0;bottom:0;width:8px;z-index:1240;cursor:e-resize}
+  .sidebar-edge::after{content:"";position:absolute;left:0;top:50%;width:3px;height:64px;transform:translateY(-50%);border-radius:0 3px 3px 0;background:var(--accent-color);opacity:.35;transition:opacity .15s}
+  .sidebar-edge:hover::after{opacity:.9}
+}
+
+/* ---------- Kompakte Kopfzeile ---------- */
+@media (min-width:701px){
+  .topbar{height:46px;padding:0 18px 0 12px;gap:10px}
+  .topbar .back-dashboard{display:none}
+  .topbar .breadcrumbs{font-size:15px}
+  .topbar .breadcrumbs b{font-weight:750;letter-spacing:-.2px}
+  .top-mobile-only{display:none!important}
+  .top-date{font-size:12px}
+  .sb-toggle{width:32px;height:32px;border-radius:9px}
+  .sb-toggle .ic{width:17px;height:17px}
+  .content{padding-top:14px}
+}
+@media (max-width:700px){
+  .sb-toggle{display:none!important}
+  .top-mobile-only{display:inline-flex;align-items:center;gap:8px}
+  .side-tools .notification-wrap,.side-tools .account-wrap{display:none}
+  .side-kbd{display:none}
+  .top-date{display:none}
+}
+.page-top-slot:empty{display:none}
+
+/* ---------- Kalender-Werkzeugleiste: Ansicht, Größe, Fokus, Aktionen ---------- */
+.calendar-toolbar{gap:10px}
+.cal-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto}
+.cal-tools .btn.icon-only{min-width:36px;padding:0 9px;gap:4px}
+.cal-tools .btn.icon-only.active,.focus-btn[aria-pressed="true"]{border-color:var(--accent-color);color:var(--accent-color);background:var(--accent-soft)}
+.cal-size-lbl{font-size:11px;font-weight:800;min-width:14px}
+.tb-actions .dp-act-caret{width:14px;height:14px}
+.calendar-toolbar .dp-actions-toggle.tb-actions{display:inline-flex}
+.tb-primary{white-space:nowrap}
+@media (max-width:1280px) and (min-width:701px){.tb-primary span{display:none}.tb-primary{padding:0 11px}}
+@media (max-width:700px){
+  .cal-tools{margin-left:0;width:100%}
+  .cal-tools .view-switch{flex:1 1 100%}
+  .cal-size-btn,.focus-btn{display:none!important}
+  .tb-primary{flex:1}
+  .tb-actions{flex:1;justify-content:center}
+}
+/* Zwischenablage */
+.clip-pill{display:inline-flex;align-items:center;gap:7px;max-width:340px;padding:4px 6px 4px 10px;border-radius:999px;border:1px dashed var(--accent-color);background:var(--accent-soft);color:var(--accent-dark);font-size:12px;font-weight:650}
+.clip-pill .ic{width:14px;height:14px;flex:none}
+.clip-pill span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clip-pill button{border:0;background:transparent;color:inherit;font-size:16px;line-height:1;cursor:pointer;padding:0 4px;border-radius:50%}
+.clip-pill button:hover{background:color-mix(in srgb,var(--accent-color) 18%,transparent)}
+body.dark-mode .clip-pill{color:var(--accent-color)}
+@media (max-width:700px){.clip-pill{display:none}}
+
+/* ---------- Fokusmodus: nur der Plan ---------- */
+@media (min-width:701px){
+  body.focus-mode .topbar{display:none}
+  body.focus-mode .content{padding:10px 14px 10px;max-width:none}
+  body.focus-mode .cal-filterbar .legend{display:none}
+  body.focus-mode .calendar-shell{gap:8px}
+  body.focus-mode .calendar-toolbar{margin-bottom:0}
+  body.focus-mode .focus-btn{position:relative}
+  body.focus-mode .focus-btn::after{content:"Fokus";margin-left:4px;font-size:11.5px;font-weight:700}
+}
+
+/* ---------- Rechtsklick-Menü ---------- */
+.ctx-menu{position:fixed;z-index:1500;min-width:250px;max-width:340px;padding:6px;border-radius:12px;background:var(--surface);border:1px solid var(--line);box-shadow:0 18px 48px rgba(10,20,30,.22),0 2px 6px rgba(10,20,30,.08);font-size:13px;animation:ctxIn .09s ease-out}
+@keyframes ctxIn{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+.ctx-title{padding:5px 9px 7px;font-size:11px;font-weight:750;color:var(--muted);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid var(--line-2);margin-bottom:4px}
+.ctx-item{width:100%;display:flex;align-items:center;gap:9px;padding:7px 9px;border:0;border-radius:8px;background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.ctx-item:hover:not(:disabled),.ctx-item:focus-visible{background:var(--accent-soft);color:var(--accent-dark);outline:none}
+body.dark-mode .ctx-item:hover:not(:disabled),body.dark-mode .ctx-item:focus-visible{color:var(--accent-color)}
+.ctx-item:disabled{opacity:.45;cursor:default}
+.ctx-item.danger{color:#dc2626}
+.ctx-item.danger:hover{background:color-mix(in srgb,#dc2626 10%,var(--surface));color:#dc2626}
+.ctx-ic{width:18px;display:grid;place-items:center;flex:none;color:var(--muted)}
+.ctx-item:hover .ctx-ic{color:inherit}
+.ctx-ic .ic{width:15px;height:15px}
+.ctx-label{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctx-item kbd{font-family:inherit;font-size:10.5px;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:1px 5px;background:var(--surface-2)}
+.ctx-sep{height:1px;background:var(--line-2);margin:4px 6px}
+
+/* ---------- Einträge: deutliche Farben, farbige Kürzel, Auswahl ---------- */
+.calendar-assignment{color:var(--shift-fg,#fff)}
+.calendar-assignment:not(.standby-assignment):not(.absence-assignment):not(.workplace-assignment){background:var(--shift-color,#3974c6);border:1px solid color-mix(in srgb,var(--shift-color) 70%,#000)}
+.ca-code{display:inline-grid;place-items:center;min-width:22px;height:17px;padding:0 4px;margin-right:5px;border-radius:5px;font-size:10px;font-weight:850;letter-spacing:.02em;line-height:1;vertical-align:1px;background:color-mix(in srgb,var(--shift-fg,#fff) 24%,transparent);color:var(--shift-fg,#fff);flex:none}
+.calendar-assignment .ca-shift-row{align-items:center}
+.calendar-assignment.standby-assignment .ca-code,.mobile-agenda-card .ca-code{background:var(--shift-color);color:var(--shift-fg,#fff)}
+.calendar-assignment.standby-assignment{background:color-mix(in srgb,var(--shift-color) 24%,var(--surface));border:2px solid var(--shift-color);color:var(--ink)}
+body.dark-mode .calendar-assignment.standby-assignment{background:color-mix(in srgb,var(--shift-color) 32%,var(--surface))}
+.calendar-assignment.standby-assignment .standby-indicator{background:var(--shift-color);color:var(--shift-fg,#fff)}
+.calendar-assignment.is-selected{outline:2.5px solid var(--accent-color);outline-offset:1.5px;box-shadow:0 0 0 5px color-mix(in srgb,var(--accent-color) 22%,transparent)}
+.calendar-assignment:focus-visible{outline:2.5px solid var(--accent-color);outline-offset:1.5px}
+.calendar-assignment[draggable="true"]{cursor:grab}
+.mobile-agenda-card b .ca-code{margin-right:6px}
+
+/* ---------- Wochenenden ---------- */
+.week-day-cell.is-weekend,.month-cell.is-weekend,.tm-cell.is-weekend{background:color-mix(in srgb,#7c8a99 9%,var(--surface))}
+body.dark-mode .week-day-cell.is-weekend,body.dark-mode .month-cell.is-weekend,body.dark-mode .tm-cell.is-weekend{background:color-mix(in srgb,#000 18%,var(--surface))}
+.day-head.is-weekend,.month-head.is-weekend,.tm-head>div.is-weekend{background:color-mix(in srgb,#7c8a99 16%,var(--surface-2));color:color-mix(in srgb,var(--ink) 70%,var(--muted))}
+.day-head.is-weekend b,.tm-head>div.is-weekend b{color:color-mix(in srgb,var(--ink) 75%,var(--muted))}
+
+/* ---------- Monat: Kalenderwoche vorne, Wochenwechsel deutlich ---------- */
+.month-grid.with-kw{grid-template-columns:38px repeat(var(--cols),minmax(0,1fr))}
+.month-kw-head{padding-left:0!important;padding-right:0!important;font-size:10.5px!important}
+.month-kw{display:flex;justify-content:center;padding-top:9px;font-size:11.5px;font-weight:800;color:var(--muted);background:var(--surface-2);border-right:1px solid var(--line);border-bottom:2px solid var(--line);min-width:0}
+.month-kw.is-current{color:var(--accent-dark);background:var(--accent-soft)}
+body.dark-mode .month-kw.is-current{color:var(--accent-color)}
+.month-grid.with-kw .month-cell{border-bottom:2px solid var(--line)}
+.month-grid.with-kw .month-cell.is-blank{background:repeating-linear-gradient(135deg,transparent 0 8px,color-mix(in srgb,var(--line) 45%,transparent) 8px 9px)}
+@media (max-width:900px){.month-grid.with-kw{grid-template-columns:30px repeat(var(--cols),minmax(0,1fr))}}
+
+/* ---------- Team-Ansicht: ganze Dienstblöcke farbig hinterlegt, größere Zeilen/Spalten ---------- */
+.tm-cell.has-work{background:color-mix(in srgb,var(--cell-color) 16%,var(--surface))}
+body.dark-mode .tm-cell.has-work{background:color-mix(in srgb,var(--cell-color) 24%,var(--surface))}
+.tm-cell.has-work.is-weekend{background:color-mix(in srgb,var(--cell-color) 13%,color-mix(in srgb,#7c8a99 9%,var(--surface)))}
+.tm-cell .calendar-assignment .ca-shift .ca-code,.tm-cell .calendar-assignment .ca-shift-row .ca-code{min-width:26px;height:19px;font-size:11px}
+.cov-bar{height:6px!important;border-radius:4px}
+.mt-tile{color:var(--shift-fg,#fff)}
+
+/* ---------- Größe von Zeilen und Spalten ---------- */
+@media (min-width:901px){
+  body.cal-size-large .tm-row{grid-template-columns:240px repeat(var(--cols),minmax(150px,1fr))}
+  body.cal-size-large .team-matrix{min-width:calc(240px + var(--cols) * 150px)}
+  body.cal-size-large .tm-cell{min-height:72px;padding:6px}
+  body.cal-size-large .tm-cell .calendar-assignment{padding:8px 26px 8px 9px}
+  body.cal-size-large .tm-cell .calendar-assignment .ca-shift{font-size:12.5px}
+  body.cal-size-large .calendar-assignment b{font-size:13px}
+  body.cal-size-large .calendar-assignment>span,body.cal-size-large .calendar-assignment .ca-shift{font-size:12px}
+  body.cal-size-large .week-day-cell{padding:7px}
+  body.cal-size-large .day-head b{font-size:21px}
+
+  body.cal-size-xl .tm-row{grid-template-columns:260px repeat(var(--cols),minmax(175px,1fr))}
+  body.cal-size-xl .team-matrix{min-width:calc(260px + var(--cols) * 175px)}
+  body.cal-size-xl .tm-cell{min-height:88px;padding:8px}
+  body.cal-size-xl .tm-cell .calendar-assignment{padding:11px 28px 11px 11px}
+  body.cal-size-xl .tm-cell .calendar-assignment .ca-shift{font-size:13.5px}
+  body.cal-size-xl .calendar-assignment{padding-top:8px;padding-bottom:8px}
+  body.cal-size-xl .calendar-assignment b{font-size:14px}
+  body.cal-size-xl .calendar-assignment>span,body.cal-size-xl .calendar-assignment .ca-shift{font-size:13px}
+  body.cal-size-xl .ca-code{height:19px;font-size:11px;min-width:26px}
+  body.cal-size-xl .week-day-cell{padding:8px}
+  body.cal-size-xl .day-head{font-size:13px}
+  body.cal-size-xl .day-head b{font-size:23px}
+  body.cal-size-xl .month-cell .date{font-size:15px}
+}
+
+/* ---------- Notizen: ein fester Platz oben im Tag, Text sofort sichtbar ---------- */
+.day-notes{display:flex;flex-direction:column;gap:3px;margin:0 0 6px;min-width:0}
+.day-notes.is-empty{margin:0 0 4px}
+.dn-item{display:flex;align-items:flex-start;gap:5px;width:100%;min-width:0;padding:4px 7px;border-radius:7px;border:1px solid;text-align:left;font:inherit;font-size:11.5px;line-height:1.35;cursor:pointer;color:var(--ink)}
+.dn-item .ic{width:12px;height:12px;flex:none;margin-top:2px}
+.dn-text{flex:1;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.dn-who{font-weight:750;flex:none}
+.dn-team{background:color-mix(in srgb,#e0a800 20%,var(--surface));border-color:color-mix(in srgb,#e0a800 55%,var(--line))}
+.dn-team .ic{color:#b98a00}
+.dn-own{background:color-mix(in srgb,#8b5cf6 12%,var(--surface));border-color:color-mix(in srgb,#8b5cf6 40%,var(--line))}
+.dn-own .ic{color:#7c3aed}
+body.dark-mode .dn-team{background:color-mix(in srgb,#e0a800 22%,var(--surface))}
+body.dark-mode .dn-team .ic{color:#f0c419}
+body.dark-mode .dn-own{background:color-mix(in srgb,#8b5cf6 22%,var(--surface))}
+body.dark-mode .dn-own .ic{color:#b79cff}
+.dn-item:hover{filter:brightness(.97);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent-color) 18%,transparent)}
+.dn-add{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;border:1px dashed var(--line);background:transparent;color:var(--muted);font:inherit;font-size:11px;font-weight:650;cursor:pointer;opacity:.75;transition:opacity .15s,border-color .15s,color .15s}
+.dn-add .ic{width:11px;height:11px}
+.dn-add:hover{opacity:1;border-color:var(--accent-color);color:var(--accent-color);background:var(--accent-soft)}
+/* Nur „+ Notiz“ ohne Notizen: erst beim Darüberfahren sichtbar (spart Platz) */
+@media (hover:hover){
+  .day-notes.is-empty .dn-add{opacity:0}
+  .week-day-cell:hover .day-notes.is-empty .dn-add,.month-cell:hover .day-notes.is-empty .dn-add,.tm-cell:hover .day-notes.is-empty .dn-add,.tm-head>div:hover .day-notes.is-empty .dn-add,.day-notes.is-empty .dn-add:focus-visible{opacity:.8}
+  /* Monat: neben der Tageszahl, damit kein Eintrag verdeckt wird */
+  .month-cell .day-notes.is-empty{position:absolute;right:5px;top:4px;margin:0;z-index:3}
+}
+/* Monat: kompakter, ein Notizbereich pro Tag */
+.day-notes.dn-month .dn-item{padding:2px 6px;font-size:11px}
+.day-notes.dn-month .dn-text{-webkit-line-clamp:1}
+/* Team-Ansicht */
+.day-notes.dn-tm .dn-item,.day-notes.dn-tm-head .dn-item{padding:2px 6px;font-size:11px}
+.day-notes.dn-tm .dn-text,.day-notes.dn-tm-head .dn-text{-webkit-line-clamp:2}
+.tm-head .day-notes{margin:5px 0 0}
+.tm-head .day-notes .dn-item{font-weight:500}
+/* Tag & Handy */
+.day-notes.dn-day{margin:0 16px 8px}
+.day-notes.dn-day .dn-item{font-size:13px;padding:7px 10px}
+.day-notes.dn-day .dn-text,.day-notes.dn-mobile .dn-text{-webkit-line-clamp:4}
+.day-notes.dn-mobile{margin:6px 0 10px}
+.day-notes.dn-mobile .dn-item{font-size:13px;padding:7px 10px}
+.day-notes.dn-mobile .dn-add,.day-notes.dn-day .dn-add{opacity:1!important;position:static!important}
+/* alte Notiz-Elemente, die nicht mehr verwendet werden */
+.note-chip.note-solo,.tn-wrap,.month-add{display:none!important}

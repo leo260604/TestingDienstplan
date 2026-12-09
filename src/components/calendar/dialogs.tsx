@@ -49,7 +49,17 @@ export function DutyDialog({ area, preset, onClose }: { area: 'Dienstplan' | 'Be
   const people = data.staff.filter((p) => t?.memberIds.includes(p.id) && (!own || p.id === user.id));
   const [employee, setEmployee] = useState(edit?.employee || preset.employee || (own ? user.name : ''));
   const services = sb ? data.standbyTimes.filter((x) => standbyTimeForTeam(x, team, data.teams)) : data.shiftTypes.filter((x) => x.team === team);
-  const initialService = edit ? services.find((s) => s.name === edit.shift)?.id || '' : '';
+  /* Wiederkehrende Eingaben: beim Anlegen ist der zuletzt gewählte Dienst des Teams schon ausgewählt */
+  const lastKey = (tm: string) => `dp-last-shift|${area}|${tm}`;
+  const lastService = (tm: string, list: typeof services) => {
+    try {
+      const nm = localStorage.getItem(lastKey(tm));
+      return (nm && list.find((s) => s.name === nm)?.id) || (list.length === 1 ? list[0].id : '');
+    } catch {
+      return '';
+    }
+  };
+  const initialService = edit ? services.find((s) => s.name === edit.shift)?.id || '' : lastService(team, services);
   const [serviceId, setServiceId] = useState(initialService);
   const service = services.find((s) => s.id === serviceId);
   const [start, setStart] = useState(edit?.start || service?.start || '');
@@ -140,7 +150,14 @@ export function DutyDialog({ area, preset, onClose }: { area: 'Dienstplan' | 'Be
       }
     }
     const r = await run(saveDuty({ area, team, employee, serviceId, from, to: to || from, start, end, editId: edit?.id || null, dutyDays: prefs.dutyDays }), { undo: edit ? `${employee} bearbeitet` : `${area === 'Bereitschaft' ? 'Bereitschaft' : 'Dienst'} für ${employee}` });
-    if (r.ok) onClose();
+    if (r.ok) {
+      try {
+        if (!edit && service) localStorage.setItem(lastKey(team), service.name);
+      } catch {
+        /* privat */
+      }
+      onClose();
+    }
   };
 
   const variable = sb && service && isVariableStandby(service as never);
@@ -174,7 +191,12 @@ export function DutyDialog({ area, preset, onClose }: { area: 'Dienstplan' | 'Be
             onChange={(v) => {
               setTeam(v);
               setEmployee('');
-              setServiceId('');
+              const list = sb ? data.standbyTimes.filter((x) => standbyTimeForTeam(x, v, data.teams)) : data.shiftTypes.filter((x) => x.team === v);
+              const id = lastService(v, list);
+              setServiceId(id);
+              const sv = list.find((x) => x.id === id);
+              setStart(sv?.start || '');
+              setEnd(sv?.end || '');
             }}
             options={teams.map((x) => ({ value: x.name, label: x.name, sub: `${x.memberIds.length} ${x.memberIds.length === 1 ? 'Mitglied' : 'Mitglieder'}`, pic: 'team', color: teamColor(x) }))}
             empty="Kein Team zugewiesen"

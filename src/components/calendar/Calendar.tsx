@@ -5,13 +5,13 @@ import { createPortal } from 'react-dom';
 import { useSearchParams } from 'next/navigation';
 import { useApp } from '../AppProvider';
 import { useShell } from '../shell/AppShell';
-import { Avatar, DayPickerPop, Dot, Heading, Icon, InfoDialog, MonthPickerPop, TeamFilter, useClientDate } from '../ui';
+import { Avatar, DayPickerPop, Dot, Icon, InfoDialog, MonthPickerPop, TeamFilter, useClientDate } from '../ui';
 import { AbsenceDialog, DutyDialog, DutyRotationDialog, StandbyRotationDialog, WorkplaceDialog, type DutyPreset } from './dialogs';
 import { WeekTemplatesDialog } from './templates';
 import { NoteDialog, NoteTip, NotesPopup, TeamNoteDialog, TeamNotesPopup, noteKey } from './notes';
 import { addDays, day, durationHours, isoDate, isoWeek, weekStart } from '@/lib/dates';
 import { holidayName, isHoliday } from '@/lib/holidays';
-import { assignmentColor, buildWpIndex, computeConflicts, isVariableStandby, shiftHexColor, tRange, weekHoursOf } from '@/lib/entries';
+import { buildWpIndex, computeConflicts, distinctShiftColors, entryColor, isVariableStandby, readableOn, shiftCode, tRange, weekHoursOf } from '@/lib/entries';
 import {
   absenceTeams,
   areaOf,
@@ -31,10 +31,51 @@ import {
 } from '@/lib/access';
 import { canSwapDuty, swapOpenFor } from '@/lib/swaps';
 import { hasMinStaff, minStaffOn, staffedOn, understaffed } from '@/lib/staffing';
-import { deleteEntry, moveEntry } from '@/server/actions/entries';
+import { deleteEntry, moveEntry, pasteEntries, type PasteItem } from '@/server/actions/entries';
 import type { Entry, TeamNote } from '@/lib/types';
 
 type Area = 'Dienstplan' | 'Bereitschaft';
+
+/* ---------- Zwischenablage für Dienste (bleibt beim Wechsel der Ansicht erhalten) ---------- */
+type ClipItem = Omit<PasteItem, 'date'> & { d: number };
+interface Clip {
+  mode: 'entry' | 'week';
+  area: Area;
+  items: ClipItem[];
+  label: string;
+}
+let clipStore: Clip | null = null;
+const readClip = (): Clip | null => {
+  if (clipStore) return clipStore;
+  try {
+    const raw = sessionStorage.getItem('dp-clip');
+    clipStore = raw ? (JSON.parse(raw) as Clip) : null;
+  } catch {
+    clipStore = null;
+  }
+  return clipStore;
+};
+const writeClip = (c: Clip | null) => {
+  clipStore = c;
+  try {
+    if (c) sessionStorage.setItem('dp-clip', JSON.stringify(c));
+    else sessionStorage.removeItem('dp-clip');
+  } catch {
+    /* privat */
+  }
+};
+const isWeekend = (date: string) => [0, 6].includes(day(date).getDay());
+const wkCls = (date: string) => (isWeekend(date) ? ' is-weekend' : '');
+/** Kontextmenü (Rechtsklick) */
+interface CtxItem {
+  label: string;
+  icon?: string;
+  hint?: string;
+  danger?: boolean;
+  sep?: boolean;
+  disabled?: boolean;
+  run?: () => void;
+}
 type NoteGroup = { kind: 'NotizGruppe'; id: string; employee: string; team: string; date: string; notes: Entry[] };
 type Item = Entry | NoteGroup;
 
@@ -52,11 +93,12 @@ type Dlg =
   | { t: 'contact'; id: string }
   | { t: 'actions' }
   | { t: 'templates' }
+  | { t: 'ctx'; x: number; y: number; title: string; items: CtxItem[] }
   | null;
 
 export function Calendar({ area }: { area: Area }) {
   const app = useApp();
-  const { ctx, data, user, prefs, f, cal, setCal, run, ask, toast, teamColor } = app;
+  const { ctx, data, user, prefs, setPrefs, f, cal, setCal, run, ask, toast, teamColor } = app;
   const shell = useShell();
   const params = useSearchParams();
   const isDuty = area === 'Dienstplan';
@@ -153,22 +195,6 @@ export function Calendar({ area }: { area: Area }) {
     return m;
   }, [visible]);
 
-  /* Notizen hängen am Eintrag der Person (Knopf „Notizen“), sonst eigene kleine Karte */
-  const { notesBy, noteHost } = useMemo(() => {
-    const notesBy: Record<string, Entry[]> = {},
-      noteHost: Record<string, Entry> = {};
-    visible.forEach((a) => a.kind === 'Notiz' && (notesBy[noteKey(a)] ||= []).push(a));
-    const rank = (a: Entry) => (a.kind === 'Dienstplan' && !a.isAbsence ? 0 : a.isAbsence ? 1 : a.kind === 'Bereitschaft' ? 2 : 3);
-    visible.forEach((a) => {
-      if (a.kind === 'Notiz') return;
-      const k = noteKey(a);
-      if (!notesBy[k]) return;
-      const h = noteHost[k];
-      if (!h || rank(a) < rank(h)) noteHost[k] = a;
-    });
-    return { notesBy, noteHost };
-  }, [visible]);
-
   const rankMap = useMemo(() => {
     const m = new Map<string, number>();
     let k = 0;
@@ -183,15 +209,8 @@ export function Calendar({ area }: { area: Area }) {
 
   const dayEntries = useCallback(
     (date: string): Item[] => {
-      const list: Item[] = [],
-        seen = new Set<string>();
-      (byDate[date] || []).forEach((a) => {
-        if (a.kind !== 'Notiz') return list.push(a);
-        const k = noteKey(a);
-        if (noteHost[k] || seen.has(k)) return;
-        seen.add(k);
-        list.push({ kind: 'NotizGruppe', id: 'ng|' + k, employee: a.employee, team: a.team, date: a.date, notes: notesBy[k] });
-      });
+      // Notizen stehen im festen Notizbereich des Tages (notesStrip), nicht zwischen den Diensten
+      const list: Item[] = (byDate[date] || []).filter((a) => a.kind !== 'Notiz');
       const isNg = (a: Item) => (a.kind === 'NotizGruppe' ? 1 : 0);
       if (isDuty) {
         const rk = (e: string) => (rankMap.has(e) ? rankMap.get(e)! : 1e6);
@@ -199,7 +218,7 @@ export function Calendar({ area }: { area: Area }) {
       }
       return list.sort((a, b) => isNg(a) - isNg(b) || ((a as Entry).start || '').localeCompare((b as Entry).start || ''));
     },
-    [byDate, noteHost, notesBy, isDuty, rankMap],
+    [byDate, isDuty, rankMap],
   );
 
   /* ---------- Rechte & Aktionen ---------- */
@@ -214,7 +233,9 @@ export function Calendar({ area }: { area: Area }) {
     const own = a.kind === 'Arbeitsort' && a.employee === user.name;
     const absenceOk = a.isAbsence && canCreateAbsenceFor(ctx, data.staff.find((p) => p.name === a.employee));
     if (!canManageTeam(ctx, a.team) && !own && !absenceOk && !(!a.isAbsence && a.kind !== 'Arbeitsort' && canEditEntry(ctx, a.team, a.employee, areaOf(a)))) return toast('Du darfst Einträge dieses Teams nicht löschen.');
-    if (await ask(`${a.isAbsence ? 'Abwesenheit' : a.kind === 'Arbeitsort' ? `Arbeitsort („${a.shift}“)` : 'Eintrag'} von ${a.employee} am ${f.fmtIsoDate(a.date)} wirklich löschen?`)) await run(deleteEntry(a.id), { undo: `${a.employee} · ${a.shift} gelöscht`, undoHint: true });
+    // Keine Rückfrage mehr – Strg Z bzw. „Rückgängig“ stellt den Eintrag wieder her
+    await run(deleteEntry(a.id), { undo: `${a.employee} · ${a.shift} gelöscht`, undoHint: true });
+    if (selected === a.id) setSelected('');
   };
 
   const doMove = async (id: string, date: string, emp?: string) => {
@@ -227,6 +248,218 @@ export function Calendar({ area }: { area: Area }) {
     await run(moveEntry(id, date, emp), { undo: `${a.shift} verschoben`, undoHint: true });
   };
 
+  /* ---------- Farben je Diensttyp (automatisch unterscheidbar) ---------- */
+  const distinct = useMemo(() => distinctShiftColors(data.shiftTypes), [data.shiftTypes]);
+  const colorOf = useCallback((a: Entry) => entryColor(a, data.teams, data.shiftTypes, distinct), [data.teams, data.shiftTypes, distinct]);
+  const shiftVars = (a: Entry) => {
+    const c = colorOf(a);
+    return { '--shift-color': c, '--shift-fg': readableOn(c) } as CSSProperties;
+  };
+
+  /* ---------- Kopieren & Einfügen ---------- */
+  const [clip, setClipState] = useState<Clip | null>(null);
+  useEffect(() => setClipState(readClip()), []);
+  const setClip = (c: Clip | null) => {
+    writeClip(c);
+    setClipState(c);
+  };
+  const [selected, setSelected] = useState('');
+  const hover = useRef<{ date?: string; emp?: string; team?: string; entryId?: string }>({});
+  const clipFits = (c: Clip | null) => !!c && c.area === area;
+  const copyable = (a: Entry) => !a.isAbsence && (isDuty ? a.kind === 'Dienstplan' : a.kind === 'Bereitschaft');
+  const toItem = (a: Entry, d: number): ClipItem => ({ kind: a.kind as ClipItem['kind'], team: a.team, employee: a.employee, d, shift: a.shift, start: a.start || '', end: a.end || '', color: a.color || '', groupId: a.groupId || '', groupName: a.groupName || '' });
+  const copyEntry = (a: Entry) => {
+    if (!copyable(a)) return toast(a.isAbsence ? 'Abwesenheiten lassen sich nicht kopieren.' : 'Dieser Eintrag lässt sich hier nicht kopieren.');
+    setClip({ mode: 'entry', area, items: [toItem(a, 0)], label: `${a.shift} · ${a.employee}` });
+    toast(`„${a.shift}“ von ${a.employee} kopiert – Strg V fügt ihn ein, Strg ⇧ V für die ganze Woche.`);
+  };
+  const weekDatesOf = (date: string) => {
+    const w = weekStart(day(date));
+    return Array.from({ length: n }, (_, i) => isoDate(addDays(w, i)));
+  };
+  const copyWeek = (date: string) => {
+    const dates = weekDatesOf(date);
+    const list = visible.filter((a) => dates.includes(a.date) && copyable(a));
+    if (!list.length) return toast(`In dieser Woche gibt es keine ${isDuty ? 'Dienste' : 'Bereitschaften'} zum Kopieren.`);
+    setClip({ mode: 'week', area, items: list.map((a) => toItem(a, dates.indexOf(a.date))), label: `KW ${isoWeek(day(dates[0]))} · ${list.length} ${isDuty ? 'Dienste' : 'Bereitschaften'}` });
+    toast(`KW ${isoWeek(day(dates[0]))} kopiert (${list.length} Einträge) – in einer anderen Woche mit Strg V einfügen.`);
+  };
+  const doPaste = async (items: PasteItem[], replace: boolean, label: string) => {
+    if (!items.length) return;
+    await run(pasteEntries({ items, replace, label }), { undo: label, undoHint: true });
+  };
+  /** Kopierten Dienst bzw. kopierte Woche an einem Tag einfügen (optional für eine bestimmte Person/Team) */
+  const pasteAt = (date: string, emp?: string, team?: string) => {
+    const c = readClip();
+    if (!clipFits(c) || !c) return toast(`Zuerst ${isDuty ? 'einen Dienst' : 'eine Bereitschaft'} oder eine Woche kopieren (Rechtsklick → Kopieren oder Strg C).`);
+    if (c.mode === 'week') {
+      const dates = weekDatesOf(date);
+      return doPaste(
+        c.items.filter((it) => it.d < dates.length).map(({ d, ...it }) => ({ ...it, date: dates[d] })),
+        false,
+        `Woche eingefügt (KW ${isoWeek(day(dates[0]))})`,
+      );
+    }
+    const { d: _d, ...it } = c.items[0];
+    void _d;
+    return doPaste([{ ...it, employee: emp || it.employee, team: team || it.team, date }], true, `${it.shift} eingefügt`);
+  };
+  /** Kopierten Dienst an allen Tagen der Woche einfügen */
+  const pasteWeekFill = (date: string, emp?: string, team?: string) => {
+    const c = readClip();
+    if (!clipFits(c) || !c) return toast('Zuerst einen Dienst kopieren.');
+    if (c.mode === 'week') return pasteAt(date, emp, team);
+    const { d: _d, ...it } = c.items[0];
+    void _d;
+    const dates = weekDatesOf(date);
+    return doPaste(
+      dates.map((dt) => ({ ...it, employee: emp || it.employee, team: team || it.team, date: dt })),
+      false,
+      `${it.shift} für KW ${isoWeek(day(dates[0]))} eingefügt`,
+    );
+  };
+  /** Dienst auf den nächsten Arbeitstag duplizieren */
+  const nextWorkday = (date: string) => {
+    let x = addDays(day(date), 1);
+    for (let i = 0; i < 7 && ((x.getDay() + 6) % 7 >= n || (isDuty && isHoliday(isoDate(x)))); i++) x = addDays(x, 1);
+    return isoDate(x);
+  };
+  const duplicateNext = (a: Entry) => {
+    if (!copyable(a)) return toast('Dieser Eintrag lässt sich nicht duplizieren.');
+    const it = toItem(a, 0);
+    const target = nextWorkday(a.date);
+    void doPaste([{ ...it, date: target }], false, `${a.shift} dupliziert`);
+  };
+  const repeatRestOfWeek = (a: Entry) => {
+    if (!copyable(a)) return;
+    const it = toItem(a, 0);
+    const dates = weekDatesOf(a.date).filter((dt) => dt > a.date);
+    if (!dates.length) return toast('Nach diesem Tag gibt es in dieser Woche keine Arbeitstage mehr.');
+    void doPaste(dates.map((dt) => ({ ...it, date: dt })), false, `${a.shift} für die restliche Woche`);
+  };
+
+  /* Rechtsklick-Menü öffnen */
+  const openCtx = (e: React.MouseEvent, title: string, items: CtxItem[]) => {
+    if (!items.length || window.matchMedia('(pointer: coarse)').matches) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setDlg({ t: 'ctx', x: e.clientX, y: e.clientY, title, items });
+  };
+  const clipLabel = clipFits(clip) && clip ? clip.label : '';
+  const pasteItems = (date: string, emp?: string, team?: string): CtxItem[] => {
+    const c = clipFits(clip) ? clip : null;
+    if (!canAdd) return [];
+    if (!c) return [{ label: `${isDuty ? 'Dienst' : 'Bereitschaft'} einfügen`, icon: 'paste', hint: 'Strg V', disabled: true }];
+    if (c.mode === 'week') return [{ label: `Woche einfügen (${c.label})`, icon: 'paste', hint: 'Strg V', run: () => void pasteAt(date, emp, team) }];
+    const who = emp && emp !== c.items[0].employee ? ` für ${emp}` : '';
+    return [
+      { label: `${isDuty ? 'Dienst' : 'Bereitschaft'} einfügen${who}`, icon: 'paste', hint: 'Strg V', run: () => void pasteAt(date, emp, team) },
+      { label: `${isDuty ? 'Dienst' : 'Bereitschaft'} ganze Woche einfügen${who}`, icon: 'week', hint: 'Strg ⇧ V', run: () => void pasteWeekFill(date, emp, team) },
+    ];
+  };
+  const entryCtx = (e: React.MouseEvent, a: Entry) => {
+    setSelected(a.id);
+    const cp = copyable(a);
+    const items: CtxItem[] = [];
+    if (cp) items.push({ label: `${isDuty ? 'Dienst' : 'Bereitschaft'} kopieren`, icon: 'copy', hint: 'Strg C', run: () => copyEntry(a) });
+    if (cp && canAdd) items.push(...pasteItems(a.date, a.employee, a.team));
+    if (cp && movable(a)) {
+      items.push({ label: 'Auf nächsten Arbeitstag duplizieren', icon: 'dup', hint: 'Strg D', run: () => duplicateNext(a) });
+      items.push({ label: 'Für restliche Woche wiederholen', icon: 'week', run: () => repeatRestOfWeek(a) });
+    }
+    if (canAdd) items.push({ label: 'Ganze Woche kopieren', icon: 'copy', hint: 'Strg ⇧ C', run: () => copyWeek(a.date), sep: true });
+    const rest = menuItems(a).map((m, i): CtxItem => ({ label: m.label, icon: m.icon, danger: m.danger, run: m.run, sep: i === 0, hint: m.danger ? 'Entf' : undefined }));
+    openCtx(e, `${a.employee} · ${a.shift}`, [...items, ...rest]);
+  };
+  const cellCtx = (e: React.MouseEvent, date: string, emp?: string, team?: string) => {
+    if ((e.target as HTMLElement).closest('[data-entry-id],.day-notes button')) return;
+    const items: CtxItem[] = [...pasteItems(date, emp, team)];
+    if (canAdd) {
+      items.push({ label: 'Ganze Woche kopieren', icon: 'copy', hint: 'Strg ⇧ C', run: () => copyWeek(date), sep: true });
+      if (!(isDuty && isHoliday(date))) items.push({ label: `Neuer ${isDuty ? 'Dienst' : 'Bereitschaft'}${emp ? ' für ' + emp : ''}`, icon: 'plus', run: () => setDlg({ t: 'duty', preset: { date, team, employee: emp } }) });
+    }
+    if (isDuty) {
+      const who = emp || (noteSelfShown ? noteSelf : '');
+      if (who ? canNoteFor(ctx, who) : data.staff.some((p) => canNoteFor(ctx, p.name))) items.push({ label: emp ? `Notiz für ${emp}` : 'Notiz hinzufügen', icon: 'chat', run: () => setDlg({ t: 'note', date, forWho: who || undefined }), sep: !canAdd });
+      if (teamNoteTeams(ctx).some((t) => tnShown.has(t))) items.push({ label: 'Teamnotiz hinzufügen', icon: 'chat', run: () => setDlg({ t: 'teamNote', date }) });
+    }
+    openCtx(e, f.fmtWithWeekday(day(date)) + (emp ? ` · ${emp}` : ''), items);
+  };
+
+  /* Tastenkürzel: Strg C / Strg V / Strg ⇧ V / Strg ⇧ C / Strg D / Entf */
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t?.closest('input,textarea,select,[contenteditable]') || document.querySelector('.modal-backdrop,.cp-layer,.dpk-pop,.ctx-menu')) return;
+      const mod = e.ctrlKey || e.metaKey;
+      const k = e.key.toLowerCase();
+      const h = hover.current;
+      const entry = data.entries.find((x) => x.id === (h.entryId || selected));
+      if (mod && !e.altKey && k === 'c' && !e.shiftKey) {
+        if (window.getSelection()?.toString()) return;
+        if (!entry) return;
+        e.preventDefault();
+        copyEntry(entry);
+      } else if (mod && !e.altKey && k === 'c' && e.shiftKey) {
+        const date = h.date || entry?.date;
+        if (!date) return;
+        e.preventDefault();
+        copyWeek(date);
+      } else if (mod && !e.altKey && k === 'v') {
+        const date = h.date || entry?.date;
+        if (!date || !clipFits(readClip())) return;
+        e.preventDefault();
+        if (e.shiftKey) void pasteWeekFill(date, h.emp, h.team);
+        else void pasteAt(date, h.emp, h.team);
+      } else if (mod && !e.altKey && !e.shiftKey && k === 'd') {
+        if (!entry) return;
+        e.preventDefault();
+        duplicateNext(entry);
+      } else if (!mod && (e.key === 'Delete' || e.key === 'Backspace') && selected) {
+        const a = data.entries.find((x) => x.id === selected);
+        if (!a) return;
+        e.preventDefault();
+        void askDelete(a);
+      } else if (e.key === 'Escape' && selected) setSelected('');
+    };
+    document.addEventListener('keydown', key);
+    return () => document.removeEventListener('keydown', key);
+  });
+  /* Merkt sich, worauf die Maus zeigt (für Strg V an der richtigen Stelle) */
+  const trackHover = (e: React.MouseEvent) => {
+    const el = e.target as HTMLElement;
+    const card = el.closest<HTMLElement>('[data-entry-id]');
+    const cell = el.closest<HTMLElement>('[data-calendar-day]');
+    hover.current = { entryId: card?.dataset.entryId, date: cell?.dataset.calendarDay, emp: cell?.dataset.emp, team: cell?.dataset.team };
+  };
+
+  /* ---------- Fokusmodus ---------- */
+  const [focus, setFocus] = useState(false);
+  const setFocusMode = useCallback((on: boolean) => window.dispatchEvent(new CustomEvent('dp-focus', { detail: on })), []);
+  useEffect(() => {
+    const on = (e: Event) => {
+      setFocus(!!(e as CustomEvent<boolean>).detail);
+      setFitTick((x) => x + 1);
+    };
+    window.addEventListener('dp-focus', on);
+    return () => {
+      window.removeEventListener('dp-focus', on);
+      window.dispatchEvent(new CustomEvent('dp-focus', { detail: false }));
+    };
+  }, []);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (e.ctrlKey || e.metaKey || e.altKey || t?.closest('input,textarea,select,[contenteditable]') || document.querySelector('.modal-backdrop,.ctx-menu')) return;
+      if (e.key === 'f' || e.key === 'F') {
+        e.preventDefault();
+        setFocusMode(!focus);
+      } else if (e.key === 'Escape' && focus && !selected) setFocusMode(false);
+    };
+    document.addEventListener('keydown', key);
+    return () => document.removeEventListener('keydown', key);
+  }, [focus, selected, setFocusMode]);
+
   /* ---------- Bausteine ---------- */
   const holTag = (date: string, cls = '') => {
     const nm = holidayName(date);
@@ -238,71 +471,59 @@ export function Calendar({ area }: { area: Area }) {
     ) : null;
   };
   const holCls = (date: string) => (isHoliday(date) ? ' is-holiday' : '');
-  const tnHead = (date: string, cls = '') => {
+  /* ===== Einheitlicher Notizbereich: fester Platz oben im Tag, Text sofort sichtbar =====
+     Teamnotizen (für das ganze Team) und persönliche Notizen (je Person) stehen gemeinsam an einer Stelle. */
+  const notesStrip = (date: string, opt: { emp?: string; team?: boolean; personal?: boolean; cls?: string } = {}) => {
     if (!isDuty || onlyConflicts) return null;
-    const list = data.teamNotes.filter((x) => x.date === date && tnShown.has(x.team));
-    const can = teamNoteTeams(ctx).some((t) => tnShown.has(t));
-    if (!list.length && !can) return null;
+    const tns = opt.team ? data.teamNotes.filter((x) => x.date === date && tnShown.has(x.team)) : [];
+    const groups: { emp: string; notes: Entry[] }[] = [];
+    if (opt.personal !== false)
+      (byDate[date] || [])
+        .filter((a) => a.kind === 'Notiz' && (!opt.emp || a.employee === opt.emp))
+        .forEach((a) => {
+          const g = groups.find((x) => x.emp === a.employee);
+          if (g) g.notes.push(a);
+          else groups.push({ emp: a.employee, notes: [a] });
+        });
+    const canTn = !!opt.team && teamNoteTeams(ctx).some((t) => tnShown.has(t));
+    const who = opt.emp || (noteSelfShown ? noteSelf : '');
+    const canOwn = opt.personal !== false && day(date).getDay() !== 6 && (who ? canNoteFor(ctx, who) : data.staff.some((p) => canNoteFor(ctx, p.name)));
+    if (!tns.length && !groups.length && !canTn && !canOwn) return null;
+    const add = (e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (canTn && canOwn) {
+        const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+        setDlg({
+          t: 'ctx',
+          x: r.left,
+          y: r.bottom + 4,
+          title: 'Notiz hinzufügen',
+          items: [
+            { label: 'Teamnotiz (für das ganze Team)', icon: 'users', run: () => setDlg({ t: 'teamNote', date }) },
+            { label: who ? `Eigene Notiz${opt.emp ? ' für ' + opt.emp : ''}` : 'Notiz für eine Person', icon: 'chat', run: () => setDlg({ t: 'note', date, forWho: who || undefined }) },
+          ],
+        });
+      } else if (canTn) setDlg({ t: 'teamNote', date });
+      else setDlg({ t: 'note', date, forWho: who || undefined });
+    };
+    const empty = !tns.length && !groups.length;
     return (
-      <div className={`tn-wrap ${cls}`}>
-        {list.slice(0, 2).map((x) => (
-          <button key={x.id} type="button" className="tn-chip" data-tip={`Teamnotiz · ${x.team}${x.author ? ' · von ' + x.author : ''}`} aria-label={`Teamnotiz ${x.team}: ${x.text}`} onClick={() => setDlg({ t: 'teamNotes', date })}>
-            <Icon name="chat" />
-            <span>{x.text}</span>
+      <div className={`day-notes${empty ? ' is-empty' : ''} ${opt.cls || ''}`} onPointerDown={(e) => e.stopPropagation()}>
+        {tns.map((x) => (
+          <button key={x.id} type="button" className="dn-item dn-team" data-tip={`Teamnotiz · ${x.team}${x.author ? ' · von ' + x.author : ''}`} onClick={(e) => { e.stopPropagation(); setDlg({ t: 'teamNotes', date }); }}>
+            <Icon name="users" />
+            <span className="dn-text">{x.text}</span>
           </button>
         ))}
-        {list.length > 2 && (
-          <button type="button" className="tn-chip tn-more" onClick={() => setDlg({ t: 'teamNotes', date })}>
-            +{list.length - 2} weitere
-          </button>
-        )}
-        {!list.length && can && (
-          <button type="button" className="tn-add" data-tip="Teamnotiz hinzufügen" onClick={() => setDlg({ t: 'teamNote', date })}>
-            <Icon name="plus" />
-            <span>Teamnotiz</span>
-          </button>
-        )}
-      </div>
-    );
-  };
-  const noteAddField = (date: string, emp = '', cls = '') =>
-    isDuty && !onlyConflicts && day(date).getDay() !== 6 && (emp ? canNoteFor(ctx, emp) : data.staff.some((p) => canNoteFor(ctx, p.name))) ? (
-      <button type="button" className={`note-add-field ${cls}`} data-tip="Eigene Notiz hinzufügen" onClick={() => setDlg({ t: 'note', date, forWho: emp || undefined })}>
-        <Icon name="plus" />
-        <span>Notiz hinzufügen</span>
-      </button>
-    ) : null;
-  const noteSelfShown = (() => {
-    const id = data.staff.find((p) => p.name === noteSelf)?.id;
-    return !!id && data.teams.some((t) => teamOk(t.name) && t.memberIds.includes(id));
-  })();
-  const ownNoteField = (date: string, cls = '') => {
-    const items = byDate[date] || [];
-    if (noteSelfShown) return items.some((a) => a.kind !== 'Bereitschaft' && a.employee === noteSelf) ? null : noteAddField(date, noteSelf, cls);
-    return items.some((a) => a.kind !== 'Bereitschaft') ? null : noteAddField(date, '', cls);
-  };
-  /* Monatsansicht: kompakte Schaltflächen für Teamnotiz und eigene Notiz (erscheinen beim Darüberfahren) */
-  const ownNoteTarget = (date: string): string | null => {
-    if (!isDuty || onlyConflicts || day(date).getDay() === 6) return null;
-    const items = byDate[date] || [];
-    if (noteSelfShown) return items.some((a) => a.kind !== 'Bereitschaft' && a.employee === noteSelf) || !canNoteFor(ctx, noteSelf) ? null : noteSelf;
-    return items.some((a) => a.kind !== 'Bereitschaft') || !data.staff.some((p) => canNoteFor(ctx, p.name)) ? null : '';
-  };
-  const monthAdd = (date: string) => {
-    if (!isDuty || onlyConflicts) return null;
-    const emp = ownNoteTarget(date);
-    const canTn = teamNoteTeams(ctx).some((t) => tnShown.has(t)) && !data.teamNotes.some((x) => x.date === date && tnShown.has(x.team));
-    if (emp === null && !canTn) return null;
-    return (
-      <div className="month-add">
-        {canTn && (
-          <button type="button" className="month-add-btn" data-tip="Teamnotiz hinzufügen" aria-label="Teamnotiz hinzufügen" onClick={(e) => { e.stopPropagation(); setDlg({ t: 'teamNote', date }); }}>
+        {groups.map((g) => (
+          <button key={g.emp} type="button" className="dn-item dn-own" data-notes-open={g.emp + '|' + date} onClick={(e) => { e.stopPropagation(); setDlg({ t: 'notes', k: g.emp + '|' + date }); }}>
             <Icon name="chat" />
-            <span>Teamnotiz</span>
+            {!opt.emp && <span className="dn-who">{g.emp.split(' ')[0]}:</span>}
+            <span className="dn-text">{g.notes.map((n) => n.note).join(' · ')}</span>
           </button>
-        )}
-        {emp !== null && (
-          <button type="button" className="month-add-btn" data-tip="Eigene Notiz hinzufügen" aria-label="Notiz hinzufügen" onClick={(e) => { e.stopPropagation(); setDlg({ t: 'note', date, forWho: emp || undefined }); }}>
+        ))}
+        {(canTn || canOwn) && (
+          <button type="button" className="dn-add" data-tip={canTn && canOwn ? 'Teamnotiz oder eigene Notiz hinzufügen' : canTn ? 'Teamnotiz hinzufügen' : 'Notiz hinzufügen'} aria-label="Notiz hinzufügen" onClick={add}>
             <Icon name="plus" />
             <span>Notiz</span>
           </button>
@@ -310,17 +531,10 @@ export function Calendar({ area }: { area: Area }) {
       </div>
     );
   };
-  const noteChip = (a: Entry) => {
-    const k = noteKey(a);
-    if (!isDuty || noteHost[k] !== a) return null;
-    const cnt = notesBy[k].length;
-    return (
-      <button type="button" className="note-chip" data-notes-open={k} aria-label={`${cnt > 1 ? cnt + ' Notizen' : 'Notiz'} anzeigen`} onClick={(e) => { e.stopPropagation(); setDlg({ t: 'notes', k }); }}>
-        <Icon name="chat" />
-        {cnt > 1 && <span>{cnt}</span>}
-      </button>
-    );
-  };
+  const noteSelfShown = (() => {
+    const id = data.staff.find((p) => p.name === noteSelf)?.id;
+    return !!id && data.teams.some((t) => teamOk(t.name) && t.memberIds.includes(id));
+  })();
   const wpHint = (a: Entry, cls = '') => {
     const w = wp.wpFor(a);
     return w ? (
@@ -380,31 +594,40 @@ export function Calendar({ area }: { area: Area }) {
     if (a.kind === 'NotizGruppe') return noteStub(a);
     const c = conflicts.has(a.id);
     const drag = movable(a);
+    const code = !a.isAbsence && a.kind !== 'Arbeitsort' ? shiftCode(a.shift) : '';
     return (
       <div
         key={a.id}
-        className={`calendar-assignment ${a.kind === 'Bereitschaft' ? 'standby-assignment ' : ''}${a.isAbsence ? 'absence-assignment ' : ''}${a.kind === 'Arbeitsort' ? 'workplace-assignment ' : ''}${c ? 'conflict ' : ''}`}
+        data-entry-id={a.id}
+        className={`calendar-assignment ${a.kind === 'Bereitschaft' ? 'standby-assignment ' : ''}${a.isAbsence ? 'absence-assignment ' : ''}${a.kind === 'Arbeitsort' ? 'workplace-assignment ' : ''}${c ? 'conflict ' : ''}${selected === a.id ? 'is-selected ' : ''}`}
         title={`${a.employee} · ${a.shift}${c ? ' · Konflikt' : ''}`}
-        style={{ '--shift-color': shiftHexColor(assignmentColor(a, data.teams, data.shiftTypes)) } as CSSProperties}
+        style={shiftVars(a)}
         draggable={drag}
         onDragStart={(e) => {
           e.dataTransfer.setData('text/plain', a.id);
           e.dataTransfer.effectAllowed = 'move';
         }}
-        tabIndex={a.kind === 'Bereitschaft' ? 0 : undefined}
-        onClick={a.kind === 'Bereitschaft' ? () => setDlg({ t: 'contact', id: a.id }) : undefined}
+        tabIndex={0}
+        onClick={(e) => {
+          if ((e.target as HTMLElement).closest('button,a')) return;
+          setSelected(a.id);
+          if (a.kind === 'Bereitschaft') setDlg({ t: 'contact', id: a.id });
+        }}
+        onContextMenu={(e) => entryCtx(e, a)}
       >
         {c && !a.isAbsence && <span className="conflict-indicator">⚠ Konflikt</span>}
         {a.kind === 'Bereitschaft' ? isDuty && <span className="standby-indicator">◷ Bereitschaft</span> : a.kind === 'Arbeitsort' ? <span className="workplace-indicator">⌂ {a.shift}</span> : null}
         <b>{a.employee}</b>
         {isDuty && !a.isAbsence && ((a.start && a.end) || isVariableStandby(a)) ? (
           <span className="ca-shift ca-shift-row">
+            {code && <span className="ca-code">{code}</span>}
             <span className="ca-shift-name">{a.shift}</span>
             <span className="ca-time-inline">({a.start && a.end ? tRange(a) : 'variabel'})</span>
           </span>
         ) : (
           <>
             <span className="ca-shift">
+              {code && <span className="ca-code">{code}</span>}
               {a.isAbsence ? 'Abwesenheit: ' : ''}
               {a.shift}
             </span>
@@ -419,7 +642,7 @@ export function Calendar({ area }: { area: Area }) {
             <span>{a.note}</span>
           </div>
         )}
-        {foot(<small>{a.team}</small>, noteChip(a))}
+        {foot(<small>{a.team}</small>, null)}
         <EntryMenu items={menuItems(a)} />
       </div>
     );
@@ -431,7 +654,7 @@ export function Calendar({ area }: { area: Area }) {
       <div
         key={a.id}
         className={`mobile-agenda-card ${a.kind === 'Bereitschaft' ? 'standby-assignment' : ''} ${a.isAbsence ? 'absence-assignment' : ''} ${conflicts.has(a.id) ? 'conflict' : ''}`}
-        style={{ '--shift-color': shiftHexColor(assignmentColor(a, data.teams, data.shiftTypes)) } as CSSProperties}
+        style={shiftVars(a)}
         onClick={a.kind === 'Bereitschaft' ? () => setDlg({ t: 'contact', id: a.id }) : undefined}
       >
         <div className="mobile-agenda-time">
@@ -440,11 +663,14 @@ export function Calendar({ area }: { area: Area }) {
         </div>
         <div className="mobile-agenda-content">
           {a.kind === 'Bereitschaft' && isDuty && <span className="standby-indicator">◷ Bereitschaft</span>}
-          <b>{a.kind === 'Arbeitsort' ? a.shift + ' (Arbeitsort)' : a.shift}</b>
+          <b>
+            {!a.isAbsence && a.kind !== 'Arbeitsort' && <span className="ca-code">{shiftCode(a.shift)}</span>}
+            {a.kind === 'Arbeitsort' ? a.shift + ' (Arbeitsort)' : a.shift}
+          </b>
           <span>{a.employee}</span>
           {wpHint(a)}
           {swapPill(a)}
-          {foot(<small>{a.team}</small>, noteChip(a))}
+          {foot(<small>{a.team}</small>, null)}
         </div>
         <EntryMenu items={menuItems(a)} />
       </div>
@@ -587,25 +813,18 @@ export function Calendar({ area }: { area: Area }) {
       <>
         <div key="week-grid" className="week-grid compact-week cal-cols mobile-hide-calendar" style={{ '--cols': n } as CSSProperties}>
           {dates.map((date, i) => (
-            <div key={'h' + date} className={`day-head ${date === today ? 'today' : ''}${holCls(date)}`}>
+            <div key={'h' + date} className={`day-head ${date === today ? 'today' : ''}${holCls(date)}${wkCls(date)}`} data-calendar-day={date} onContextMenu={(e) => cellCtx(e, date)}>
               {W[i]}
               <b>{day(date).getDate()}</b>
               {bdayMark(date, 'bday-week')}
               {underMark(date, 'under-week')}
               {holTag(date)}
-              {tnHead(date)}
             </div>
           ))}
           {dates.map((date) => (
-            <div key={date} className={`week-day-cell ${date === today ? 'today' : ''}${holCls(date)}${dropCls(date)}${inRange(date) ? ' workplace-range-selected' : ''}`} data-calendar-day={date} {...dropProps(date)} {...rangeProps(date)}>
-              {dayEntries(date).length || ownNoteField(date) ? (
-                <>
-                  {dayStack(date)}
-                  {ownNoteField(date)}
-                </>
-              ) : (
-                <span className="calendar-empty">—</span>
-              )}
+            <div key={date} className={`week-day-cell ${date === today ? 'today' : ''}${holCls(date)}${wkCls(date)}${dropCls(date)}${inRange(date) ? ' workplace-range-selected' : ''}`} data-calendar-day={date} {...dropProps(date)} {...rangeProps(date)} onContextMenu={(e) => cellCtx(e, date)}>
+              {notesStrip(date, { team: true })}
+              {dayEntries(date).length ? dayStack(date) : <span className="calendar-empty">—</span>}
             </div>
           ))}
         </div>
@@ -624,12 +843,11 @@ export function Calendar({ area }: { area: Area }) {
             <span>{dayEntries(selected).length} Einträge</span>
           </div>
           {holTag(selected, 'hol-mobile')}
-          {tnHead(selected, 'tn-mobile')}
+          {notesStrip(selected, { team: true, cls: 'dn-mobile' })}
           {bdays(selected)}
           {underBanner(selected)}
           <div className="mobile-agenda-list">
             {dayEntries(selected).length ? dayEntries(selected).map((a) => agendaCard(a)) : <div className="mobile-agenda-empty">Keine Einträge für diesen Tag.</div>}
-            {ownNoteField(selected, 'agenda-note-add')}
           </div>
         </div>
       </>
@@ -646,26 +864,45 @@ export function Calendar({ area }: { area: Area }) {
     const selected = mobileDate && mobileDate.startsWith(monthKey) ? mobileDate : isoDate(cur);
     body = (
       <>
-        <div key="month-grid" className="month-grid cal-cols mobile-hide-calendar" style={{ '--cols': n } as CSSProperties}>
-          {W.slice(0, n).map((x) => (
-            <div className="month-head" key={x}>
+        <div key="month-grid" className="month-grid cal-cols mobile-hide-calendar with-kw" style={{ '--cols': n } as CSSProperties}>
+          <div className="month-head month-kw-head">KW</div>
+          {W.slice(0, n).map((x, i) => (
+            <div className={`month-head${i >= 5 ? ' is-weekend' : ''}`} key={x}>
               {x}
             </div>
           ))}
-          {Array.from({ length: offset }, (_, i) => (
-            <div className="month-cell is-blank" key={'b' + i} />
-          ))}
-          {monthDays.map((date) => (
-            <div key={date} className={`month-cell ${date === today ? 'today' : ''}${holCls(date)}${dropCls(date)}${inRange(date) ? ' workplace-range-selected' : ''}${bdayPeople(date).length ? ' has-bday' : ''}`} data-calendar-day={date} {...dropProps(date)} {...rangeProps(date)}>
-              <div className="date">{day(date).getDate()}</div>
-              {bdayMark(date, 'bday-month')}
-              {underMark(date, 'under-month')}
-              {holTag(date, 'hol-month')}
-              {data.teamNotes.some((x) => x.date === date && tnShown.has(x.team)) && tnHead(date, 'tn-month')}
-              {dayStack(date)}
-              {monthAdd(date)}
-            </div>
-          ))}
+          {(() => {
+            /* Zellen wochenweise: vorne die Kalenderwoche, Wochenwechsel deutlich abgesetzt */
+            const cells: ReactNode[] = [];
+            const all = [...Array.from({ length: offset }, () => ''), ...monthDays];
+            for (let i = 0; i < all.length; i += n) {
+              const row = all.slice(i, i + n);
+              const firstReal = row.find(Boolean) || '';
+              cells.push(
+                <div key={'kw' + i} className={`month-kw${row.includes(today) ? ' is-current' : ''}`} title={firstReal ? `Kalenderwoche ${isoWeek(day(firstReal))}` : undefined}>
+                  {firstReal ? isoWeek(day(firstReal)) : ''}
+                </div>,
+              );
+              row.forEach((date, j) =>
+                cells.push(
+                  !date ? (
+                    <div className="month-cell is-blank" key={'b' + i + j} />
+                  ) : (
+                    <div key={date} className={`month-cell ${date === today ? 'today' : ''}${holCls(date)}${wkCls(date)}${dropCls(date)}${inRange(date) ? ' workplace-range-selected' : ''}${bdayPeople(date).length ? ' has-bday' : ''}`} data-calendar-day={date} {...dropProps(date)} {...rangeProps(date)} onContextMenu={(e) => cellCtx(e, date)}>
+                      <div className="date">{day(date).getDate()}</div>
+                      {bdayMark(date, 'bday-month')}
+                      {underMark(date, 'under-month')}
+                      {holTag(date, 'hol-month')}
+                      {notesStrip(date, { team: true, cls: 'dn-month' })}
+                      {dayStack(date)}
+                    </div>
+                  ),
+                ),
+              );
+              for (let j = row.length; j < n; j++) cells.push(<div className="month-cell is-blank" key={'e' + i + j} />);
+            }
+            return cells;
+          })()}
         </div>
         <div className="mobile-agenda-view mobile-month-view">
           <div className="mobile-month-overview">
@@ -707,12 +944,11 @@ export function Calendar({ area }: { area: Area }) {
               </span>
             </div>
             {holTag(selected, 'hol-mobile')}
-            {tnHead(selected, 'tn-mobile')}
+            {notesStrip(selected, { team: true, cls: 'dn-mobile' })}
             {bdays(selected)}
             {underBanner(selected)}
             <div className="mobile-agenda-list">
               {dayEntries(selected).length ? dayEntries(selected).map((a) => agendaCard(a)) : <div className="mobile-agenda-empty">Keine Einträge für diesen Tag.</div>}
-              {ownNoteField(selected, 'agenda-note-add')}
             </div>
           </div>
         </div>
@@ -731,10 +967,11 @@ export function Calendar({ area }: { area: Area }) {
         dayEntries={dayEntries}
         dayCard={dayCard}
         agendaCard={agendaCard}
-        noteAddField={noteAddField}
+        notesStrip={notesStrip}
+        cellCtx={cellCtx}
+        colorOf={colorOf}
         holTag={holTag}
         holCls={holCls}
-        tnHead={tnHead}
         dropProps={dropProps}
         dropCls={dropCls}
         mobileDate={mobileDate}
@@ -752,9 +989,9 @@ export function Calendar({ area }: { area: Area }) {
     body = (
       <>
         {holTag(date, 'hol-day')}
-        {tnHead(date, 'tn-day')}
+        {notesStrip(date, { team: true, cls: 'dn-day' })}
         {bdays(date)}
-        <div className={`day-assignment-list${dropCls(date)}`} {...dropProps(date)}>
+        <div className={`day-assignment-list${dropCls(date)}`} data-calendar-day={date} {...dropProps(date)} onContextMenu={(e) => cellCtx(e, date)}>
           {entries.length ? (
             entries.map((a) => (
               <div className="day-assignment-row" key={a.id}>
@@ -764,7 +1001,6 @@ export function Calendar({ area }: { area: Area }) {
           ) : (
             <div className="empty-note">Für diesen Tag sind noch keine Dienste eingetragen.</div>
           )}
-          {ownNoteField(date, 'day-note-add')}
         </div>
       </>
     );
@@ -987,35 +1223,6 @@ export function Calendar({ area }: { area: Area }) {
 
   return (
     <>
-      <Heading
-        title={area}
-        actions={
-          actions.length ? (
-            <>
-              <span className={`dp-actions${secondary ? '' : ' no-secondary'}`}>
-                {actions.map((a) => (
-                  <button key={a.id} id={a.id} className={`btn ${a.primary ? 'primary' : ''}`} onClick={a.run}>
-                    <Icon name={a.icon} className={a.icon === 'travel' ? 'ic-fill' : ''} />
-                    {a.label}
-                  </button>
-                ))}
-              </span>
-              <button
-                ref={actToggle}
-                type="button"
-                className={`btn dp-actions-toggle${secondary ? '' : ' no-secondary'}`}
-                aria-haspopup="menu"
-                aria-expanded={actionsOpen}
-                onClick={() => (actionsOpen ? setDlg(null) : openActions())}
-              >
-                <Icon name="grid" className="dp-act-ic" />
-                <span>Aktionen</span>
-                <Icon name="down" className="dp-act-caret" />
-              </button>
-            </>
-          ) : null
-        }
-      />
       <div className={`calendar-shell panel standby-shell${isDuty ? ' duty-shell' : ''}`}>
         <div className="calendar-toolbar">
           <div className="calendar-nav">
@@ -1049,12 +1256,65 @@ export function Calendar({ area }: { area: Area }) {
               Heute
             </button>
           </div>
-          <div className="view-switch">
-            {views.map((v) => (
-              <button key={v} className={view === v ? 'active' : ''} onClick={() => set({ view: v, mobileDate: '' })}>
-                {v}
+          {clipLabel && (
+            <span className="clip-pill" title="Kopiert – Strg V fügt an der Stelle ein, auf die die Maus zeigt (Rechtsklick für weitere Möglichkeiten)">
+              <Icon name="paste" />
+              <span>{clipLabel}</span>
+              <button type="button" aria-label="Zwischenablage leeren" onClick={() => setClip(null)}>
+                ×
               </button>
-            ))}
+            </span>
+          )}
+          <div className="cal-tools">
+            <div className="view-switch">
+              {views.map((v) => (
+                <button key={v} className={view === v ? 'active' : ''} onClick={() => set({ view: v, mobileDate: '' })}>
+                  {v}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="btn icon-only cal-size-btn"
+              data-tip={`Zeilengröße: ${prefs.calSize === 'xl' ? 'sehr groß' : prefs.calSize === 'large' ? 'groß' : 'normal'} – klicken zum Ändern`}
+              aria-label="Zeilengröße ändern"
+              onClick={() => {
+                setPrefs({ calSize: prefs.calSize === 'normal' ? 'large' : prefs.calSize === 'large' ? 'xl' : 'normal' });
+                setTimeout(() => setFitTick((x) => x + 1), 50);
+              }}
+            >
+              <Icon name="size" />
+              <span className="cal-size-lbl">{prefs.calSize === 'xl' ? 'XL' : prefs.calSize === 'large' ? 'L' : 'M'}</span>
+            </button>
+            <button type="button" className={`btn icon-only focus-btn${focus ? ' active' : ''}`} data-tip={focus ? 'Fokusmodus beenden (F / Esc)' : 'Fokusmodus – nur der Plan (F)'} aria-label={focus ? 'Fokusmodus beenden' : 'Fokusmodus'} aria-pressed={focus} onClick={() => setFocusMode(!focus)}>
+              <Icon name={focus ? 'compress' : 'expand'} />
+            </button>
+            {actions.length > 0 && (
+              <>
+                {secondary > 0 && (
+                  <button
+                    ref={actToggle}
+                    type="button"
+                    className="btn dp-actions-toggle tb-actions"
+                    aria-haspopup="menu"
+                    aria-expanded={actionsOpen}
+                    onClick={() => (actionsOpen ? setDlg(null) : openActions())}
+                  >
+                    <Icon name="grid" className="dp-act-ic" />
+                    <span>Aktionen</span>
+                    <Icon name="down" className="dp-act-caret" />
+                  </button>
+                )}
+                {actions
+                  .filter((x) => x.primary)
+                  .map((x) => (
+                    <button key={x.id} id={x.id} type="button" className="btn primary tb-primary" onClick={x.run}>
+                      <Icon name={x.icon} />
+                      <span>{x.label}</span>
+                    </button>
+                  ))}
+              </>
+            )}
           </div>
         </div>
         <div className="cal-filterbar">
@@ -1123,11 +1383,12 @@ export function Calendar({ area }: { area: Area }) {
             </span>
           </div>
         </div>
-        <div ref={cardRef} className={`calendar-card ${view === 'Monat' ? 'month-compact-card' : ''} view-${view.toLowerCase()}`}>
+        <div ref={cardRef} className={`calendar-card ${view === 'Monat' ? 'month-compact-card' : ''} view-${view.toLowerCase()}`} onMouseOver={trackHover} onMouseLeave={() => (hover.current = {})} onClick={(e) => selected && !(e.target as HTMLElement).closest('[data-entry-id]') && setSelected('')}>
           <div className="calendar-scroll">{body}</div>
         </div>
       </div>
 
+      {dlg?.t === 'ctx' && <CtxMenu x={dlg.x} y={dlg.y} title={dlg.title} items={dlg.items} onClose={() => setDlg(null)} />}
       {dlg?.t === 'duty' && <DutyDialog area={area} preset={dlg.preset} onClose={() => setDlg(null)} />}
       {dlg?.t === 'absence' && <AbsenceDialog onClose={() => setDlg(null)} />}
       <HoverTip />
@@ -1276,10 +1537,11 @@ function TeamMatrix(props: {
   dayEntries: (d: string) => Item[];
   dayCard: (a: Item) => ReactNode;
   agendaCard: (a: Item) => ReactNode;
-  noteAddField: (date: string, emp?: string, cls?: string) => ReactNode;
+  notesStrip: (date: string, opt?: { emp?: string; team?: boolean; personal?: boolean; cls?: string }) => ReactNode;
+  cellCtx: (e: React.MouseEvent, date: string, emp?: string, team?: string) => void;
+  colorOf: (a: Entry) => string;
   holTag: (d: string, cls?: string) => ReactNode;
   holCls: (d: string) => string;
-  tnHead: (d: string, cls?: string) => ReactNode;
   dropProps: (date: string, emp?: string) => object;
   dropCls: (date: string, emp?: string) => string;
   mobileDate: string;
@@ -1291,7 +1553,7 @@ function TeamMatrix(props: {
   sortable: boolean;
 }) {
   const { ctx, data, user, prefs, setPrefs, f, teamColor } = useApp();
-  const { dates, ws, shownTeams, isDuty, today, member, onlyConflicts, dayEntries, dayCard, agendaCard, noteAddField, holTag, holCls, tnHead, dropProps, dropCls } = props;
+  const { dates, ws, shownTeams, isDuty, today, member, onlyConflicts, dayEntries, dayCard, agendaCard, notesStrip, holTag, holCls, dropProps, dropCls } = props;
   const editArea = isDuty ? 'Dienstplan' : 'Bereitschaft';
   const isWork = (a: Item) => (isDuty ? a.kind === 'Dienstplan' && !(a as Entry).isAbsence : a.kind === 'Bereitschaft');
   const sbOn = (team: string, date: string) => data.entries.find((a) => a.kind === 'Bereitschaft' && a.team === team && a.date === date);
@@ -1402,10 +1664,21 @@ function TeamMatrix(props: {
           {dates.map((date) => {
             const items = dayEntries(date).filter((a) => a.employee === p.name);
             const canQuick = (manage || (p.id === user.id && selfEditAllowed(ctx, t.name, editArea))) && !onlyConflicts && !items.some(isWork) && (isDuty || !sbOn(t.name, date)) && !(isDuty && isHoliday(date));
+            const work = items.find(isWork) as Entry | undefined;
+            const wkEnd = [0, 6].includes(day(date).getDay());
             return (
-              <div key={date} className={`tm-cell ${date === today ? 'today' : ''}${holCls(date)}${dropCls(date, p.name)}`} {...dropProps(date, p.name)}>
+              <div
+                key={date}
+                className={`tm-cell ${date === today ? 'today' : ''}${holCls(date)}${wkEnd ? ' is-weekend' : ''}${work ? ' has-work' : ''}${dropCls(date, p.name)}`}
+                style={work ? ({ '--cell-color': props.colorOf(work) } as CSSProperties) : undefined}
+                data-calendar-day={date}
+                data-emp={p.name}
+                data-team={t.name}
+                {...dropProps(date, p.name)}
+                onContextMenu={(e) => props.cellCtx(e, date, p.name, t.name)}
+              >
+                {notesStrip(date, { emp: p.name, cls: 'dn-tm' })}
                 {items.map((a) => dayCard(a))}
-                {items.some((a) => a.kind !== 'Bereitschaft') ? null : noteAddField(date, p.name, 'tm-note-add')}
                 {canQuick && (
                   <button type="button" className="tm-add" title={`${isDuty ? 'Dienst' : 'Bereitschaft'} für ${p.name} am ${date} anlegen`} aria-label={`${isDuty ? 'Dienst' : 'Bereitschaft'} anlegen`} onClick={() => props.onQuickAdd(t.name, p.name, date)}>
                     +
@@ -1422,7 +1695,7 @@ function TeamMatrix(props: {
   /* Handy: Wochenübersicht + Details zum gewählten Tag */
   const selDay = props.mobileDate && dates.includes(props.mobileDate) ? props.mobileDate : dates.includes(today) ? today : dates[0];
   /* Kompakte Wochenübersicht je Team (wie bisher): Abdeckung pro Tag, je Person ein Feld mit Dienstkürzel */
-  const abbr = (a: Entry) => (a.kind === 'Arbeitsort' ? (a.shift === 'Homeoffice' ? 'HO' : 'BÜ') : String(a.shift || '').replace(/[^A-Za-zÄÖÜäöüß0-9]/g, '').slice(0, 2) || '•');
+  const abbr = (a: Entry) => (a.isAbsence ? String(a.shift || '').charAt(0).toUpperCase() || 'A' : shiftCode(a.shift));
   const legendMap = new Map<string, string>();
   const tileFor = (items: Entry[]) => {
     const duty = items.find((a) => a.kind === 'Dienstplan' && !a.isAbsence),
@@ -1435,18 +1708,18 @@ function TeamMatrix(props: {
     if (main) {
       legendMap.set(abbr(main), main.shift);
       out.push(
-        <span key="m" className={`mt-tile ${abs ? 'is-absence' : ''} ${props.conflicts.has(main.id) ? 'is-conflict' : ''}`} style={{ '--shift-color': shiftHexColor(assignmentColor(main, data.teams, data.shiftTypes)) } as CSSProperties}>
+        <span key="m" className={`mt-tile ${abs ? 'is-absence' : ''} ${props.conflicts.has(main.id) ? 'is-conflict' : ''}`} style={{ '--shift-color': props.colorOf(main), '--shift-fg': readableOn(props.colorOf(main)) } as CSSProperties}>
           {abbr(main)}
         </span>,
       );
     } else if (sb) {
       out.push(
-        <span key="s" className="mt-tile is-standby" style={{ '--shift-color': shiftHexColor(assignmentColor(sb, data.teams, data.shiftTypes)) } as CSSProperties}>
+        <span key="s" className="mt-tile is-standby" style={{ '--shift-color': props.colorOf(sb) } as CSSProperties}>
           ◷
         </span>,
       );
     } else out.push(<span key="e" className="mt-empty" />);
-    if (sb) out.push(<i key="sb" className="mt-sb" style={{ '--c': shiftHexColor(assignmentColor(sb, data.teams, data.shiftTypes)) } as CSSProperties} title="Bereitschaft" />);
+    if (sb) out.push(<i key="sb" className="mt-sb" style={{ '--c': props.colorOf(sb) } as CSSProperties} title="Bereitschaft" />);
     if (wp && wp.shift === 'Homeoffice') out.push(<i key="ho" className="mt-ho" title="Homeoffice">⌂</i>);
     if (nt) out.push(<i key="nt" className="mt-note" title="Notizen anzeigen" data-notes-open={noteKey(nt)}>✎</i>);
     return out;
@@ -1516,11 +1789,11 @@ function TeamMatrix(props: {
           <div className="tm-row tm-head">
             <div className="tm-name">Mitarbeiter</div>
             {dates.map((date, i) => (
-              <div key={date} className={date === today ? 'today' : ''}>
+              <div key={date} className={`${date === today ? 'today' : ''}${[0, 6].includes(day(date).getDay()) ? ' is-weekend' : ''}`} data-calendar-day={date} onContextMenu={(e) => props.cellCtx(e, date)}>
                 {W[i]}
                 <b>{f.fmtShort(day(date))}</b>
                 {holTag(date, 'hol-tm')}
-                {tnHead(date, 'tn-tm')}
+                {notesStrip(date, { team: true, personal: false, cls: 'dn-tm-head' })}
               </div>
             ))}
           </div>
@@ -1559,7 +1832,7 @@ function TeamMatrix(props: {
           <b>{f.fmtWithWeekday(day(selDay))}</b>
         </div>
         {holTag(selDay, 'hol-mobile')}
-        {tnHead(selDay, 'tn-mobile')}
+        {notesStrip(selDay, { team: true, personal: false, cls: 'dn-mobile' })}
         {shownTeams.map((t) => {
           const all = orderedMembers(t, data.staff, prefs.memberOrder[t.id]);
           const members = member === 'Alle Mitarbeiter' ? all : all.filter((p) => p.name === member);
@@ -1747,5 +2020,73 @@ function HoverTip() {
     <div className={`dp-hover-tip ${tip.below ? 'below' : ''}`} role="tooltip" style={{ left: tip.x, top: tip.y }}>
       {tip.text}
     </div>
+  );
+}
+
+/* ======================= Rechtsklick-Menü ======================= */
+function CtxMenu({ x, y, title, items, onClose }: { x: number; y: number; title: string; items: CtxItem[]; onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  useLayoutEffect(() => {
+    const m = ref.current;
+    if (!m) return;
+    const w = m.offsetWidth,
+      h = m.offsetHeight;
+    setPos({ left: Math.max(8, Math.min(x, window.innerWidth - w - 8)), top: Math.max(8, Math.min(y, window.innerHeight - h - 8)) });
+    m.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
+  }, [x, y]);
+  useEffect(() => {
+    const down = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && onClose();
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+      } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        const btns = [...(ref.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') || [])];
+        const i = btns.indexOf(document.activeElement as HTMLButtonElement);
+        btns[(i + (e.key === 'ArrowDown' ? 1 : -1) + btns.length) % btns.length]?.focus();
+      }
+    };
+    const ctx = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) onClose();
+    };
+    document.addEventListener('pointerdown', down, true);
+    document.addEventListener('keydown', key, true);
+    document.addEventListener('contextmenu', ctx, true);
+    window.addEventListener('scroll', onClose, true);
+    window.addEventListener('resize', onClose);
+    return () => {
+      document.removeEventListener('pointerdown', down, true);
+      document.removeEventListener('keydown', key, true);
+      document.removeEventListener('contextmenu', ctx, true);
+      window.removeEventListener('scroll', onClose, true);
+      window.removeEventListener('resize', onClose);
+    };
+  }, [onClose]);
+  return createPortal(
+    <div ref={ref} className="ctx-menu" role="menu" aria-label={title} style={pos ? { left: pos.left, top: pos.top } : { left: x, top: y, visibility: 'hidden' }} onContextMenu={(e) => e.preventDefault()}>
+      <div className="ctx-title">{title}</div>
+      {items.map((it, i) => (
+        <Fragment key={i}>
+          {it.sep && i > 0 && <div className="ctx-sep" role="separator" />}
+          <button
+            type="button"
+            role="menuitem"
+            className={`ctx-item${it.danger ? ' danger' : ''}`}
+            disabled={it.disabled || !it.run}
+            onClick={() => {
+              onClose();
+              it.run?.();
+            }}
+          >
+            <span className="ctx-ic">{it.icon && <Icon name={it.icon} />}</span>
+            <span className="ctx-label">{it.label}</span>
+            {it.hint && <kbd>{it.hint}</kbd>}
+          </button>
+        </Fragment>
+      ))}
+    </div>,
+    document.body,
   );
 }
