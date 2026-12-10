@@ -303,3 +303,7 @@ body.cal-size-xl .ca-note-ic{height:19px;min-width:24px}
 .dn-own .ic{color:var(--muted)}
 body.dark-mode .dn-own{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 1px 4px rgba(0,0,0,.25)}
 body.dark-mode .dn-own .ic{color:var(--muted)}
+
+/* Benachrichtigungs-Zähler: Zahl in jeder Ansicht genau in der Mitte des roten Kreises */
+.notification-count,.side-ic-wrap .notification-count{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;line-height:1;padding-top:0;padding-bottom:0;font-variant-numeric:tabular-nums}
+.side-ic-wrap .notification-count{min-width:18px;height:18px;padding:0 4px}
