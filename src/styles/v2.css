@@ -209,11 +209,16 @@ body.dark-mode .dn-own .ic{color:#b79cff}
 @media (hover:hover){
   .day-notes.is-empty .dn-add{opacity:0}
   .week-day-cell:hover .day-notes.is-empty .dn-add,.month-cell:hover .day-notes.is-empty .dn-add,.tm-cell:hover .day-notes.is-empty .dn-add,.tm-head>div:hover .day-notes.is-empty .dn-add,.day-notes.is-empty .dn-add:focus-visible{opacity:.8}
-  /* Monat: rechts unten im Tag, damit es den Feiertagsnamen oben nicht überdeckt */
-  .month-cell .day-notes.is-empty{position:absolute;right:5px;bottom:4px;top:auto;margin:0;z-index:3}
+  /* „+ Notiz“ in Woche, Monat und Team-Ansicht immer rechts unten im Tag (beim Darüberfahren),
+     damit es weder den Feiertagsnamen noch Einträge oben verdeckt */
+  .week-day-cell,.month-cell,.view-team .tm-row:not(.tm-head):not(.tm-team) .tm-cell{position:relative}
+  .week-day-cell>.day-notes .dn-add,.month-cell .day-notes.dn-month .dn-add,.tm-cell .day-notes.dn-tm .dn-add{position:absolute;right:5px;bottom:4px;z-index:3;margin:0;background:var(--surface);opacity:0}
+  .week-day-cell:hover>.day-notes .dn-add,.month-cell:hover .day-notes.dn-month .dn-add,.tm-cell:hover .day-notes.dn-tm .dn-add,.day-notes .dn-add:focus-visible{opacity:.9}
+  .week-day-cell>.day-notes .dn-add:hover,.month-cell .day-notes.dn-month .dn-add:hover,.tm-cell .day-notes.dn-tm .dn-add:hover{opacity:1;background:var(--accent-soft)}
+  .day-notes.is-empty:is(.dn-month,.dn-tm),.week-day-cell>.day-notes.is-empty{margin:0}
   /* Schmale Zellen mit „+ x weitere“ unten links: nur das Plus-Symbol, damit nichts überlappt */
-  .month-cell:has(.calendar-more) .day-notes.is-empty .dn-add{padding:2px 5px}
-  .month-cell:has(.calendar-more) .day-notes.is-empty .dn-add span{display:none}
+  .month-cell:has(.calendar-more) .dn-add{padding:2px 5px}
+  .month-cell:has(.calendar-more) .dn-add span{display:none}
 }
 /* Monat: kompakter, ein Notizbereich pro Tag */
 .day-notes.dn-month .dn-item{padding:2px 6px;font-size:11px}
