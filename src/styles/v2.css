@@ -129,10 +129,17 @@ body.dark-mode .calendar-assignment.standby-assignment{background:color-mix(in s
 .mobile-agenda-card b .ca-code{margin-right:6px}
 
 /* ---------- Wochenenden ---------- */
-.week-day-cell.is-weekend,.month-cell.is-weekend,.tm-cell.is-weekend{background:color-mix(in srgb,#7c8a99 9%,var(--surface))}
-body.dark-mode .week-day-cell.is-weekend,body.dark-mode .month-cell.is-weekend,body.dark-mode .tm-cell.is-weekend{background:color-mix(in srgb,#000 18%,var(--surface))}
-.day-head.is-weekend,.month-head.is-weekend,.tm-head>div.is-weekend{background:color-mix(in srgb,#7c8a99 16%,var(--surface-2));color:color-mix(in srgb,var(--ink) 70%,var(--muted))}
-.day-head.is-weekend b,.tm-head>div.is-weekend b{color:color-mix(in srgb,var(--ink) 75%,var(--muted))}
+/* Milchglas in der gewählten Akzentfarbe (Türkis/Blau). Nur background-color, damit
+   Feiertags-Streifen (background-image) auch am Wochenende sichtbar bleiben. */
+.week-day-cell.is-weekend,.month-cell.is-weekend,.tm-cell.is-weekend{background-color:color-mix(in srgb,var(--accent-color) 9%,var(--surface));box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 70%,transparent),inset 0 0 0 1px color-mix(in srgb,var(--accent-color) 14%,transparent)}
+body.dark-mode .week-day-cell.is-weekend,body.dark-mode .month-cell.is-weekend,body.dark-mode .tm-cell.is-weekend{background-color:color-mix(in srgb,var(--accent-color) 12%,var(--surface));box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 8%,transparent),inset 0 0 0 1px color-mix(in srgb,var(--accent-color) 20%,transparent)}
+.day-head.is-weekend,.month-head.is-weekend,.tm-head>div.is-weekend{background-color:color-mix(in srgb,var(--accent-color) 16%,var(--surface-2));color:var(--accent-dark)}
+body.dark-mode .day-head.is-weekend,body.dark-mode .month-head.is-weekend,body.dark-mode .tm-head>div.is-weekend{background-color:color-mix(in srgb,var(--accent-color) 20%,var(--surface-2));color:var(--accent-color)}
+.day-head.is-weekend b,.tm-head>div.is-weekend b{color:inherit}
+@supports (backdrop-filter:blur(1px)){.day-head.is-weekend,.month-head.is-weekend,.tm-head>div.is-weekend{backdrop-filter:blur(6px) saturate(1.2)}}
+/* Feiertag am Wochenende: genauso wie unter der Woche */
+.day-head.is-holiday.is-weekend b{color:var(--hol)}
+.week-day-cell.is-holiday.is-weekend,.month-cell.is-holiday.is-weekend,.tm-cell.is-holiday.is-weekend{background-image:repeating-linear-gradient(135deg,color-mix(in srgb,var(--hol) 6%,transparent) 0 8px,transparent 8px 16px)}
 
 /* ---------- Monat: Kalenderwoche vorne, Wochenwechsel deutlich ---------- */
 .month-grid.with-kw{grid-template-columns:38px repeat(var(--cols),minmax(0,1fr))}
@@ -147,7 +154,7 @@ body.dark-mode .month-kw.is-current{color:var(--accent-color)}
 /* ---------- Team-Ansicht: ganze Dienstblöcke farbig hinterlegt, größere Zeilen/Spalten ---------- */
 .tm-cell.has-work{background:color-mix(in srgb,var(--cell-color) 16%,var(--surface))}
 body.dark-mode .tm-cell.has-work{background:color-mix(in srgb,var(--cell-color) 24%,var(--surface))}
-.tm-cell.has-work.is-weekend{background:color-mix(in srgb,var(--cell-color) 13%,color-mix(in srgb,#7c8a99 9%,var(--surface)))}
+.tm-cell.has-work.is-weekend{background-color:color-mix(in srgb,var(--cell-color) 13%,color-mix(in srgb,var(--accent-color) 9%,var(--surface)))}
 .tm-cell .calendar-assignment .ca-shift .ca-code,.tm-cell .calendar-assignment .ca-shift-row .ca-code{min-width:26px;height:19px;font-size:11px}
 .cov-bar{height:6px!important;border-radius:4px}
 .mt-tile{color:var(--shift-fg,#fff)}
