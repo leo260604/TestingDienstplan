@@ -1099,7 +1099,9 @@ export function Calendar({ area }: { area: Area }) {
     ) : view === 'Monat' ? (
       f.monthName(cur)
     ) : (
-      f.fmtWithWeekday(cur)
+      <>
+        {f.fmtWithWeekday(cur)} <span className="kw-pill">KW {isoWeek(cur)}</span>
+      </>
     );
   const pickRef = useRef<HTMLButtonElement>(null);
   const [pickOpen, setPickOpen] = useState(false);
