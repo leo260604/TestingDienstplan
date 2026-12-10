@@ -762,8 +762,11 @@ export function Calendar({ area }: { area: Area }) {
   };
 
   const dayStack = (date: string) => {
-    const entries = dayEntries(date);
-    if ((view === 'Monat' || view === 'Woche') && prefs.expandedMonthView) return entries.map((a) => dayCard(a));
+    const all = dayEntries(date);
+    if ((view === 'Monat' || view === 'Woche') && prefs.expandedMonthView) return all.map((a) => dayCard(a));
+    // Dienste mit persönlicher Notiz zuerst, damit die Notiz nicht hinter „+ x weitere“ verschwindet
+    const hasNote = (a: Item) => a.kind === 'Dienstplan' && !(a as Entry).isAbsence && notesOf(a.employee, date).length > 0;
+    const entries = [...all.filter(hasNote), ...all.filter((a) => !hasNote(a))];
     const shown = entries.slice(0, limit),
       remaining = entries.length - shown.length;
     return (
