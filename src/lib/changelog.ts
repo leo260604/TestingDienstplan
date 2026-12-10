@@ -18,7 +18,7 @@ export const CHANGELOG: Release[] = [
       ['neu', 'Kalender', 'Duplizieren', 'Strg D legt den Dienst auf den nächsten Arbeitstag; „Für restliche Woche wiederholen“ füllt die Woche auf.'],
       ['verbessert', 'Kalender', 'Weniger Rückfragen', 'Löschen ohne Bestätigung – Strg Z macht es rückgängig. Neue Dienste starten mit dem zuletzt gewählten Dienst des Teams.'],
       ['neu', 'Oberfläche', 'Alles in der Seitenleiste', 'Profil, Benachrichtigungen, Hilfe, Suche und Hell/Dunkel sind jetzt links in der Seitenleiste.'],
-      ['neu', 'Oberfläche', 'Seitenleiste ausblenden', 'Mit Strg B oder dem Symbol oben links ausblenden – sie erscheint, sobald die Maus den linken Rand erreicht.'],
+      ['neu', 'Oberfläche', 'Seitenleiste ausblenden', 'Mit Strg B ausblenden – sie erscheint, sobald die Maus den linken Rand erreicht.'],
       ['neu', 'Kalender', 'Fokusmodus', 'Taste F: nur noch der Plan, ohne Kopf- und Seitenleiste.'],
       ['verbessert', 'Kalender', 'Mehr Platz', 'Kompakte Kopfzeile ohne eigene Zeile für die Überschrift; Zeilen und Spalten wahlweise groß oder sehr groß.'],
       ['verbessert', 'Kalender', 'Farben & Kürzel', 'Jeder Diensttyp hat eine eigene, gut unterscheidbare Farbe und ein farbiges Kürzel (z. B. FD, TD, SD). In der Team-Ansicht sind ganze Dienstblöcke farbig hinterlegt.'],

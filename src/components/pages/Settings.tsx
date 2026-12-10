@@ -110,7 +110,7 @@ export function Settings() {
                 ))}
               </div>
             </Row>
-            <Row title="Seitenleiste" sub="Ausblenden schafft mehr Platz für den Plan (auch mit Strg B oder dem Symbol oben links)">
+            <Row title="Seitenleiste" sub="Ausblenden schafft mehr Platz für den Plan (auch mit Strg B)">
               <Segmented value={prefs.sidebarHidden ? 'hidden' : prefs.sidebarCollapsed ? 'mini' : 'open'} options={[['open', 'Ausgeklappt'], ['mini', 'Nur Symbole'], ['hidden', 'Ausgeblendet']]} onChange={(v) => { setPrefs({ sidebarHidden: v === 'hidden', sidebarCollapsed: v === 'mini' }); saved(); }} />
             </Row>
             <Row title="Seitenleiste am linken Rand einblenden" sub="Ist die Seitenleiste ausgeblendet, erscheint sie automatisch, sobald die Maus den linken Bildschirmrand erreicht">

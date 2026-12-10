@@ -233,9 +233,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button className="mobile-menu" aria-label="Menü öffnen" aria-expanded={mobileOpen} onClick={() => setMobileOpen((o) => !o)}>
               <Icon name="menu" />
             </button>
-            <button type="button" className="top-icon-btn sb-toggle" title={sbHidden ? 'Seitenleiste einblenden (Strg B)' : 'Seitenleiste ausblenden (Strg B)'} aria-label={sbHidden ? 'Seitenleiste einblenden' : 'Seitenleiste ausblenden'} onClick={focus ? () => window.dispatchEvent(new CustomEvent('dp-focus', { detail: false })) : toggleHidden}>
-              <Icon name="sidebar" />
-            </button>
+            {/* Nur als Rückweg, wenn die Seitenleiste ausgeblendet ist und nicht am Rand erscheint */}
+            {hidden && !focus && !prefs.sidebarEdge && (
+              <button type="button" className="top-icon-btn sb-toggle" title="Seitenleiste einblenden (Strg B)" aria-label="Seitenleiste einblenden" onClick={toggleHidden}>
+                <Icon name="sidebar" />
+              </button>
+            )}
             <div className="breadcrumbs">
               <b id="crumb">{page}</b>
             </div>
