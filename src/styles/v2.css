@@ -281,21 +281,22 @@ body.dark-mode .dn-team .ic{color:#f0c419}
 /* Einstellungen: Zurück-Knopf links oben statt Seitenleisten-Schalter */
 body.settings-mode .sb-toggle{display:none!important}
 
-/* ---------- Persönliche Notiz direkt im Dienst ---------- */
-.ca-note{display:flex;align-items:flex-start;gap:5px;width:100%;margin:4px 0 1px;padding:3px 8px;border:1px solid rgba(255,255,255,.38);border-radius:8px;background:rgba(255,255,255,.2);-webkit-backdrop-filter:blur(12px) saturate(1.6);backdrop-filter:blur(12px) saturate(1.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 1px 3px rgba(0,0,0,.12);color:var(--shift-fg,#fff);font:inherit;font-size:11.5px;font-weight:600;line-height:1.35;text-align:left;cursor:pointer}
-.ca-note .ic{width:12px;height:12px;flex:none;margin-top:2px;color:currentColor;opacity:.85}
-.ca-note span{flex:1;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
-.ca-note:hover{background:rgba(255,255,255,.3);border-color:rgba(255,255,255,.55)}
+/* ---------- Persönliche Notiz im Dienst: nur ein Milchglas-Symbol (Text beim Darüberfahren, Klick öffnet) ---------- */
+.calendar-assignment>b:has(.ca-note-ic){line-height:21px;padding-left:1px}
+.ca-note-ic{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:2px;min-width:19px;height:19px;margin:0 5px 0 0;padding:0 4px;vertical-align:-4px;border:1px solid rgba(255,255,255,.42);border-radius:10px;background:rgba(255,255,255,.22);-webkit-backdrop-filter:blur(10px) saturate(1.6);backdrop-filter:blur(10px) saturate(1.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 1px 3px rgba(0,0,0,.15);color:var(--shift-fg,#fff);cursor:pointer;flex:none}
+.ca-note-ic .ic{width:11px;height:11px}
+.ca-note-ic i{font:800 10px/1 Inter,system-ui,sans-serif;font-style:normal}
+.ca-note-ic:hover{background:rgba(255,255,255,.34);border-color:rgba(255,255,255,.65)}
+.ca-note-ic:focus-visible{outline:2px solid #fff;outline-offset:1px}
+body.cal-size-xl .ca-note-ic{min-width:21px;height:21px}
+/* Team-Ansicht: Name ist in der Karte ausgeblendet – Symbol oben rechts neben ⋯ */
+.tm-cell .calendar-assignment>b:has(.ca-note-ic){display:block;height:0;margin:0;font-size:0;line-height:0;overflow:visible}
+.tm-cell .calendar-assignment .ca-note-ic{position:absolute;top:5px;right:24px;margin:0}
+/* Handy-Liste: helle/dunkle Karte */
+.mobile-agenda-card .ca-note-ic{color:var(--ink);background:rgba(255,255,255,.55);border-color:rgba(255,255,255,.75);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 1px 4px rgba(15,30,45,.1)}
+body.dark-mode .mobile-agenda-card .ca-note-ic{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2)}
 /* Milchglas (Apple-Stil) – persönliche Notiz ohne Dienst, oben im Tag */
 .dn-own{background:rgba(255,255,255,.55);border-color:rgba(255,255,255,.75);-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 1px 4px rgba(15,30,45,.08)}
 .dn-own .ic{color:var(--muted)}
 body.dark-mode .dn-own{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 1px 4px rgba(0,0,0,.25)}
 body.dark-mode .dn-own .ic{color:var(--muted)}
-.month-cell .ca-note{margin-top:2px;padding:2px 6px;font-size:11px}
-.month-cell .ca-note span{-webkit-line-clamp:1}
-.tm-cell .ca-note span{-webkit-line-clamp:2}
-.ca-note-agenda{font-size:13px;padding:6px 9px}
-body.cal-size-xl .ca-note{font-size:12.5px}
-/* Handy-Liste: Karte ist hell bzw. dunkel (nicht farbig) – Milchglas wie oben im Tag, mit normaler Schrift */
-.mobile-agenda-card .ca-note{background:rgba(255,255,255,.55);border-color:rgba(255,255,255,.75);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 1px 4px rgba(15,30,45,.08);color:var(--ink)}
-body.dark-mode .mobile-agenda-card .ca-note{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 1px 4px rgba(0,0,0,.25)}

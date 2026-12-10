@@ -482,11 +482,13 @@ export function Calendar({ area }: { area: Area }) {
     const ns = notesOf(a.employee, a.date);
     if (!ns.length) return null;
     const k = noteKey(a);
+    // Nur das Symbol: zeigt, dass eine Notiz eingetragen ist (Text beim Darüberfahren, Klick öffnet sie)
     return (
       <button
         type="button"
-        className={`ca-note ${cls}`}
+        className={`ca-note-ic ${cls}`}
         data-notes-open={k}
+        aria-label={`${ns.length === 1 ? 'Notiz' : ns.length + ' Notizen'} von ${a.employee} anzeigen`}
         onClick={(e) => {
           e.stopPropagation();
           setDlg({ t: 'notes', k });
@@ -494,7 +496,7 @@ export function Calendar({ area }: { area: Area }) {
         onPointerDown={(e) => e.stopPropagation()}
       >
         <Icon name="chat" />
-        <span>{ns.map((n) => n.note).join(' · ')}</span>
+        {ns.length > 1 && <i>{ns.length}</i>}
       </button>
     );
   };
@@ -642,7 +644,10 @@ export function Calendar({ area }: { area: Area }) {
       >
         {c && !a.isAbsence && <span className="conflict-indicator">⚠ Konflikt</span>}
         {a.kind === 'Bereitschaft' ? isDuty && <span className="standby-indicator">◷ Bereitschaft</span> : a.kind === 'Arbeitsort' ? <span className="workplace-indicator">⌂ {a.shift}</span> : null}
-        <b>{a.employee}</b>
+        <b>
+          {cardNotes(a)}
+          {a.employee}
+        </b>
         {isDuty && !a.isAbsence && ((a.start && a.end) || isVariableStandby(a)) ? (
           <span className="ca-shift ca-shift-row">
             {code && <span className="ca-code">{code}</span>}
@@ -667,7 +672,6 @@ export function Calendar({ area }: { area: Area }) {
             <span>{a.note}</span>
           </div>
         )}
-        {cardNotes(a)}
         {foot(<small>{a.team}</small>, null)}
         <EntryMenu items={menuItems(a)} />
       </div>
@@ -693,10 +697,12 @@ export function Calendar({ area }: { area: Area }) {
             {!a.isAbsence && a.kind !== 'Arbeitsort' && <span className="ca-code">{shiftCode(a.shift)}</span>}
             {a.kind === 'Arbeitsort' ? a.shift + ' (Arbeitsort)' : a.shift}
           </b>
-          <span>{a.employee}</span>
+          <span>
+            {cardNotes(a, 'ca-note-agenda')}
+            {a.employee}
+          </span>
           {wpHint(a)}
           {swapPill(a)}
-          {cardNotes(a, 'ca-note-agenda')}
           {foot(<small>{a.team}</small>, null)}
         </div>
         <EntryMenu items={menuItems(a)} />
