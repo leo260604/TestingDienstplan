@@ -223,3 +223,7 @@ body.dark-mode .dn-own .ic{color:#b79cff}
 .day-notes.dn-mobile .dn-add,.day-notes.dn-day .dn-add{opacity:1!important;position:static!important}
 /* alte Notiz-Elemente, die nicht mehr verwendet werden */
 .note-chip.note-solo,.tn-wrap,.month-add{display:none!important}
+/* Kürzel + Dienstname + Uhrzeit: bei wenig Platz rutscht die Uhrzeit in die nächste Zeile, statt den Namen abzuschneiden */
+.calendar-assignment>.ca-shift-row{flex-wrap:wrap;row-gap:1px}
+.calendar-assignment>.ca-shift-row .ca-shift-name{flex:0 1 auto;max-width:100%}
+.view-team .tm-cell .calendar-assignment>.ca-shift-row{flex-wrap:wrap}
