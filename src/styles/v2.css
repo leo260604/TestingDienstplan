@@ -308,3 +308,8 @@ body.dark-mode .dn-own .ic{color:var(--muted)}
 /* Benachrichtigungs-Zähler: Zahl in jeder Ansicht genau in der Mitte des roten Kreises */
 .notification-count,.side-ic-wrap .notification-count{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;line-height:1;padding-top:0;padding-bottom:0;font-variant-numeric:tabular-nums}
 .side-ic-wrap .notification-count{min-width:18px;height:18px;padding:0 4px}
+
+/* Erweiterte Ansicht: jede Woche nur so hoch wie nötig (leere Wochen bleiben niedrig) */
+@media (min-width:901px){
+  body:not(.cal-fit) .calendar-scroll>.month-grid{grid-auto-rows:minmax(110px,auto);align-content:start}
+}
