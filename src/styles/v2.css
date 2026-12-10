@@ -195,12 +195,8 @@ body.dark-mode .tm-cell.has-work{background:color-mix(in srgb,var(--cell-color) 
 .dn-who{font-weight:750;flex:none}
 .dn-team{background:color-mix(in srgb,#e0a800 20%,var(--surface));border-color:color-mix(in srgb,#e0a800 55%,var(--line))}
 .dn-team .ic{color:#b98a00}
-.dn-own{background:color-mix(in srgb,#8b5cf6 12%,var(--surface));border-color:color-mix(in srgb,#8b5cf6 40%,var(--line))}
-.dn-own .ic{color:#7c3aed}
 body.dark-mode .dn-team{background:color-mix(in srgb,#e0a800 22%,var(--surface))}
 body.dark-mode .dn-team .ic{color:#f0c419}
-body.dark-mode .dn-own{background:color-mix(in srgb,#8b5cf6 22%,var(--surface))}
-body.dark-mode .dn-own .ic{color:#b79cff}
 .dn-item:hover{filter:brightness(.97);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent-color) 18%,transparent)}
 .dn-add{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;border:1px dashed var(--line);background:transparent;color:var(--muted);font:inherit;font-size:11px;font-weight:650;cursor:pointer;opacity:.75;transition:opacity .15s,border-color .15s,color .15s}
 .dn-add .ic{width:11px;height:11px}
@@ -286,14 +282,20 @@ body.dark-mode .dn-own .ic{color:#b79cff}
 body.settings-mode .sb-toggle{display:none!important}
 
 /* ---------- Persönliche Notiz direkt im Dienst ---------- */
-.ca-note{display:flex;align-items:flex-start;gap:5px;width:100%;margin:4px 0 1px;padding:3px 7px;border:1px solid color-mix(in srgb,#e0a800 55%,var(--line));border-radius:6px;background:color-mix(in srgb,#e0a800 20%,var(--surface));color:var(--ink);font:inherit;font-size:11.5px;font-weight:600;line-height:1.35;text-align:left;cursor:pointer}
-.ca-note .ic{width:12px;height:12px;flex:none;margin-top:2px;color:#b98a00}
+.ca-note{display:flex;align-items:flex-start;gap:5px;width:100%;margin:4px 0 1px;padding:3px 8px;border:1px solid rgba(255,255,255,.38);border-radius:8px;background:rgba(255,255,255,.2);-webkit-backdrop-filter:blur(12px) saturate(1.6);backdrop-filter:blur(12px) saturate(1.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 1px 3px rgba(0,0,0,.12);color:var(--shift-fg,#fff);font:inherit;font-size:11.5px;font-weight:600;line-height:1.35;text-align:left;cursor:pointer}
+.ca-note .ic{width:12px;height:12px;flex:none;margin-top:2px;color:currentColor;opacity:.85}
 .ca-note span{flex:1;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
-.ca-note:hover{filter:brightness(.97);box-shadow:0 0 0 2px color-mix(in srgb,#e0a800 30%,transparent)}
-body.dark-mode .ca-note{background:color-mix(in srgb,#e0a800 22%,var(--surface));color:var(--ink)}
-body.dark-mode .ca-note .ic{color:#f0c419}
+.ca-note:hover{background:rgba(255,255,255,.3);border-color:rgba(255,255,255,.55)}
+/* Milchglas (Apple-Stil) – persönliche Notiz ohne Dienst, oben im Tag */
+.dn-own{background:rgba(255,255,255,.55);border-color:rgba(255,255,255,.75);-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 1px 4px rgba(15,30,45,.08)}
+.dn-own .ic{color:var(--muted)}
+body.dark-mode .dn-own{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 1px 4px rgba(0,0,0,.25)}
+body.dark-mode .dn-own .ic{color:var(--muted)}
 .month-cell .ca-note{margin-top:2px;padding:2px 6px;font-size:11px}
 .month-cell .ca-note span{-webkit-line-clamp:1}
 .tm-cell .ca-note span{-webkit-line-clamp:2}
 .ca-note-agenda{font-size:13px;padding:6px 9px}
 body.cal-size-xl .ca-note{font-size:12.5px}
+/* Handy-Liste: Karte ist hell bzw. dunkel (nicht farbig) – Milchglas wie oben im Tag, mit normaler Schrift */
+.mobile-agenda-card .ca-note{background:rgba(255,255,255,.55);border-color:rgba(255,255,255,.75);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 1px 4px rgba(15,30,45,.08);color:var(--ink)}
+body.dark-mode .mobile-agenda-card .ca-note{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 1px 4px rgba(0,0,0,.25)}
