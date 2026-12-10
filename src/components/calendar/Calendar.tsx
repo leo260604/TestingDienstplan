@@ -644,10 +644,7 @@ export function Calendar({ area }: { area: Area }) {
       >
         {c && !a.isAbsence && <span className="conflict-indicator">⚠ Konflikt</span>}
         {a.kind === 'Bereitschaft' ? isDuty && <span className="standby-indicator">◷ Bereitschaft</span> : a.kind === 'Arbeitsort' ? <span className="workplace-indicator">⌂ {a.shift}</span> : null}
-        <b>
-          {cardNotes(a)}
-          {a.employee}
-        </b>
+        <b>{a.employee}</b>
         {isDuty && !a.isAbsence && ((a.start && a.end) || isVariableStandby(a)) ? (
           <span className="ca-shift ca-shift-row">
             {code && <span className="ca-code">{code}</span>}
@@ -673,6 +670,7 @@ export function Calendar({ area }: { area: Area }) {
           </div>
         )}
         {foot(<small>{a.team}</small>, null)}
+        {cardNotes(a)}
         <EntryMenu items={menuItems(a)} />
       </div>
     );

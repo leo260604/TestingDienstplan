@@ -282,19 +282,15 @@ body.dark-mode .dn-team .ic{color:#f0c419}
 body.settings-mode .sb-toggle{display:none!important}
 
 /* ---------- Persönliche Notiz im Dienst: nur ein Milchglas-Symbol (Text beim Darüberfahren, Klick öffnet) ---------- */
-.calendar-assignment>b:has(.ca-note-ic){line-height:21px;padding-left:1px}
-.ca-note-ic{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:2px;min-width:19px;height:19px;margin:0 5px 0 0;padding:0 4px;vertical-align:-4px;border:1px solid rgba(255,255,255,.42);border-radius:10px;background:rgba(255,255,255,.22);-webkit-backdrop-filter:blur(10px) saturate(1.6);backdrop-filter:blur(10px) saturate(1.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 1px 3px rgba(0,0,0,.15);color:var(--shift-fg,#fff);cursor:pointer;flex:none}
+.ca-note-ic{position:absolute;right:6px;bottom:6px;z-index:2;display:inline-flex;align-items:center;justify-content:center;gap:2px;min-width:22px;height:17px;margin:0;padding:0 4px;border:0;border-radius:5px;background:color-mix(in srgb,var(--shift-fg,#fff) 24%,transparent);color:var(--shift-fg,#fff);cursor:pointer;line-height:1}
 .ca-note-ic .ic{width:11px;height:11px}
-.ca-note-ic i{font:800 10px/1 Inter,system-ui,sans-serif;font-style:normal}
-.ca-note-ic:hover{background:rgba(255,255,255,.34);border-color:rgba(255,255,255,.65)}
-.ca-note-ic:focus-visible{outline:2px solid #fff;outline-offset:1px}
-body.cal-size-xl .ca-note-ic{min-width:21px;height:21px}
-/* Team-Ansicht: Name ist in der Karte ausgeblendet – Symbol oben rechts neben ⋯ */
-.tm-cell .calendar-assignment>b:has(.ca-note-ic){display:block;height:0;margin:0;font-size:0;line-height:0;overflow:visible}
-.tm-cell .calendar-assignment .ca-note-ic{position:absolute;top:5px;right:24px;margin:0}
-/* Handy-Liste: helle/dunkle Karte */
-.mobile-agenda-card .ca-note-ic{color:var(--ink);background:rgba(255,255,255,.55);border-color:rgba(255,255,255,.75);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 1px 4px rgba(15,30,45,.1)}
-body.dark-mode .mobile-agenda-card .ca-note-ic{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2)}
+.ca-note-ic i{font:850 10px/1 Inter,system-ui,sans-serif;font-style:normal}
+.ca-note-ic:hover{background:color-mix(in srgb,var(--shift-fg,#fff) 38%,transparent)}
+.ca-note-ic:focus-visible{outline:2px solid var(--shift-fg,#fff);outline-offset:1px}
+body.cal-size-xl .ca-note-ic{height:19px;min-width:24px}
+.calendar-assignment.standby-assignment .ca-note-ic{background:var(--shift-color);color:var(--shift-fg,#fff)}
+/* Handy-Liste: im Text neben dem Namen */
+.mobile-agenda-card .ca-note-ic{position:static;margin-right:6px;vertical-align:-3px;color:var(--ink);background:color-mix(in srgb,var(--shift-color) 22%,transparent)}
 /* Milchglas (Apple-Stil) – persönliche Notiz ohne Dienst, oben im Tag */
 .dn-own{background:rgba(255,255,255,.55);border-color:rgba(255,255,255,.75);-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 1px 4px rgba(15,30,45,.08)}
 .dn-own .ic{color:var(--muted)}
