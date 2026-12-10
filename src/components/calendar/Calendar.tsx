@@ -473,13 +473,38 @@ export function Calendar({ area }: { area: Area }) {
   const holCls = (date: string) => (isHoliday(date) ? ' is-holiday' : '');
   /* ===== Einheitlicher Notizbereich: fester Platz oben im Tag, Text sofort sichtbar =====
      Teamnotizen (für das ganze Team) und persönliche Notizen (je Person) stehen gemeinsam an einer Stelle. */
+  /* Persönliche Notizen hängen am Dienst derselben Person (auch wenn der Dienst erst später eingetragen wird).
+     Ohne Dienst stehen sie im Notizbereich des Tages; Teamnotizen bleiben immer dort. */
+  const noteHostOf = (emp: string, date: string) => (byDate[date] || []).find((a) => a.employee === emp && a.kind === 'Dienstplan' && !a.isAbsence);
+  const notesOf = (emp: string, date: string) => (byDate[date] || []).filter((a) => a.kind === 'Notiz' && a.employee === emp);
+  const cardNotes = (a: Entry, cls = '') => {
+    if (!isDuty || onlyConflicts || a.kind !== 'Dienstplan' || a.isAbsence || noteHostOf(a.employee, a.date)?.id !== a.id) return null;
+    const ns = notesOf(a.employee, a.date);
+    if (!ns.length) return null;
+    const k = noteKey(a);
+    return (
+      <button
+        type="button"
+        className={`ca-note ${cls}`}
+        data-notes-open={k}
+        onClick={(e) => {
+          e.stopPropagation();
+          setDlg({ t: 'notes', k });
+        }}
+        onPointerDown={(e) => e.stopPropagation()}
+      >
+        <Icon name="chat" />
+        <span>{ns.map((n) => n.note).join(' · ')}</span>
+      </button>
+    );
+  };
   const notesStrip = (date: string, opt: { emp?: string; team?: boolean; personal?: boolean; cls?: string } = {}) => {
     if (!isDuty || onlyConflicts) return null;
     const tns = opt.team ? data.teamNotes.filter((x) => x.date === date && tnShown.has(x.team)) : [];
     const groups: { emp: string; notes: Entry[] }[] = [];
     if (opt.personal !== false)
       (byDate[date] || [])
-        .filter((a) => a.kind === 'Notiz' && (!opt.emp || a.employee === opt.emp))
+        .filter((a) => a.kind === 'Notiz' && (!opt.emp || a.employee === opt.emp) && !noteHostOf(a.employee, date))
         .forEach((a) => {
           const g = groups.find((x) => x.emp === a.employee);
           if (g) g.notes.push(a);
@@ -642,6 +667,7 @@ export function Calendar({ area }: { area: Area }) {
             <span>{a.note}</span>
           </div>
         )}
+        {cardNotes(a)}
         {foot(<small>{a.team}</small>, null)}
         <EntryMenu items={menuItems(a)} />
       </div>
@@ -670,6 +696,7 @@ export function Calendar({ area }: { area: Area }) {
           <span>{a.employee}</span>
           {wpHint(a)}
           {swapPill(a)}
+          {cardNotes(a, 'ca-note-agenda')}
           {foot(<small>{a.team}</small>, null)}
         </div>
         <EntryMenu items={menuItems(a)} />
