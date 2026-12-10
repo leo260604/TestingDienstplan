@@ -225,6 +225,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <main className="main">
           <header className="topbar">
+            <Link className="btn back-dashboard" href="/dashboard" aria-label="Zurück zum Dashboard">
+              <Icon name="chev" />
+              <span className="bd-long">Zurück zum Dashboard</span>
+              <span className="bd-short">Zurück</span>
+            </Link>
             <button className="mobile-menu" aria-label="Menü öffnen" aria-expanded={mobileOpen} onClick={() => setMobileOpen((o) => !o)}>
               <Icon name="menu" />
             </button>

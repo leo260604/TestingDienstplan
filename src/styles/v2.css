@@ -43,7 +43,6 @@
 /* ---------- Kompakte Kopfzeile ---------- */
 @media (min-width:701px){
   .topbar{height:46px;padding:0 18px 0 12px;gap:10px}
-  .topbar .back-dashboard{display:none}
   .topbar .breadcrumbs{font-size:15px}
   .topbar .breadcrumbs b{font-weight:750;letter-spacing:-.2px}
   .top-mobile-only{display:none!important}
@@ -269,3 +268,6 @@ body.dark-mode .dn-own .ic{color:#b79cff}
 @media (max-height:940px){.sidebar.collapsed .side-info{display:none}}
 /* Handy-Menü: Fingerfreundliche Mindesthöhe */
 @media (max-width:700px){.sidebar .nav-item{padding-top:max(7px,.95vh);padding-bottom:max(7px,.95vh)}}
+
+/* Einstellungen: Zurück-Knopf links oben statt Seitenleisten-Schalter */
+body.settings-mode .sb-toggle{display:none!important}
