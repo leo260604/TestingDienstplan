@@ -35,9 +35,9 @@
   .app-shell.sb-hidden .sidebar{transform:translateX(-102%);box-shadow:none}
   .app-shell.sb-hidden .main,.app-shell.sb-hidden .sidebar.collapsed~.main{margin-left:0!important}
   .app-shell.sb-hidden.sb-peek .sidebar{transform:none;box-shadow:16px 0 40px rgba(10,20,30,.22);z-index:1250}
-  .sidebar-edge{position:fixed;left:0;top:0;bottom:0;width:8px;z-index:1240;cursor:e-resize}
-  .sidebar-edge::after{content:"";position:absolute;left:0;top:50%;width:3px;height:64px;transform:translateY(-50%);border-radius:0 3px 3px 0;background:var(--accent-color);opacity:.35;transition:opacity .15s}
-  .sidebar-edge:hover::after{opacity:.9}
+  .sidebar-edge{position:fixed;left:0;top:0;bottom:0;width:14px;z-index:1240;cursor:e-resize}
+  .sidebar-edge::after{content:"";position:absolute;left:0;top:50%;width:7px;height:120px;transform:translateY(-50%);border-radius:0 7px 7px 0;background:var(--accent-color);opacity:.75;box-shadow:0 0 12px color-mix(in srgb,var(--accent-color) 55%,transparent);transition:opacity .15s,width .15s}
+  .sidebar-edge:hover::after{opacity:1;width:9px}
 }
 
 /* ---------- Kompakte Kopfzeile ---------- */
