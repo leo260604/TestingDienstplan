@@ -287,7 +287,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 function useSidePanel(open: boolean, place: 'side' | 'top', trigger: React.RefObject<HTMLElement | null>) {
   const [pos, setPos] = useState<React.CSSProperties | undefined>(undefined);
   useLayoutEffect(() => {
-    if (!open || place !== 'side' || !trigger.current) return setPos(undefined);
+    /* Handy: Panel über die ganze Breite (CSS), nicht neben der Seitenleiste */
+    if (!open || place !== 'side' || !trigger.current || window.matchMedia('(max-width:700px)').matches) return setPos(undefined);
     const r = trigger.current.getBoundingClientRect();
     setPos({ position: 'fixed', left: r.right + 10, bottom: Math.max(10, window.innerHeight - r.bottom - 8), top: 'auto', right: 'auto' });
   }, [open, place, trigger]);

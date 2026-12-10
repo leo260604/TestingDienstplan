@@ -61,7 +61,8 @@
 @media (max-width:700px){
   .sb-toggle{display:none!important}
   .top-mobile-only{display:inline-flex;align-items:center;gap:8px}
-  .side-tools .notification-wrap,.side-tools .account-wrap{display:none}
+  /* Handy: Benachrichtigungen rechts oben, Profil wie am PC ganz unten in der Seitenleiste */
+  .side-tools .notification-wrap,.top-mobile-only .account-wrap{display:none}
   .side-kbd{display:none}
   .top-date{display:none}
 }
