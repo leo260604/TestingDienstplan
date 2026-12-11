@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { useSearchParams } from 'next/navigation';
 import { useApp } from '../AppProvider';
 import { useShell } from '../shell/AppShell';
-import { Avatar, DayPickerPop, Dot, Icon, InfoDialog, MonthPickerPop, Segmented, TeamFilter, useClientDate } from '../ui';
+import { Avatar, DayPickerPop, Dot, Icon, InfoDialog, Modal, ModalActions, MonthPickerPop, Segmented, TeamFilter, useClientDate } from '../ui';
 import { AbsenceDialog, DutyDialog, DutyRotationDialog, StandbyRotationDialog, WorkplaceDialog, type DutyPreset } from './dialogs';
 import { WeekTemplatesDialog } from './templates';
 import { NoteDialog, NoteTip, NotesPopup, TeamNoteDialog, TeamNotesPopup, noteKey } from './notes';
@@ -84,6 +84,7 @@ type Dlg =
   | { t: 'absence' }
   | { t: 'workplace'; preset: { from?: string; to?: string; type?: 'Homeoffice' | 'Büro'; employee?: string } }
   | { t: 'range'; from: string; to: string }
+  | { t: 'order' }
   | { t: 'rotStandby' }
   | { t: 'rotDuty' }
   | { t: 'notes'; k: string }
@@ -1036,6 +1037,7 @@ export function Calendar({ area }: { area: Area }) {
     if (features.rotationDuty !== false && canManageAny && manageableTeams(ctx, 'Dienstplan').some((t) => data.shiftTypes.some((s) => s.team === t.name)))
       actions.push({ id: 'duty-rotation', label: 'Rotation automatisch planen', icon: 'spark', desc: 'Dienste im Wechsel automatisch verteilen', run: () => setDlg({ t: 'rotDuty' }) });
     if (canManageAny) actions.push({ id: 'week-templates', label: 'Wochenvorlagen', icon: 'copy', desc: 'Musterwoche speichern & auf andere Wochen anwenden', run: () => setDlg({ t: 'templates' }) });
+    actions.push({ id: 'member-order', label: 'Reihenfolge der Mitarbeiter', icon: 'users', desc: 'Selbst festlegen, in welcher Reihenfolge die Dienste angezeigt werden', run: () => setDlg({ t: 'order' }) });
     if (canAdd) actions.push({ id: 'add', label: 'Eintrag erstellen', icon: 'plus', desc: 'Neuen Dienst einteilen', primary: true, run: () => setDlg({ t: 'duty', preset: { date: isoDate(new Date()) } }) });
   } else {
     if (features.rotationStandby !== false && canManageAny && data.standbyTimes.length)
@@ -1417,6 +1419,7 @@ export function Calendar({ area }: { area: Area }) {
       {dlg?.t === 'range' && <RangeDialog area={area} from={dlg.from} to={dlg.to} onClose={() => setDlg(null)} />}
       {dlg?.t === 'rotStandby' && <StandbyRotationDialog current={cur} preTeams={calTeams} onClose={() => setDlg(null)} />}
       {dlg?.t === 'rotDuty' && <DutyRotationDialog current={cur} preTeams={calTeams} onClose={() => setDlg(null)} />}
+      {dlg?.t === 'order' && <MemberOrderDialog teamIds={shownTeams.map((t) => t.id)} onClose={() => setDlg(null)} />}
       {dlg?.t === 'templates' && <WeekTemplatesDialog area={area} current={cur} preTeams={calTeams} onClose={() => setDlg(null)} />}
       {isDuty && <NoteTip />}
       {dlg?.t === 'notes' && <NotesPopup k={dlg.k} onClose={() => setDlg(null)} onEdit={(nn) => setDlg({ t: 'note', note: nn })} onAdd={(emp, date) => setDlg({ t: 'note', date, forWho: emp })} />}
@@ -2127,5 +2130,97 @@ function RangeDialog({ area, from, to, onClose }: { area: 'Dienstplan' | 'Bereit
     <DutyDialog area={area} head={head} modalClass={canDuty ? 'range-modal' : ''} preset={{ date: from, dateTo: to }} onClose={onClose} />
   ) : (
     <WorkplaceDialog head={head} modalClass={canDuty ? 'range-modal' : ''} preset={{ from, to, type: 'Homeoffice' }} onClose={onClose} />
+  );
+}
+
+/* Persönliche Reihenfolge der Teammitglieder – gilt für die Dienste in Tag, Woche, Monat und für die Team-Ansicht (nur für mich) */
+function MemberOrderDialog({ teamIds, onClose }: { teamIds: string[]; onClose: () => void }) {
+  const { data, prefs, setPrefs, toast, teamColor } = useApp();
+  const teams = (teamIds.length ? data.teams.filter((t) => teamIds.includes(t.id)) : data.teams).filter((t) => t.memberIds.length > 1);
+  const [teamId, setTeamId] = useState(teams[0]?.id || '');
+  const [orders, setOrders] = useState<Record<string, string[]>>(() => Object.fromEntries(teams.map((t) => [t.id, orderedMembers(t, data.staff, prefs.memberOrder[t.id]).map((p) => p.id)])));
+  const [drag, setDrag] = useState<string | null>(null);
+  const t = teams.find((x) => x.id === teamId);
+  const ids = orders[teamId] || [];
+  const nameOf = (id: string) => data.staff.find((p) => p.id === id)?.name || '';
+  const setIds = (next: string[]) => setOrders({ ...orders, [teamId]: next });
+  const move = (from: number, to: number) => {
+    if (to < 0 || to >= ids.length || from === to) return;
+    const next = [...ids];
+    const [x] = next.splice(from, 1);
+    next.splice(to, 0, x);
+    setIds(next);
+  };
+  return (
+    <Modal
+      title="Reihenfolge der Mitarbeiter"
+      sub="Nur für dich – so werden die Dienste im Dienstplan und die Zeilen in der Team-Ansicht sortiert."
+      icon="users"
+      className="order-modal"
+      onClose={onClose}
+      onSubmit={() => {
+        setPrefs({ memberOrder: { ...prefs.memberOrder, ...orders } });
+        toast('Reihenfolge gespeichert.');
+        onClose();
+      }}
+      footer={<ModalActions onCancel={onClose} okLabel="Speichern" />}
+    >
+      {!teams.length ? (
+        <p className="muted">In den angezeigten Teams gibt es nichts zu sortieren.</p>
+      ) : (
+        <>
+          {teams.length > 1 && (
+            <div className="order-teams">
+              {teams.map((x) => (
+                <button key={x.id} type="button" className={`chip${x.id === teamId ? ' active' : ''}`} style={{ '--team': teamColor(x) } as CSSProperties} onClick={() => setTeamId(x.id)}>
+                  <Dot color={teamColor(x)} />
+                  {x.name}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="order-tools">
+            <span className="muted">Ziehen oder mit den Pfeilen verschieben</span>
+            <button type="button" className="btn small ghost" onClick={() => setIds([...ids].sort((a, b) => nameOf(a).localeCompare(nameOf(b), 'de')))}>
+              A–Z
+            </button>
+            <button type="button" className="btn small ghost" onClick={() => t && setIds(orderedMembers(t, data.staff, []).map((p) => p.id))}>
+              Zurücksetzen
+            </button>
+          </div>
+          <ol className="order-list">
+            {ids.map((id, i) => (
+              <li
+                key={id}
+                className={`order-item${drag === id ? ' dragging' : ''}`}
+                draggable
+                onDragStart={(e) => {
+                  setDrag(id);
+                  e.dataTransfer.effectAllowed = 'move';
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  if (drag && drag !== id) move(ids.indexOf(drag), i);
+                }}
+                onDragEnd={() => setDrag(null)}
+              >
+                <span className="order-grip" aria-hidden="true">⋮⋮</span>
+                <span className="order-n">{i + 1}</span>
+                <Avatar name={nameOf(id)} color={t ? teamColor(t) : undefined} size={26} />
+                <b>{nameOf(id)}</b>
+                <span className="order-btns">
+                  <button type="button" className="icon-btn" aria-label={`${nameOf(id)} nach oben`} disabled={i === 0} onClick={() => move(i, i - 1)}>
+                    ↑
+                  </button>
+                  <button type="button" className="icon-btn" aria-label={`${nameOf(id)} nach unten`} disabled={i === ids.length - 1} onClick={() => move(i, i + 1)}>
+                    ↓
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+    </Modal>
   );
 }
