@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useApp } from '../AppProvider';
-import { Avatar, Icon, PickerPop, Toggle, resizeImage, useClientDate, useOutside } from '../ui';
+import { Avatar, FocusButton, Icon, PickerPop, Toggle, resizeImage, useClientDate, useOutside } from '../ui';
 import { SwapCenter, SwapRequestDialog } from '../calendar/Swap';
 import { MobileTables, PageTopButton } from './PageExtras';
 import { PAGE_ROUTES, pageFromPath, roleLabel, visibleRole } from '@/lib/permissions';
@@ -289,6 +289,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </main>
       </div>
+      {/* Fokusmodus: auf jeder Seite an derselben Stelle oben rechts */}
+      <FocusButton className="focus-fab" />
       <PageTopButton page={page} isAdmin={user.role === 'Admin'} />
       <MobileTables page={page} />
       {search && <GlobalSearch onClose={() => setSearch(false)} />}
