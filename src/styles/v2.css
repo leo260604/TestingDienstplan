@@ -375,8 +375,8 @@ body.dark-mode .dn-own .ic{color:var(--muted)}
   body.cal-fitall .month-cell{min-height:0;overflow:hidden;padding:3px 4px}
   body.cal-fitall .month-cell>*{flex-shrink:0}
   body.cal-fitall .month-cell>.date{margin-bottom:2px;line-height:18px}
-  body.cal-fitall .month-cell .calendar-assignment{display:flex;align-items:center;gap:4px;height:var(--fa-row,20px);min-height:0;padding:0 5px;margin:0 0 1px;border-radius:5px;overflow:hidden;white-space:nowrap;box-sizing:border-box;font-size:clamp(9px,calc(var(--fa-row,20px) * .6),12.5px);line-height:1}
-  body.cal-fitall .month-cell .calendar-assignment>b{order:2;display:block;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:inherit;line-height:1}
+  body.cal-fitall .month-cell .calendar-assignment{display:flex;flex-direction:row;align-items:center;gap:4px;height:var(--fa-row,20px);min-height:0;padding:0 5px;margin:0 0 1px;border-radius:5px;overflow:hidden;white-space:nowrap;box-sizing:border-box;font-size:clamp(9px,calc(var(--fa-row,20px) * .6),12.5px);line-height:1}
+  body.cal-fitall .month-cell .calendar-assignment>b{order:2;display:flex;align-items:center;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:inherit;line-height:1}
   body.cal-fitall .month-cell .calendar-assignment .ca-shift,body.cal-fitall .month-cell .calendar-assignment .ca-shift-row{order:1;display:inline-flex;margin:0;font-size:inherit}
   body.cal-fitall .month-cell .calendar-assignment .ca-code{font-size:.9em;line-height:1.1;padding:0 3px;height:auto;min-width:0}
   body.cal-fitall .month-cell .calendar-assignment .ca-note-ic{position:static;order:3;height:auto;min-width:0;padding:0 3px;font-size:.9em}

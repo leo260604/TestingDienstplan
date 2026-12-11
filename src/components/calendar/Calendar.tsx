@@ -1139,27 +1139,12 @@ export function Calendar({ area }: { area: Area }) {
     body.classList.toggle('cal-fitall', fitAll);
     if (fitAll && card && grid) {
       body.classList.remove('cal-fit', 'cal-tight', 'cal-one-team');
-      const content = document.getElementById('content');
-      const main = content?.parentElement;
-      if (content) {
-        const pf = content.style.flex,
-          pm = content.style.minHeight;
-        content.style.flex = 'none';
-        content.style.minHeight = '0';
-        let bottom = 0;
-        [...(main ? main.children : [])].forEach((e) => {
-          const el = e as HTMLElement;
-          if (el.offsetParent || getComputedStyle(el).position === 'sticky') {
-            const r = el.getBoundingClientRect();
-            if (r.height) bottom = Math.max(bottom, r.bottom + window.scrollY);
-          }
-        });
-        const h0 = card.getBoundingClientRect().height;
-        content.style.flex = pf;
-        content.style.minHeight = pm;
-        card.style.height = Math.max(360, Math.floor(h0 + (window.innerHeight - bottom) - 2)) + 'px';
-        card.style.minHeight = '0';
-      }
+      /* Kalender bis zum unteren Fensterrand (abzüglich Innenabstand der Seite) */
+      const contentEl = document.getElementById('content');
+      const padB = contentEl ? parseFloat(getComputedStyle(contentEl).paddingBottom) || 0 : 0;
+      const top = card.getBoundingClientRect().top + window.scrollY;
+      card.style.height = Math.max(360, Math.floor(window.innerHeight - top - Math.min(padB, 24) - 4)) + 'px';
+      card.style.minHeight = '0';
       const cells = [...grid.children].filter((c) => c.classList.contains('month-cell')) as HTMLElement[];
       if (!cells.length) return;
       grid.style.gridTemplateRows = 'auto';
