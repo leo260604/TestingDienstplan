@@ -396,3 +396,8 @@ body.dark-mode .dn-own .ic{color:var(--muted)}
 body.cal-fitall .month-cell .calendar-assignment>b.ca-emp{gap:3px}
 body.cal-fitall .month-cell .ca-wp{width:1.2em;height:1.2em;border-radius:3px}
 body.cal-fitall .month-cell .ca-wp .ic{width:.8em;height:.8em}
+
+/* Dienstplan eingepasst: weniger Abstand unten, damit der Kalender ohne Scrollen ins Fenster passt */
+@media (min-width:901px){
+  body.cal-fit .content,body.cal-fitall .content{padding-bottom:12px}
+}

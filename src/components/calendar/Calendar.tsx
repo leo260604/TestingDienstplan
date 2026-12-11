@@ -1258,7 +1258,7 @@ export function Calendar({ area }: { area: Area }) {
               });
               return Math.ceil(h);
             }),
-          56,
+          40,
         ),
       );
       const first = grid.firstElementChild as HTMLElement | null;
@@ -1270,7 +1270,8 @@ export function Calendar({ area }: { area: Area }) {
       const avail = sc.clientHeight - headH - 2,
         need = rows.reduce((a, b) => a + b, 0);
       if (need > avail) {
-        if (limit > 1 && step()) setLimit(limit - 1);
+        // reicht der Platz nicht einmal für einen Eintrag, steht nur noch „+ x weitere“ da – die Seite scrollt nicht
+        if (limit > 0 && step()) setLimit(limit - 1);
         else grow(need - avail);
       }
       return;
