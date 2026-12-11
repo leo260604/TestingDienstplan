@@ -13,7 +13,7 @@ export const CHANGELOG: Release[] = [
     date: '11.12.2026',
     title: 'Homeoffice-Modelle',
     items: [
-      ['neu', 'Einstellungen', 'Großes und kleines Homeoffice-Modell', 'Admins, Abteilungs- und Teamleitungen legen unter Einstellungen → „Homeoffice-Modelle“ fest, wer welches Modell hat.'],
+      ['neu', 'Einstellungen', 'Großes und kleines Homeoffice-Modell', 'Admins, Abteilungs- und Teamleitungen legen unter Administration → Team → Reiter „Homeoffice“ fest, wer welches Modell hat.'],
       ['neu', 'Kalender', 'Kontingent im Blick', 'Beim Eintragen von Büro/Homeoffice siehst du, wie viele Homeoffice- und Bürotage du im Monat hast und wie viele erlaubt bzw. nötig sind.'],
       ['neu', 'Kalender', 'Ziehen: Arbeitsort oder Dienst', 'Wer den Dienstplan bearbeiten darf, wählt im Fenster nach dem Ziehen über mehrere Tage oben zwischen „Büro / Homeoffice“ und „Dienst“.'],
     ],

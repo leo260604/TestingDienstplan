@@ -39,7 +39,7 @@ export interface DutyPreset {
   edit?: Entry;
 }
 
-export function DutyDialog({ area, preset, onClose, head }: { area: 'Dienstplan' | 'Bereitschaft'; preset: DutyPreset; onClose: () => void; head?: ReactNode }) {
+export function DutyDialog({ area, preset, onClose, head, modalClass = '' }: { area: 'Dienstplan' | 'Bereitschaft'; preset: DutyPreset; onClose: () => void; head?: ReactNode; modalClass?: string }) {
   const { ctx, data, user, prefs, f, run, ask, teamColor, toast } = useApp();
   const sb = area === 'Bereitschaft';
   const teams = entryTeams(ctx, area);
@@ -167,7 +167,7 @@ export function DutyDialog({ area, preset, onClose, head }: { area: 'Dienstplan'
       title={edit ? 'Eintrag bearbeiten' : sb ? 'Bereitschaft einteilen' : 'Neuen Dienst einteilen'}
       sub={sb ? 'Wird an jedem Tag im Zeitraum eingetragen.' : 'Wird an jedem Arbeitstag im Zeitraum eingetragen.'}
       icon={sb ? 'moon' : 'cal'}
-      className="duty-modal"
+      className={`duty-modal ${modalClass}`}
       onClose={onClose}
       onSubmit={submit}
       footer={
@@ -338,7 +338,7 @@ export function AbsenceDialog({ onClose }: { onClose: () => void }) {
 }
 
 /* ======================= Arbeitsort ======================= */
-export function WorkplaceDialog({ preset, onClose, head }: { preset: { from?: string; to?: string; type?: 'Homeoffice' | 'Büro'; employee?: string }; onClose: () => void; head?: ReactNode }) {
+export function WorkplaceDialog({ preset, onClose, head, modalClass = '' }: { preset: { from?: string; to?: string; type?: 'Homeoffice' | 'Büro'; employee?: string }; onClose: () => void; head?: ReactNode; modalClass?: string }) {
   const { data, user, f, run, ask, teamColor } = useApp();
   const manager = ['Admin', 'Teamleiter', 'Abteilungsleiter'].includes(user.role);
   const [employee, setEmployee] = useState(preset.employee || user.name);
@@ -385,6 +385,7 @@ export function WorkplaceDialog({ preset, onClose, head }: { preset: { from?: st
       title={manager ? 'Arbeitsort eintragen' : 'Meinen Arbeitsort eintragen'}
       sub={manager ? 'Wird beim jeweiligen Dienst als Hinweis angezeigt.' : 'Nur dein eigener Arbeitsort wird geändert · erscheint als Hinweis bei deinem Dienst.'}
       icon={type === 'Homeoffice' ? 'home' : 'build'}
+      className={modalClass}
       onClose={onClose}
       onSubmit={async () => {
         const bad = quotas.find((x) => x.q.hoOver > 0);

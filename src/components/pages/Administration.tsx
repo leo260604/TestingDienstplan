@@ -5,7 +5,9 @@ import { useState, type CSSProperties } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useApp } from '../AppProvider';
 import { Avatar, ColorChoice, Field, Heading, Icon, Meter, Modal, ModalActions, Picker, Segmented, TeamColorChoice, Toggle } from '../ui';
-import { adminCaps, adminTeams, canView, teamSettings } from '@/lib/access';
+import { adminCaps, adminTeams, canView, hoModelTeams, teamSettings } from '@/lib/access';
+import { setHoModel } from '@/server/actions/account';
+import { hoProblem, hoQuota, hoQuotaText, type HoModel } from '@/lib/homeoffice';
 import { colorClash, distinctTeamColor, freeTeamColors } from '@/lib/colors';
 import { roleLabel, visibleRole } from '@/lib/permissions';
 import { createTeam, deleteDepartment, deleteTeam, saveDepartment, saveTeam } from '@/server/actions/admin';
@@ -331,7 +333,22 @@ function TeamEditor({ team, onClose }: { team: Team; onClose: () => void }) {
   const { ctx, data, user, run, ask, teamColor } = useApp();
   const caps = adminCaps(ctx);
   const st = teamSettings(team);
-  const [tab, setTab] = useState<'general' | 'members' | 'rules'>('general');
+  const [tab, setTab] = useState<'general' | 'members' | 'rules' | 'ho'>('general');
+  const canHo = hoModelTeams(ctx).some((t) => t.id === team.id);
+  const savedHo = data.settings.hoModels || {};
+  const [ho, setHo] = useState<Record<string, HoModel | ''>>(() => Object.fromEntries(team.memberIds.map((id) => [id, (savedHo[id] as HoModel) || ''])));
+  /* Homeoffice-Modelle speichern (nur geänderte, gruppiert nach Modell) */
+  const saveHo = async () => {
+    const groups: Record<string, string[]> = {};
+    (Object.entries(ho) as [string, HoModel | ''][]).forEach(([id, m]) => {
+      if ((savedHo[id] || '') !== m) (groups[m] ||= []).push(id);
+    });
+    for (const [m, ids] of Object.entries(groups) as [string, string[]][]) {
+      const r = await run(setHoModel(ids, (m || null) as HoModel | null), { silent: true });
+      if (!r.ok) return false;
+    }
+    return true;
+  };
   const [d, setD] = useState({ name: team.name, color: teamColor(team), memberIds: [...team.memberIds], leaderId: team.leaderId, deputyId: team.deputyId, settings: { ...st } as TeamSettings });
   const [mq, setMq] = useState('');
   const others = data.teams.map((t) => ({ id: t.id, color: teamColor(t), name: t.name }));
@@ -369,6 +386,7 @@ function TeamEditor({ team, onClose }: { team: Team; onClose: () => void }) {
               ['general', 'Allgemein'],
               ['members', 'Mitglieder'],
               ['rules', 'Teamregeln'],
+              ...(canHo ? ([['ho', 'Homeoffice']] as const) : []),
             ] as const
           ).map(([k, l]) => (
             <button key={k} type="button" role="tab" className={tab === k ? 'active' : ''} onClick={() => setTab(k)}>
@@ -499,6 +517,7 @@ function TeamEditor({ team, onClose }: { team: Team; onClose: () => void }) {
               </section>
             </div>
           )}
+          {tab === 'ho' && canHo && <HoModelTab members={mem} value={ho} onChange={setHo} color={d.color} />}
         </div>
         <div className="te-foot">
           {caps.remove ? (
@@ -522,12 +541,13 @@ function TeamEditor({ team, onClose }: { team: Team; onClose: () => void }) {
             <button type="button" className="btn" onClick={onClose}>
               Abbrechen
             </button>
-            {caps.settings && (
+            {(caps.settings || canHo) && (
               <button
                 type="button"
                 className="btn primary"
                 onClick={async () => {
-                  const r = await run(saveTeam({ id: team.id, ...d }));
+                  if (canHo && !(await saveHo())) return;
+                  const r = caps.settings ? await run(saveTeam({ id: team.id, ...d })) : { ok: true };
                   if (r.ok) onClose();
                 }}
               >
@@ -668,5 +688,63 @@ function DeptEditor({ dept, onClose }: { dept: Department | null; onClose: () =>
         </div>
       </Field>
     </Modal>
+  );
+}
+
+/* Homeoffice-Modelle der Teammitglieder (groß / klein) mit Monatsstand */
+function HoModelTab({ members, value, onChange, color }: { members: { id: string; name: string }[]; value: Record<string, HoModel | ''>; onChange: (v: Record<string, HoModel | ''>) => void; color: string }) {
+  const { data } = useApp();
+  const [mon, setMon] = useState(() => {
+    const t = new Date();
+    return { y: t.getFullYear(), m: t.getMonth() };
+  });
+  const label = new Date(mon.y, mon.m, 1).toLocaleDateString('de-AT', { month: 'long', year: 'numeric' });
+  const shift = (n: number) => setMon(({ y, m }) => ({ y: m + n < 0 ? y - 1 : m + n > 11 ? y + 1 : y, m: (m + n + 12) % 12 }));
+  const setAll = (m: HoModel | '') => onChange(Object.fromEntries(members.map((p) => [p.id, m])));
+  return (
+    <div className="te-sec">
+      <section className="ts-block">
+        <div className="ts-block-head">
+          <span className="ts-ic">
+            <Icon name="home" />
+          </span>
+          <div>
+            <b>Homeoffice-Modell</b>
+            <small>Groß: max. 16 Homeoffice-Tage und mind. 5 Bürotage im Monat. Klein: umgekehrt – max. 5 bis 7 Homeoffice-Tage. Urlaub/Gleittag: 1 Tag zählt einen Tag weniger, ab 2 Tagen zwei weniger (nie unter 5).</small>
+          </div>
+        </div>
+        <div className="ho-bar">
+          <div className="ho-bulk">
+            <span>Alle:</span>
+            <button type="button" className="btn small" onClick={() => setAll('gross')}>Groß</button>
+            <button type="button" className="btn small" onClick={() => setAll('klein')}>Klein</button>
+            <button type="button" className="btn small ghost" onClick={() => setAll('')}>Keines</button>
+          </div>
+          <div className="ho-month">
+            <button type="button" className="icon-btn" aria-label="Vorheriger Monat" onClick={() => shift(-1)}>‹</button>
+            <b>{label}</b>
+            <button type="button" className="icon-btn" aria-label="Nächster Monat" onClick={() => shift(1)}>›</button>
+          </div>
+        </div>
+        <div className="ho-list">
+          {members.map((p) => {
+            const m = value[p.id] || '';
+            const q = m ? hoQuota(data.entries, p.name, mon.y, mon.m, m) : null;
+            return (
+              <div className="ho-row" key={p.id}>
+                <Avatar name={p.name} color={color} size={28} />
+                <div className="ho-name">
+                  <b>{p.name}</b>
+                  <small className={q && hoProblem(q) ? 'ho-warn' : ''}>{q ? hoQuotaText(q) : 'Kein Modell'}</small>
+                </div>
+                <Segmented<string> value={m || 'none'} options={[['none', 'Keines'], ['gross', 'Groß'], ['klein', 'Klein']]} onChange={(v) => onChange({ ...value, [p.id]: v === 'none' ? '' : (v as HoModel) })} />
+              </div>
+            );
+          })}
+          {!members.length && <p className="muted ho-empty">Dieses Team hat noch keine Mitglieder.</p>}
+        </div>
+        <p className="ts-note">Wird mit „Speichern“ übernommen. Jeder sieht sein Kontingent beim Eintragen von Büro/Homeoffice.</p>
+      </section>
+    </div>
   );
 }

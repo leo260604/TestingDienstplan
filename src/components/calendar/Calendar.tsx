@@ -2140,8 +2140,8 @@ function RangeDialog({ area, from, to, onClose }: { area: 'Dienstplan' | 'Bereit
     </div>
   ) : undefined;
   return tab === 'duty' && canDuty ? (
-    <DutyDialog area={area} head={head} preset={{ date: from, dateTo: to }} onClose={onClose} />
+    <DutyDialog area={area} head={head} modalClass={canDuty ? 'range-modal' : ''} preset={{ date: from, dateTo: to }} onClose={onClose} />
   ) : (
-    <WorkplaceDialog head={head} preset={{ from, to, type: 'Homeoffice' }} onClose={onClose} />
+    <WorkplaceDialog head={head} modalClass={canDuty ? 'range-modal' : ''} preset={{ from, to, type: 'Homeoffice' }} onClose={onClose} />
   );
 }

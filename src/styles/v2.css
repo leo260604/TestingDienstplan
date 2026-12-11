@@ -341,3 +341,11 @@ body.dark-mode .dn-own .ic{color:var(--muted)}
 .dlg-tabs{margin:-4px 0 4px}
 .dlg-tabs .segmented{width:100%;display:flex}
 .dlg-tabs .segmented button{flex:1}
+
+/* Popup mit Reitern: beide Ansichten gleich breit und gleich hoch, kein Springen beim Wechsel */
+.modal.wp-modal.range-modal{width:min(560px,100%);height:min(760px,calc(100dvh - 32px));max-height:calc(100dvh - 32px);display:flex;flex-direction:column;overflow:hidden}
+.modal.wp-modal.range-modal>.wp-form{flex:1;min-height:0;overflow-y:auto;scrollbar-gutter:stable}
+.modal.wp-modal.range-modal .wp-actions{position:sticky;bottom:0;margin-top:auto;background:var(--surface)}
+.ho-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 8px}
+.ho-bar .ho-bulk{margin:0}
+.ho-empty{padding:12px 14px;margin:0}
