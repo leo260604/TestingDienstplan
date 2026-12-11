@@ -96,7 +96,7 @@ body.dark-mode .clip-pill{color:var(--accent-color)}
 
 /* ---------- Fokusmodus: nur der Plan ---------- */
 @media (min-width:701px){
-  body.focus-mode .topbar{display:none}
+  body.focus-mode:not(.settings-mode) .topbar{display:none}
   body.focus-mode .content{padding:10px 14px 10px;max-width:none}
   body.focus-mode .cal-filterbar .legend{display:none}
   body.focus-mode .calendar-shell{gap:8px}
@@ -369,21 +369,20 @@ body.dark-mode .dn-own .ic{color:var(--muted)}
 .order-btns{display:flex;gap:2px}
 .order-btns .icon-btn:disabled{opacity:.3}
 
-/* Monat „Erweitert“: alle Einträge ohne Scrollen – einzeilig, Höhe je Eintrag = --fa-row (wird gemessen) */
+/* Monat „Erweitert“: alle Einträge ohne Scrollen – gleiche Karte wie sonst (Name, Kürzel, ⋯), Höhe je Eintrag = --fa-row (wird gemessen) */
 @media (min-width:901px){
   body.cal-fitall .calendar-scroll>.month-grid{min-height:0}
   body.cal-fitall .month-cell{min-height:0;overflow:hidden;padding:3px 4px}
   body.cal-fitall .month-cell>*{flex-shrink:0}
   body.cal-fitall .month-cell>.date{margin-bottom:2px;line-height:18px}
-  body.cal-fitall .month-cell .calendar-assignment{display:flex;flex-direction:row;align-items:center;gap:4px;height:var(--fa-row,20px);min-height:0;padding:0 5px;margin:0 0 1px;border-radius:5px;overflow:hidden;white-space:nowrap;box-sizing:border-box;font-size:clamp(9px,calc(var(--fa-row,20px) * .6),12.5px);line-height:1}
-  body.cal-fitall .month-cell .calendar-assignment>b{order:2;display:flex;align-items:center;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:inherit;line-height:1}
-  body.cal-fitall .month-cell .calendar-assignment .ca-shift,body.cal-fitall .month-cell .calendar-assignment .ca-shift-row{order:1;display:inline-flex;margin:0;font-size:inherit}
-  body.cal-fitall .month-cell .calendar-assignment .ca-code{font-size:.9em;line-height:1.1;padding:0 3px;height:auto;min-width:0}
-  body.cal-fitall .month-cell .calendar-assignment .ca-note-ic{position:static;order:3;height:auto;min-width:0;padding:0 3px;font-size:.9em}
+  body.cal-fitall .month-cell .calendar-assignment{--fa-f:clamp(9px,calc(var(--fa-row,40px) * .3),14px);height:var(--fa-row,40px);min-height:0;margin:0 0 2px;padding:0 calc(var(--fa-f) * 1.9) 0 calc(var(--fa-f) * .7);justify-content:center;gap:clamp(1px,calc(var(--fa-row,40px) * .05),4px);overflow:hidden;box-sizing:border-box;border-radius:clamp(4px,calc(var(--fa-row,40px) * .16),8px)}
+  body.cal-fitall .month-cell .calendar-assignment>b{font-size:var(--fa-f);line-height:1.1}
+  body.cal-fitall .month-cell .calendar-assignment .ca-shift-row{margin:0;line-height:1}
+  body.cal-fitall .month-cell .calendar-assignment .ca-code{font-size:calc(var(--fa-f) * .82);line-height:1.15;padding:0 calc(var(--fa-f) * .3);height:auto}
+  body.cal-fitall .month-cell .calendar-assignment .ca-note-ic{right:3px;bottom:3px;height:calc(var(--fa-f) * 1.15);min-width:calc(var(--fa-f) * 1.5);font-size:calc(var(--fa-f) * .8)}
   body.cal-fitall .month-cell .calendar-assignment .ca-note-ic .ic{width:1em;height:1em}
+  body.cal-fitall .month-cell .calendar-assignment .duty-actions-sum{font-size:var(--fa-f)}
   body.cal-fitall .month-cell .calendar-assignment :is(small,.standby-indicator,.workplace-indicator,.conflict-indicator,.absence-note,.ca-time,.ca-time-inline,.wp-hint,.swap-pill,.ca-foot,.note-chip){display:none}
-  body.cal-fitall .month-cell .calendar-assignment .duty-actions{position:static;order:4;margin-left:auto;flex:none;transform:none}
-  body.cal-fitall .month-cell .calendar-assignment .duty-actions-sum{height:var(--fa-row,20px);width:auto;min-width:0;padding:0 2px;font-size:inherit;line-height:1}
 }
 
 /* Name mit Arbeitsort-Symbol direkt daneben */
@@ -395,5 +394,5 @@ body.dark-mode .dn-own .ic{color:var(--muted)}
 .ca-wp{display:inline-flex;align-items:center;justify-content:center;flex:none;width:16px;height:16px;border-radius:5px;background:color-mix(in srgb,var(--shift-fg,#fff) 22%,transparent);color:var(--shift-fg,#fff)}
 .ca-wp .ic{width:11px;height:11px}
 body.cal-fitall .month-cell .calendar-assignment>b.ca-emp{gap:3px}
-body.cal-fitall .month-cell .ca-wp{width:1.25em;height:1.25em;border-radius:3px}
-body.cal-fitall .month-cell .ca-wp .ic{width:.85em;height:.85em}
+body.cal-fitall .month-cell .ca-wp{width:1.2em;height:1.2em;border-radius:3px}
+body.cal-fitall .month-cell .ca-wp .ic{width:.8em;height:.8em}

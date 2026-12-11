@@ -565,7 +565,7 @@ export function Calendar({ area }: { area: Area }) {
   const wpIcon = (a: Entry) => {
     const w = wp.wpFor(a);
     return w ? (
-      <span className={`ca-wp ${w.shift === 'Homeoffice' ? 'is-home' : 'is-office'}`} data-tip={w.shift} aria-label={`Arbeitsort: ${w.shift}`}>
+      <span className={`ca-wp ${w.shift === 'Homeoffice' ? 'is-home' : 'is-office'}`} aria-label={`Arbeitsort: ${w.shift}`}>
         <Icon name={w.shift === 'Homeoffice' ? 'home' : 'build'} />
       </span>
     ) : null;
@@ -628,7 +628,12 @@ export function Calendar({ area }: { area: Area }) {
         key={a.id}
         data-entry-id={a.id}
         className={`calendar-assignment ${a.kind === 'Bereitschaft' ? 'standby-assignment ' : ''}${a.isAbsence ? 'absence-assignment ' : ''}${a.kind === 'Arbeitsort' ? 'workplace-assignment ' : ''}${c ? 'conflict ' : ''}${selected === a.id ? 'is-selected ' : ''}`}
-        title={isDuty && !a.isAbsence && ((a.start && a.end) || isVariableStandby(a)) ? undefined : `${a.employee} · ${a.shift}${c ? ' · Konflikt' : ''}`}
+        data-tip={(() => {
+          /* Beim Darüberfahren: welcher Dienst (mit Zeit) und Arbeitsort ausgeschrieben */
+          const w = a.kind !== 'Arbeitsort' && !a.isAbsence ? wp.wpFor(a as Entry) : null;
+          const time = a.start && a.end ? tRange(a as Entry) : isVariableStandby(a as Entry) ? 'variabel' : '';
+          return `${a.employee} · ${a.isAbsence ? 'Abwesenheit: ' : ''}${a.shift}${time ? ' · ' + time : ''}${w ? ' · ' + w.shift : ''}${c ? ' · Konflikt' : ''}`;
+        })()}
         style={shiftVars(a)}
         draggable={drag}
         onDragStart={(e) => {
@@ -651,7 +656,7 @@ export function Calendar({ area }: { area: Area }) {
         </b>
         {isDuty && !a.isAbsence && ((a.start && a.end) || isVariableStandby(a)) ? (
           /* Nur das Kürzel – Dienstname und Dienstzeit beim Darüberfahren */
-          <span className="ca-shift ca-shift-row ca-code-only" data-tip={`${a.shift} · ${a.start && a.end ? tRange(a) : 'variabel'}`}>
+          <span className="ca-shift ca-shift-row ca-code-only">
             {code ? <span className="ca-code">{code}</span> : <span className="ca-shift-name">{a.shift}</span>}
           </span>
         ) : (
@@ -1177,10 +1182,10 @@ export function Calendar({ area }: { area: Area }) {
       const sc = grid.parentElement as HTMLElement;
       const avail = sc.clientHeight - headH - 2;
       const totalN = weeks.reduce((a, w) => a + w.n, 0);
-      const free = avail - weeks.reduce((a, w) => a + w.hdr, 0) - totalN; // 1 px Abstand je Eintrag
-      const rowH = Math.max(9, Math.min(24, totalN ? Math.floor(free / totalN) : 24));
+      const free = avail - weeks.reduce((a, w) => a + w.hdr, 0) - totalN * 2; // 2 px Abstand je Eintrag
+      const rowH = Math.max(24, Math.min(56, totalN ? Math.floor(free / totalN) : 56));
       grid.style.setProperty('--fa-row', rowH + 'px');
-      grid.style.gridTemplateRows = 'auto ' + weeks.map((w) => `minmax(${w.hdr + w.n * (rowH + 1)}px,1fr)`).join(' ');
+      grid.style.gridTemplateRows = 'auto ' + weeks.map((w) => `minmax(${w.hdr + w.n * (rowH + 2)}px,1fr)`).join(' ');
       return;
     }
     const fillView = (view === 'Woche' || view === 'Monat') && !prefs.expandedMonthView;
@@ -2088,7 +2093,10 @@ function HoverTip() {
   const [tip, setTip] = useState<{ text: string; x: number; y: number; below: boolean } | null>(null);
   useEffect(() => {
     const over = (e: MouseEvent) => {
-      const el = (e.target as HTMLElement | null)?.closest?.('[data-tip]') as HTMLElement | null;
+      const tg = e.target as HTMLElement | null;
+      // Notiz-Symbol (eigene Vorschau) und ⋯-Menü ohne Beschriftung der Karte
+      if (tg?.closest?.('[data-notes-open],.duty-actions')) return setTip(null);
+      const el = tg?.closest?.('[data-tip]') as HTMLElement | null;
       if (!el) return setTip(null);
       const r = el.getBoundingClientRect();
       const below = r.top < 44;
