@@ -385,3 +385,15 @@ body.dark-mode .dn-own .ic{color:var(--muted)}
   body.cal-fitall .month-cell .calendar-assignment .duty-actions{position:static;order:4;margin-left:auto;flex:none;transform:none}
   body.cal-fitall .month-cell .calendar-assignment .duty-actions-sum{height:var(--fa-row,20px);width:auto;min-width:0;padding:0 2px;font-size:inherit;line-height:1}
 }
+
+/* Name mit Arbeitsort-Symbol direkt daneben */
+.calendar-assignment>b.ca-emp{display:flex;align-items:center;gap:5px;min-width:0}
+/* Team-Ansicht: kein Name im Feld – nur das Arbeitsort-Symbol, falls vorhanden */
+.tm-cell .calendar-assignment>b.ca-emp>span{display:none}
+.tm-cell .calendar-assignment>b.ca-emp:not(:has(.ca-wp)){display:none}
+.calendar-assignment>b.ca-emp>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.ca-wp{display:inline-flex;align-items:center;justify-content:center;flex:none;width:16px;height:16px;border-radius:5px;background:color-mix(in srgb,var(--shift-fg,#fff) 22%,transparent);color:var(--shift-fg,#fff)}
+.ca-wp .ic{width:11px;height:11px}
+body.cal-fitall .month-cell .calendar-assignment>b.ca-emp{gap:3px}
+body.cal-fitall .month-cell .ca-wp{width:1.25em;height:1.25em;border-radius:3px}
+body.cal-fitall .month-cell .ca-wp .ic{width:.85em;height:.85em}

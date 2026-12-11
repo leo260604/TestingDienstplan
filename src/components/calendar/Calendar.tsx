@@ -561,6 +561,17 @@ export function Calendar({ area }: { area: Area }) {
       </span>
     ) : null;
   };
+  /* Arbeitsort nur als Symbol direkt neben dem Namen */
+  const wpIcon = (a: Entry) => {
+    const w = wp.wpFor(a);
+    return w ? (
+      <span className={`ca-wp ${w.shift === 'Homeoffice' ? 'is-home' : 'is-office'}`} data-tip={w.shift} aria-label={`Arbeitsort: ${w.shift}`}>
+        <Icon name={w.shift === 'Homeoffice' ? 'home' : 'build'} />
+      </span>
+    ) : null;
+  };
+  /* Teamname im Dienst nur, wenn mehrere Teams angezeigt werden */
+  const multiTeam = data.teams.filter((t) => teamOk(t.name)).length > 1;
   const swapPill = (a: Entry) => {
     if (a.kind !== 'Dienstplan' || a.isAbsence) return null;
     const x = swapOpenFor(data.swaps, a.id);
@@ -634,7 +645,10 @@ export function Calendar({ area }: { area: Area }) {
       >
         {c && !a.isAbsence && <span className="conflict-indicator">⚠ Konflikt</span>}
         {a.kind === 'Bereitschaft' ? isDuty && <span className="standby-indicator">◷ Bereitschaft</span> : a.kind === 'Arbeitsort' ? <span className="workplace-indicator">⌂ {a.shift}</span> : null}
-        <b>{a.employee}</b>
+        <b className="ca-emp">
+          <span>{a.employee}</span>
+          {wpIcon(a)}
+        </b>
         {isDuty && !a.isAbsence && ((a.start && a.end) || isVariableStandby(a)) ? (
           /* Nur das Kürzel – Dienstname und Dienstzeit beim Darüberfahren */
           <span className="ca-shift ca-shift-row ca-code-only" data-tip={`${a.shift} · ${a.start && a.end ? tRange(a) : 'variabel'}`}>
@@ -650,7 +664,6 @@ export function Calendar({ area }: { area: Area }) {
             {a.start && a.end ? <span className="ca-time">{tRange(a)}</span> : isVariableStandby(a) ? <span className="ca-time">variabel</span> : null}
           </>
         )}
-        {wpHint(a)}
         {swapPill(a)}
         {a.note && (
           <div className="absence-note">
@@ -658,7 +671,7 @@ export function Calendar({ area }: { area: Area }) {
             <span>{a.note}</span>
           </div>
         )}
-        {foot(<small>{a.team}</small>, null)}
+        {multiTeam && foot(<small>{a.team}</small>, null)}
         {cardNotes(a)}
         <EntryMenu items={menuItems(a)} />
       </div>
