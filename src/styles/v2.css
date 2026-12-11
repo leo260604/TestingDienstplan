@@ -349,3 +349,6 @@ body.dark-mode .dn-own .ic{color:var(--muted)}
 .ho-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 8px}
 .ho-bar .ho-bulk{margin:0}
 .ho-empty{padding:12px 14px;margin:0}
+
+/* Dienst nur als Kürzel – Name und Zeit erscheinen beim Darüberfahren */
+.ca-shift-row.ca-code-only{display:inline-flex;align-self:flex-start;width:auto;cursor:default}

@@ -617,7 +617,7 @@ export function Calendar({ area }: { area: Area }) {
         key={a.id}
         data-entry-id={a.id}
         className={`calendar-assignment ${a.kind === 'Bereitschaft' ? 'standby-assignment ' : ''}${a.isAbsence ? 'absence-assignment ' : ''}${a.kind === 'Arbeitsort' ? 'workplace-assignment ' : ''}${c ? 'conflict ' : ''}${selected === a.id ? 'is-selected ' : ''}`}
-        title={`${a.employee} · ${a.shift}${c ? ' · Konflikt' : ''}`}
+        title={isDuty && !a.isAbsence && ((a.start && a.end) || isVariableStandby(a)) ? undefined : `${a.employee} · ${a.shift}${c ? ' · Konflikt' : ''}`}
         style={shiftVars(a)}
         draggable={drag}
         onDragStart={(e) => {
@@ -636,10 +636,9 @@ export function Calendar({ area }: { area: Area }) {
         {a.kind === 'Bereitschaft' ? isDuty && <span className="standby-indicator">◷ Bereitschaft</span> : a.kind === 'Arbeitsort' ? <span className="workplace-indicator">⌂ {a.shift}</span> : null}
         <b>{a.employee}</b>
         {isDuty && !a.isAbsence && ((a.start && a.end) || isVariableStandby(a)) ? (
-          <span className="ca-shift ca-shift-row">
-            {code && <span className="ca-code">{code}</span>}
-            <span className="ca-shift-name">{a.shift}</span>
-            <span className="ca-time-inline">({a.start && a.end ? tRange(a) : 'variabel'})</span>
+          /* Nur das Kürzel – Dienstname und Dienstzeit beim Darüberfahren */
+          <span className="ca-shift ca-shift-row ca-code-only" data-tip={`${a.shift} · ${a.start && a.end ? tRange(a) : 'variabel'}`}>
+            {code ? <span className="ca-code">{code}</span> : <span className="ca-shift-name">{a.shift}</span>}
           </span>
         ) : (
           <>
