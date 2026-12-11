@@ -311,5 +311,6 @@ body.dark-mode .dn-own .ic{color:var(--muted)}
 
 /* Erweiterte Ansicht: jede Woche nur so hoch wie nötig (leere Wochen bleiben niedrig) */
 @media (min-width:901px){
-  body:not(.cal-fit) .calendar-scroll>.month-grid{grid-auto-rows:minmax(110px,auto);align-content:start}
+  body:not(.cal-fit) .calendar-scroll>.month-grid{grid-auto-rows:minmax(56px,auto);align-content:start}
+  body:not(.cal-fit) .calendar-scroll>.month-grid .month-cell{min-height:56px}
 }
