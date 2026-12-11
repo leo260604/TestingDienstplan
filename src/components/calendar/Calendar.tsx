@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { useSearchParams } from 'next/navigation';
 import { useApp } from '../AppProvider';
 import { useShell } from '../shell/AppShell';
-import { Avatar, DayPickerPop, Dot, Icon, InfoDialog, Modal, ModalActions, MonthPickerPop, Segmented, TeamFilter, useClientDate } from '../ui';
+import { Avatar, DayPickerPop, Dot, FocusButton, Icon, InfoDialog, Modal, ModalActions, MonthPickerPop, Segmented, TeamFilter, useClientDate } from '../ui';
 import { AbsenceDialog, DutyDialog, DutyRotationDialog, StandbyRotationDialog, WorkplaceDialog, type DutyPreset } from './dialogs';
 import { WeekTemplatesDialog } from './templates';
 import { NoteDialog, NoteTip, NotesPopup, TeamNoteDialog, TeamNotesPopup, noteKey } from './notes';
@@ -1292,6 +1292,7 @@ export function Calendar({ area }: { area: Area }) {
             </span>
           )}
           <div className="cal-tools">
+            {isDuty && <FocusButton />}
             <div className="view-switch">
               {views.map((v) => (
                 <button key={v} className={view === v ? 'active' : ''} onClick={() => set({ view: v, mobileDate: '' })}>

@@ -353,14 +353,6 @@ body.dark-mode .dn-own .ic{color:var(--muted)}
 /* Dienst nur als Kürzel – Name und Zeit erscheinen beim Darüberfahren */
 .ca-shift-row.ca-code-only{display:inline-flex;align-self:flex-start;width:auto;cursor:default}
 
-/* Fokus-Knopf: fix oben rechts, auf jeder Seite an derselben Stelle */
-.focus-fab{display:none}
-@media (min-width:701px){
-  .btn.focus-fab{display:inline-flex;position:fixed!important;top:14px;right:18px;z-index:1100;width:38px;height:38px;padding:0;align-items:center;justify-content:center;background:var(--surface);box-shadow:0 2px 10px rgba(0,0,0,.14)}
-  body.focus-mode .focus-fab::after{content:none}
-  .page-heading,.calendar-toolbar{padding-right:52px}
-  body.focus-mode .btn.focus-fab{top:10px;right:14px}
-}
 
 /* Reihenfolge der Mitarbeiter (Aktionen) */
 .order-teams{display:flex;flex-wrap:wrap;gap:6px}
