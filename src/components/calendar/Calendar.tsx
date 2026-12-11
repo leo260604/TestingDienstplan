@@ -174,7 +174,7 @@ export function Calendar({ area }: { area: Area }) {
   }, []);
   useEffect(
     () => () => {
-      document.body.classList.remove('cal-fit', 'cal-tight', 'cal-one-team');
+      document.body.classList.remove('cal-fit', 'cal-tight', 'cal-one-team', 'cal-fitall');
     },
     [],
   );
@@ -1119,6 +1119,71 @@ export function Calendar({ area }: { area: Area }) {
     if (card) {
       card.style.height = '';
       card.style.minHeight = '';
+    }
+    grid?.style.removeProperty('--fa-row');
+    /* Monat „Erweitert“ am PC: alle Einträge sichtbar und trotzdem ohne Scrollen – Einträge werden einzeilig und so klein wie nötig */
+    const fitAll = view === 'Monat' && prefs.expandedMonthView && window.innerWidth >= 901 && !!card && !!grid;
+    body.classList.toggle('cal-fitall', fitAll);
+    if (fitAll && card && grid) {
+      body.classList.remove('cal-fit', 'cal-tight', 'cal-one-team');
+      const content = document.getElementById('content');
+      const main = content?.parentElement;
+      if (content) {
+        const pf = content.style.flex,
+          pm = content.style.minHeight;
+        content.style.flex = 'none';
+        content.style.minHeight = '0';
+        let bottom = 0;
+        [...(main ? main.children : [])].forEach((e) => {
+          const el = e as HTMLElement;
+          if (el.offsetParent || getComputedStyle(el).position === 'sticky') {
+            const r = el.getBoundingClientRect();
+            if (r.height) bottom = Math.max(bottom, r.bottom + window.scrollY);
+          }
+        });
+        const h0 = card.getBoundingClientRect().height;
+        content.style.flex = pf;
+        content.style.minHeight = pm;
+        card.style.height = Math.max(360, Math.floor(h0 + (window.innerHeight - bottom) - 2)) + 'px';
+        card.style.minHeight = '0';
+      }
+      const cells = [...grid.children].filter((c) => c.classList.contains('month-cell')) as HTMLElement[];
+      if (!cells.length) return;
+      grid.style.gridTemplateRows = 'auto';
+      grid.style.gridAutoRows = 'auto';
+      grid.style.flex = 'none';
+      const tops = [...new Set(cells.map((c) => c.offsetTop))].sort((a, b) => a - b);
+      const weeks = tops.map((t) => {
+        const row = cells.filter((c) => c.offsetTop === t);
+        let hdr = 0,
+          n = 0;
+        row.forEach((c) => {
+          const st = getComputedStyle(c);
+          let h = parseFloat(st.paddingTop) + parseFloat(st.paddingBottom) + parseFloat(st.borderTopWidth) + parseFloat(st.borderBottomWidth);
+          let k = 0;
+          [...c.children].forEach((ch) => {
+            const s2 = getComputedStyle(ch);
+            if (s2.position === 'absolute' || s2.display === 'none') return;
+            if (ch.classList.contains('calendar-assignment')) k++;
+            else h += (ch as HTMLElement).offsetHeight + parseFloat(s2.marginTop) + parseFloat(s2.marginBottom);
+          });
+          hdr = Math.max(hdr, Math.ceil(h));
+          n = Math.max(n, k);
+        });
+        return { hdr: Math.max(hdr, 24), n };
+      });
+      const first = grid.firstElementChild as HTMLElement | null;
+      const headH = cells[0].offsetTop - (first ? first.offsetTop : 0);
+      grid.style.flex = '';
+      grid.style.gridAutoRows = '';
+      const sc = grid.parentElement as HTMLElement;
+      const avail = sc.clientHeight - headH - 2;
+      const totalN = weeks.reduce((a, w) => a + w.n, 0);
+      const free = avail - weeks.reduce((a, w) => a + w.hdr, 0) - totalN; // 1 px Abstand je Eintrag
+      const rowH = Math.max(9, Math.min(24, totalN ? Math.floor(free / totalN) : 24));
+      grid.style.setProperty('--fa-row', rowH + 'px');
+      grid.style.gridTemplateRows = 'auto ' + weeks.map((w) => `minmax(${w.hdr + w.n * (rowH + 1)}px,1fr)`).join(' ');
+      return;
     }
     const fillView = (view === 'Woche' || view === 'Monat') && !prefs.expandedMonthView;
     if (!card || !fillView || window.innerWidth < 901) {
