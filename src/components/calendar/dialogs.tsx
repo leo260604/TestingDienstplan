@@ -26,6 +26,7 @@ import {
 import { absenceTeamFor, absenceTeams, canCreateAbsenceFor, entryTeams, manageableTeams, rotationMembers, selfOnly, standbyRotationMembers, teamSettings } from '@/lib/access';
 import { createAbsence, deleteEntryRange, runDutyRotation, runStandbyRotation, saveDuty, saveRotationSettings, saveWorkplace } from '@/server/actions/entries';
 import type { Entry } from '@/lib/types';
+import { hoProblem, hoQuota, HO_MODEL_LABEL, type HoModel, type HoQuota } from '@/lib/homeoffice';
 
 const today = () => isoDate(new Date());
 
@@ -38,7 +39,7 @@ export interface DutyPreset {
   edit?: Entry;
 }
 
-export function DutyDialog({ area, preset, onClose }: { area: 'Dienstplan' | 'Bereitschaft'; preset: DutyPreset; onClose: () => void }) {
+export function DutyDialog({ area, preset, onClose, head }: { area: 'Dienstplan' | 'Bereitschaft'; preset: DutyPreset; onClose: () => void; head?: ReactNode }) {
   const { ctx, data, user, prefs, f, run, ask, teamColor, toast } = useApp();
   const sb = area === 'Bereitschaft';
   const teams = entryTeams(ctx, area);
@@ -184,6 +185,7 @@ export function DutyDialog({ area, preset, onClose }: { area: 'Dienstplan' | 'Be
         />
       }
     >
+      {head}
       <div className="te-two">
         <Field label="Team">
           <Picker
@@ -336,7 +338,7 @@ export function AbsenceDialog({ onClose }: { onClose: () => void }) {
 }
 
 /* ======================= Arbeitsort ======================= */
-export function WorkplaceDialog({ preset, onClose }: { preset: { from?: string; to?: string; type?: 'Homeoffice' | 'Büro'; employee?: string }; onClose: () => void }) {
+export function WorkplaceDialog({ preset, onClose, head }: { preset: { from?: string; to?: string; type?: 'Homeoffice' | 'Büro'; employee?: string }; onClose: () => void; head?: ReactNode }) {
   const { data, user, f, run, ask, teamColor } = useApp();
   const manager = ['Admin', 'Teamleiter', 'Abteilungsleiter'].includes(user.role);
   const [employee, setEmployee] = useState(preset.employee || user.name);
@@ -347,6 +349,18 @@ export function WorkplaceDialog({ preset, onClose }: { preset: { from?: string; 
   const days = useMemo(() => (validDateInput(from) && validDateInput(to) && to >= from ? eachDay(from, to).filter((d) => ![0, 6].includes(day(d).getDay())) : null), [from, to]);
   const withDuty = days ? days.filter((x) => data.entries.some((a) => a.kind === 'Dienstplan' && !a.isAbsence && a.employee === name && a.date === x)).length : 0;
   const existing = days ? days.filter((x) => data.entries.some((a) => a.kind === 'Arbeitsort' && a.employee === name && a.date === x)).length : 0;
+  /* Homeoffice-Kontingent je betroffenem Monat (mit der geplanten Eintragung) */
+  const hoModel = data.settings.hoModels?.[data.staff.find((p) => p.name === name)?.id || ''] as HoModel | undefined;
+  const quotas: { ym: string; label: string; q: HoQuota }[] = useMemo(() => {
+    if (!hoModel) return [];
+    const list = days && days.length ? days : [from];
+    const months: string[] = [...new Set<string>(list.filter(validDateInput).map((d: string) => d.slice(0, 7)))].slice(0, 3);
+    const plan = Object.fromEntries((days || []).map((d) => [d, type]));
+    return months.map((ym: string) => {
+      const [y, m] = ym.split('-').map(Number);
+      return { ym, label: new Date(y, m - 1, 1).toLocaleDateString('de-AT', { month: 'long', year: 'numeric' }), q: hoQuota(data.entries, name, y, m - 1, hoModel, plan) };
+    });
+  }, [hoModel, days, from, type, data.entries, name]);
   const quick = (q: string) => {
     const t = new Date();
     t.setHours(12, 0, 0, 0);
@@ -373,6 +387,8 @@ export function WorkplaceDialog({ preset, onClose }: { preset: { from?: string; 
       icon={type === 'Homeoffice' ? 'home' : 'build'}
       onClose={onClose}
       onSubmit={async () => {
+        const bad = quotas.find((x) => x.q.hoOver > 0);
+        if (bad && !(await ask(`Damit ${name === user.name ? 'hättest du' : 'hätte ' + name} im ${bad.label} ${bad.q.ho} Homeoffice-Tage – erlaubt sind höchstens ${bad.q.hoMax} (${HO_MODEL_LABEL[bad.q.model]}). Trotzdem speichern?`, 'Trotzdem speichern'))) return;
         const r = await run(saveWorkplace({ employee: name, type, from, to }), { undo: `${type} für ${name}` });
         if (r.ok) onClose();
       }}
@@ -397,6 +413,7 @@ export function WorkplaceDialog({ preset, onClose }: { preset: { from?: string; 
         />
       }
     >
+      {head}
       {manager ? (
         <Field label="Mitarbeiter">
           <Picker
@@ -488,6 +505,25 @@ export function WorkplaceDialog({ preset, onClose }: { preset: { from?: string; 
           </>
         )}
       </div>
+      {quotas.map(({ ym, label, q }) => (
+        <div key={ym} className={`ho-quota ${hoProblem(q) ? 'warn' : ''}`} aria-live="polite">
+          <Icon name={hoProblem(q) ? 'alert' : 'home'} />
+          <div>
+            <b>
+              {HO_MODEL_LABEL[q.model]} · {label}
+            </b>
+            <span>
+              Homeoffice {q.ho} von max. {q.hoMax}
+              {q.model === 'gross' ? ` · Büro ${q.office} von mind. ${q.officeMin}` : ` · Büro ${q.office}`}
+            </span>
+            <small>
+              {q.workdays} Arbeitstage{q.vacation ? ` · ${q.vacation} ${q.vacation === 1 ? 'Urlaubs-/Gleittag' : 'Urlaubs-/Gleittage'}` : ''}
+              {q.hoOver > 0 ? ` · ${q.hoOver} Homeoffice-${q.hoOver === 1 ? 'Tag' : 'Tage'} zu viel` : ''}
+              {q.officeUnreachable ? ` · Mindest-Bürotage sind nicht mehr erreichbar` : q.officeMissing ? ` · noch ${q.officeMissing} ${q.officeMissing === 1 ? 'Bürotag' : 'Bürotage'} nötig` : ''}
+            </small>
+          </div>
+        </div>
+      ))}
     </Modal>
   );
 }

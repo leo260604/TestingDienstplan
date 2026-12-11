@@ -314,3 +314,30 @@ body.dark-mode .dn-own .ic{color:var(--muted)}
   body:not(.cal-fit) .calendar-scroll>.month-grid{grid-auto-rows:minmax(56px,auto);align-content:start}
   body:not(.cal-fit) .calendar-scroll>.month-grid .month-cell{min-height:56px}
 }
+
+/* ---------- Homeoffice-Modelle (Einstellungen) ---------- */
+.ho-filter{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0 10px}
+.ho-filter .form-select{width:auto;min-width:170px}
+.ho-filter .input{flex:1;min-width:180px}
+.ho-month{display:flex;align-items:center;gap:6px;margin-left:auto}
+.ho-month b{min-width:130px;text-align:center;font-size:13.5px}
+.ho-bulk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px;font-size:13px;color:var(--muted)}
+.ho-list{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.ho-row{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line-2)}
+.ho-row:last-child{border-bottom:0}
+.ho-dot{width:10px;height:10px;border-radius:50%;flex:none}
+.ho-name{flex:1;min-width:0;display:flex;flex-direction:column}
+.ho-name small{color:var(--muted);font-size:12px}
+.ho-name small.ho-warn,.ho-quota.warn b{color:#d9534f}
+@media (max-width:700px){.ho-row{flex-wrap:wrap}.ho-row .segmented{width:100%}.ho-month{margin-left:0}}
+
+/* Kontingent im Arbeitsort-Fenster */
+.ho-quota{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--accent-color) 9%,transparent);border:1px solid color-mix(in srgb,var(--accent-color) 25%,transparent);font-size:13px}
+.ho-quota.warn{background:color-mix(in srgb,#d9534f 10%,transparent);border-color:color-mix(in srgb,#d9534f 35%,transparent)}
+.ho-quota>div{display:flex;flex-direction:column;gap:2px}
+.ho-quota small{color:var(--muted)}
+
+/* Reiter im Popup beim Ziehen: Büro/Homeoffice oder Dienst */
+.dlg-tabs{margin:-4px 0 4px}
+.dlg-tabs .segmented{width:100%;display:flex}
+.dlg-tabs .segmented button{flex:1}

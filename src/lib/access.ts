@@ -100,6 +100,15 @@ export function settingsTeams(c: Ctx): Team[] {
   return [];
 }
 
+/** Homeoffice-Modelle festlegen: Admin, Abteilungsleitung und Teamleitung – je für die Mitglieder ihrer Teams */
+export function hoModelTeams(c: Ctx): Team[] {
+  return ['Admin', 'Abteilungsleiter', 'Teamleiter'].includes(c.user.role) ? settingsTeams(c) : [];
+}
+export function hoModelPeople(c: Ctx): Person[] {
+  const ids = new Set(hoModelTeams(c).flatMap((t) => t.memberIds));
+  return c.data.staff.filter((p) => ids.has(p.id));
+}
+
 export function absenceTeams(c: Ctx): Team[] {
   if (['Lohnverrechnung', 'Bereitschaftsadmin'].includes(c.user.role)) return [];
   if (['Abteilungsleiter', 'Admin'].includes(c.user.role)) return c.data.teams;

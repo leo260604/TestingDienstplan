@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { useSearchParams } from 'next/navigation';
 import { useApp } from '../AppProvider';
 import { useShell } from '../shell/AppShell';
-import { Avatar, DayPickerPop, Dot, Icon, InfoDialog, MonthPickerPop, TeamFilter, useClientDate } from '../ui';
+import { Avatar, DayPickerPop, Dot, Icon, InfoDialog, MonthPickerPop, Segmented, TeamFilter, useClientDate } from '../ui';
 import { AbsenceDialog, DutyDialog, DutyRotationDialog, StandbyRotationDialog, WorkplaceDialog, type DutyPreset } from './dialogs';
 import { WeekTemplatesDialog } from './templates';
 import { NoteDialog, NoteTip, NotesPopup, TeamNoteDialog, TeamNotesPopup, noteKey } from './notes';
@@ -83,6 +83,7 @@ type Dlg =
   | { t: 'duty'; preset: DutyPreset }
   | { t: 'absence' }
   | { t: 'workplace'; preset: { from?: string; to?: string; type?: 'Homeoffice' | 'Büro'; employee?: string } }
+  | { t: 'range'; from: string; to: string }
   | { t: 'rotStandby' }
   | { t: 'rotDuty' }
   | { t: 'notes'; k: string }
@@ -810,7 +811,7 @@ export function Calendar({ area }: { area: Area }) {
       const [from, to] = range.a < range.b ? [range.a, range.b] : [range.b, range.a];
       setRange(null);
       document.body.classList.remove('dp-range-dragging');
-      if (from !== to) setDlg({ t: 'workplace', preset: { from, to, type: 'Homeoffice' } });
+      if (from !== to) setDlg({ t: 'range', from, to });
     };
     document.addEventListener('pointerup', up);
     return () => document.removeEventListener('pointerup', up);
@@ -1429,6 +1430,7 @@ export function Calendar({ area }: { area: Area }) {
       {dlg?.t === 'absence' && <AbsenceDialog onClose={() => setDlg(null)} />}
       <HoverTip />
       {dlg?.t === 'workplace' && <WorkplaceDialog preset={dlg.preset} onClose={() => setDlg(null)} />}
+      {dlg?.t === 'range' && <RangeDialog area={area} from={dlg.from} to={dlg.to} onClose={() => setDlg(null)} />}
       {dlg?.t === 'rotStandby' && <StandbyRotationDialog current={cur} preTeams={calTeams} onClose={() => setDlg(null)} />}
       {dlg?.t === 'rotDuty' && <DutyRotationDialog current={cur} preTeams={calTeams} onClose={() => setDlg(null)} />}
       {dlg?.t === 'templates' && <WeekTemplatesDialog area={area} current={cur} preTeams={calTeams} onClose={() => setDlg(null)} />}
@@ -2124,5 +2126,22 @@ function CtxMenu({ x, y, title, items, onClose }: { x: number; y: number; title:
       ))}
     </div>,
     document.body,
+  );
+}
+
+/* Popup nach dem Ziehen über mehrere Tage: Arbeitsort (Büro/Homeoffice) – wer den Dienstplan bearbeiten darf, kann oben auf „Dienst“ wechseln */
+function RangeDialog({ area, from, to, onClose }: { area: 'Dienstplan' | 'Bereitschaft'; from: string; to: string; onClose: () => void }) {
+  const { ctx } = useApp();
+  const canDuty = entryTeams(ctx, 'Dienstplan').length > 0;
+  const [tab, setTab] = useState<'wp' | 'duty'>('wp');
+  const head = canDuty ? (
+    <div className="dlg-tabs" role="tablist" aria-label="Was eintragen?">
+      <Segmented<'wp' | 'duty'> value={tab} options={[['wp', 'Büro / Homeoffice'], ['duty', 'Dienst']]} onChange={setTab} />
+    </div>
+  ) : undefined;
+  return tab === 'duty' && canDuty ? (
+    <DutyDialog area={area} head={head} preset={{ date: from, dateTo: to }} onClose={onClose} />
+  ) : (
+    <WorkplaceDialog head={head} preset={{ from, to, type: 'Homeoffice' }} onClose={onClose} />
   );
 }

@@ -8,6 +8,7 @@ import { audit, fail, ok, withCtx, type ActionResult } from '../context';
 import { canEditArea } from '@/lib/permissions';
 import type { UserPrefs } from '@/lib/types';
 import { normalizeUrl } from '@/lib/url';
+import { hoModelPeople } from '@/lib/access';
 
 export async function markNotificationsRead(ids?: string[]): Promise<ActionResult> {
   const user = await requireUser();
@@ -70,6 +71,24 @@ export async function logExport(inp: { report: string; format: string; rows: num
   });
   revalidatePath('/export-audit');
   return ok();
+}
+
+/* ---------------- Homeoffice-Modelle (Admin, Abteilungsleitung, Teamleitung) ---------------- */
+export async function setHoModel(employeeIds: string[], model: 'gross' | 'klein' | null): Promise<ActionResult> {
+  return withCtx(async (c) => {
+    const allowed = new Set(hoModelPeople(c).map((p) => p.id));
+    if (!allowed.size) return fail('Homeoffice-Modelle dürfen nur Admins, Abteilungs- und Teamleitungen festlegen.');
+    const ids = employeeIds.filter((id) => allowed.has(id));
+    if (!ids.length) return fail('Für diese Mitarbeiter darfst du kein Homeoffice-Modell festlegen.');
+    if (model && !['gross', 'klein'].includes(model)) return fail('Unbekanntes Modell.');
+    const value: Record<string, string> = { ...(c.data.settings.hoModels || {}) };
+    ids.forEach((id) => (model ? (value[id] = model) : delete value[id]));
+    await prisma.appSetting.upsert({ where: { key: 'hoModels' }, create: { key: 'hoModels', value }, update: { value } });
+    const label = model === 'gross' ? 'Großes Modell' : model === 'klein' ? 'Kleines Modell' : 'Kein Modell';
+    const names = ids.map((id) => c.data.staff.find((p) => p.id === id)?.name || id);
+    await audit(c, 'Geändert', 'Einstellungen', `Homeoffice-Modell: ${names.join(', ')} → ${label}`, { title: 'Homeoffice-Modell geändert', object: names.join(', '), after: label });
+    return ok(ids.length === 1 ? `${names[0]}: ${label}.` : `${ids.length} Mitarbeiter: ${label}.`);
+  });
 }
 
 /* ---------------- Globale Einstellungen (nur Admin) ---------------- */

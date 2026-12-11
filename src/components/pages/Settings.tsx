@@ -8,7 +8,9 @@ import { createFormatters, isoDate } from '@/lib/dates';
 import { ENTRY_HEAD, entryRow } from '@/lib/export/reports';
 import { downloadCsv, saveFile } from '@/lib/export/csv';
 import { archiveOldEntries } from '@/server/actions/entries';
-import { logExport, setCockpitLink, setFeature } from '@/server/actions/account';
+import { logExport, setCockpitLink, setFeature, setHoModel } from '@/server/actions/account';
+import { hoModelPeople } from '@/lib/access';
+import { hoProblem, hoQuota, hoQuotaText, HO_MODEL_LABEL, type HoModel } from '@/lib/homeoffice';
 import type { DateFormat, ThemeMode } from '@/lib/types';
 import { offlineSavedAt, usePwaInstall } from '../PwaClient';
 import { checkPushSubscription, getPushKey, removePushSubscription, savePushSubscription, sendTestPush } from '@/server/actions/push';
@@ -16,9 +18,10 @@ import { Microsoft365Section } from './Microsoft365';
 import { channelLive, NOTIFY_CHANNELS, NOTIFY_EVENTS, normalizeIntegrations, type ExternalNotifyPrefs } from '@/lib/notifications';
 
 export function Settings() {
-  const { data, user, prefs, setPrefs, f, toast, run, ask } = useApp();
+  const { data, user, prefs, setPrefs, f, toast, run, ask, ctx } = useApp();
   const [cockpit, setCockpit] = useState(false);
   const admin = user.role === 'Admin';
+  const hoPeople = hoModelPeople(ctx);
   const saved = () => toast('Einstellungen gespeichert.');
   const sections: [string, string, string][] = [
     ['set-cal', 'cal', 'Kalender'],
@@ -26,6 +29,7 @@ export function Settings() {
     ['set-lang', 'grid', 'Sprache & Datum'],
     ['set-notify', 'bell', 'Benachrichtigungen'],
     ['set-app', 'phone', 'App & Push'],
+    ...(hoPeople.length ? ([['set-ho', 'home', 'Homeoffice-Modelle']] as [string, string, string][]) : []),
     ...(admin
       ? ([
           ['set-m365', 'build', 'Microsoft 365'],
@@ -146,6 +150,8 @@ export function Settings() {
           <NotifySection />
 
           <AppSection />
+
+          {hoPeople.length > 0 && <HoModelSection />}
 
           {admin && <Microsoft365Section />}
 
@@ -477,6 +483,87 @@ function AppSection() {
         </div>
       )}
       <p className="notify-foot">Push gilt je Gerät und nur für die Person, die dort angemeldet ist – beim Abmelden oder wenn sich jemand anderes anmeldet, wird Push auf dem Gerät beendet. Welche Ereignisse du bekommst, richtet sich nach deinen Glocken-Einstellungen unter „Mein Konto“ → „Benachrichtigungen“.</p>
+    </section>
+  );
+}
+
+/* ---------- Homeoffice-Modelle (Admin, Abteilungsleitung, Teamleitung) ---------- */
+function HoModelSection() {
+  const { data, ctx, run, teamColor } = useApp();
+  const people = hoModelPeople(ctx);
+  const teams = data.teams.filter((t) => people.some((p) => t.memberIds.includes(p.id)));
+  const [team, setTeam] = useState('');
+  const [q, setQ] = useState('');
+  const [mon, setMon] = useState(() => {
+    const d = new Date();
+    return { y: d.getFullYear(), m: d.getMonth() };
+  });
+  const models = data.settings.hoModels || {};
+  const shown = people
+    .filter((p) => !team || data.teams.find((t) => t.name === team)?.memberIds.includes(p.id))
+    .filter((p) => !q.trim() || p.name.toLowerCase().includes(q.trim().toLowerCase()))
+    .sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  const monthLabel = new Date(mon.y, mon.m, 1).toLocaleDateString('de-AT', { month: 'long', year: 'numeric' });
+  const shift = (n: number) => setMon(({ y, m }) => ({ y: m + n < 0 ? y - 1 : m + n > 11 ? y + 1 : y, m: (m + n + 12) % 12 }));
+  const bulk = (model: HoModel | null) => run(setHoModel(shown.map((p) => p.id), model));
+  return (
+    <section className="settings-card" id="set-ho">
+      <h2>Homeoffice-Modelle</h2>
+      <div className="info-box">
+        <Icon name="home" />
+        <span>
+          <b>Großes Modell:</b> max. 16 Homeoffice-Tage und mindestens 5 Bürotage im Monat. Bei 6 oder 7 nötigen Bürotagen zählt 1 Urlaubs-/Gleittag einen Bürotag weniger, ab 2 Tagen zwei weniger – nie unter 5.
+          <br />
+          <b>Kleines Modell:</b> umgekehrt – höchstens 5 bis 7 Homeoffice-Tage (gleiche Rechnung), der Rest im Büro.
+        </span>
+      </div>
+      <div className="ho-filter">
+        <select className="form-select" value={team} onChange={(e) => setTeam(e.target.value)} aria-label="Team">
+          <option value="">Alle Teams</option>
+          {teams.map((t) => (
+            <option key={t.id} value={t.name}>
+              {t.name}
+            </option>
+          ))}
+        </select>
+        <input className="input" type="search" placeholder="Mitarbeiter suchen …" value={q} onChange={(e) => setQ(e.target.value)} />
+        <div className="ho-month">
+          <button type="button" className="icon-btn" aria-label="Vorheriger Monat" onClick={() => shift(-1)}>
+            ‹
+          </button>
+          <b>{monthLabel}</b>
+          <button type="button" className="icon-btn" aria-label="Nächster Monat" onClick={() => shift(1)}>
+            ›
+          </button>
+        </div>
+      </div>
+      {shown.length > 1 && (
+        <div className="ho-bulk">
+          <span>Alle {shown.length} angezeigten:</span>
+          <button type="button" className="btn small" onClick={() => bulk('gross')}>Groß</button>
+          <button type="button" className="btn small" onClick={() => bulk('klein')}>Klein</button>
+          <button type="button" className="btn small ghost" onClick={() => bulk(null)}>Kein Modell</button>
+        </div>
+      )}
+      <div className="ho-list">
+        {shown.map((p) => {
+          const model = models[p.id] as HoModel | undefined;
+          const qt = model ? hoQuota(data.entries, p.name, mon.y, mon.m, model) : null;
+          const ts = data.teams.filter((t) => t.memberIds.includes(p.id));
+          return (
+            <div className="ho-row" key={p.id}>
+              <span className="ho-dot" style={{ background: teamColor(ts[0]) }} />
+              <div className="ho-name">
+                <b>{p.name}</b>
+                <small className={qt && hoProblem(qt) ? 'ho-warn' : ''}>{qt ? hoQuotaText(qt) : ts.map((t) => t.name).join(', ') || '—'}</small>
+              </div>
+              <Segmented value={model || 'none'} options={[['none', 'Keines'], ['gross', 'Groß'], ['klein', 'Klein']]} onChange={(v) => run(setHoModel([p.id], v === 'none' ? null : (v as HoModel)))} />
+            </div>
+          );
+        })}
+        {!shown.length && <p className="muted">Keine Mitarbeiter gefunden.</p>}
+      </div>
+      <p className="notify-foot">Das Modell gilt für die ganze Person. Im Arbeitsort-Fenster sieht jeder sein Kontingent für den Monat; wer zu viele Homeoffice-Tage einträgt, bekommt einen Hinweis. Aktuell: {Object.keys(models).length} Mitarbeiter mit Modell ({Object.values(models).filter((m) => m === 'gross').length}× {HO_MODEL_LABEL.gross}, {Object.values(models).filter((m) => m === 'klein').length}× {HO_MODEL_LABEL.klein}).</p>
     </section>
   );
 }

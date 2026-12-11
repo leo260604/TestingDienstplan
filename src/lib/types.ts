@@ -294,6 +294,8 @@ export interface AppSettings {
   integrations?: Partial<IntegrationSettings>;
   /** Wochenvorlagen (Musterwochen) */
   weekTemplates?: WeekTemplate[];
+  /** Homeoffice-Modell je Mitarbeiter-ID: „gross“ oder „klein“ */
+  hoModels?: Record<string, 'gross' | 'klein'>;
 }
 
 export interface CurrentUser {

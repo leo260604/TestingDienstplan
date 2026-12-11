@@ -78,6 +78,10 @@ export async function loadAppData(user: CurrentUser): Promise<AppData> {
         if (user.role === 'Admin') return i;
         return { connected: i.connected, login: i.login, sync: { ...i.sync, groupId: undefined, groupName: undefined, last: undefined }, mail: { enabled: i.mail.enabled }, teams: i.teams, presence: i.presence };
       })(),
+      hoModels: (() => {
+        const v = settings.find((s) => s.key === 'hoModels')?.value;
+        return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, 'gross' | 'klein'>) : {};
+      })(),
       weekTemplates: (() => {
         const v = settings.find((s) => s.key === 'weekTemplates')?.value;
         return Array.isArray(v) ? (v as unknown as WeekTemplate[]) : [];
