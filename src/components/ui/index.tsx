@@ -35,8 +35,34 @@ export function Heading({ title, actions }: { title: ReactNode; actions?: ReactN
       <div>
         <h1>{title}</h1>
       </div>
-      <div className="btn-row">{actions}</div>
+      <div className="btn-row">
+        <FocusButton />
+        {actions}
+      </div>
     </div>
+  );
+}
+
+/** Fokusmodus-Knopf – steht auf jeder Seite oben rechts, links vor den anderen Knöpfen */
+export function FocusButton() {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    setOn(document.body.classList.contains('focus-mode'));
+    const h = (e: Event) => setOn(!!(e as CustomEvent<boolean>).detail);
+    window.addEventListener('dp-focus', h);
+    return () => window.removeEventListener('dp-focus', h);
+  }, []);
+  return (
+    <button
+      type="button"
+      className={`btn icon-only focus-btn${on ? ' active' : ''}`}
+      data-tip={on ? 'Fokusmodus beenden (F / Esc)' : 'Fokusmodus – mehr Platz (F)'}
+      aria-label={on ? 'Fokusmodus beenden' : 'Fokusmodus'}
+      aria-pressed={on}
+      onClick={() => window.dispatchEvent(new CustomEvent('dp-focus', { detail: !on }))}
+    >
+      <Icon name={on ? 'compress' : 'expand'} />
+    </button>
   );
 }
 

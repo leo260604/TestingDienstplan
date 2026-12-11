@@ -1292,6 +1292,9 @@ export function Calendar({ area }: { area: Area }) {
             </span>
           )}
           <div className="cal-tools">
+            <button type="button" className={`btn icon-only focus-btn${focus ? ' active' : ''}`} data-tip={focus ? 'Fokusmodus beenden (F / Esc)' : 'Fokusmodus – nur der Plan (F)'} aria-label={focus ? 'Fokusmodus beenden' : 'Fokusmodus'} aria-pressed={focus} onClick={() => setFocusMode(!focus)}>
+              <Icon name={focus ? 'compress' : 'expand'} />
+            </button>
             <div className="view-switch">
               {views.map((v) => (
                 <button key={v} className={view === v ? 'active' : ''} onClick={() => set({ view: v, mobileDate: '' })}>
@@ -1311,9 +1314,6 @@ export function Calendar({ area }: { area: Area }) {
             >
               <Icon name="size" />
               <span className="cal-size-lbl">{prefs.calSize === 'xl' ? 'XL' : prefs.calSize === 'large' ? 'L' : 'M'}</span>
-            </button>
-            <button type="button" className={`btn icon-only focus-btn${focus ? ' active' : ''}`} data-tip={focus ? 'Fokusmodus beenden (F / Esc)' : 'Fokusmodus – nur der Plan (F)'} aria-label={focus ? 'Fokusmodus beenden' : 'Fokusmodus'} aria-pressed={focus} onClick={() => setFocusMode(!focus)}>
-              <Icon name={focus ? 'compress' : 'expand'} />
             </button>
             {actions.length > 0 && (
               <>

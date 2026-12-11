@@ -15,7 +15,7 @@ export const CHANGELOG: Release[] = [
     items: [
       ['neu', 'Einstellungen', 'Großes und kleines Homeoffice-Modell', 'Admins, Abteilungs- und Teamleitungen legen unter Administration → Team → Reiter „Homeoffice“ fest, wer welches Modell hat.'],
       ['neu', 'Kalender', 'Kontingent im Blick', 'Beim Eintragen von Büro/Homeoffice siehst du, wie viele Homeoffice- und Bürotage du im Monat hast und wie viele erlaubt bzw. nötig sind.'],
-      ['verbessert', 'Oberfläche', 'Fokusmodus überall', 'Fokusmodus gibt es jetzt auf jeder Seite (Taste F oder Seitenleiste) – er bleibt beim Seitenwechsel aktiv und lässt sich unter Einstellungen → Darstellung als Standard festlegen.'],
+      ['verbessert', 'Oberfläche', 'Fokusmodus überall', 'Fokusmodus gibt es jetzt auf jeder Seite (Taste F oder Knopf oben rechts) – er bleibt beim Seitenwechsel aktiv und lässt sich unter Einstellungen → Darstellung als Standard festlegen.'],
       ['neu', 'Kalender', 'Ziehen: Arbeitsort oder Dienst', 'Wer den Dienstplan bearbeiten darf, wählt im Fenster nach dem Ziehen über mehrere Tage oben zwischen „Büro / Homeoffice“ und „Dienst“.'],
     ],
   },

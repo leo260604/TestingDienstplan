@@ -216,11 +216,6 @@ export function AppShell({ children }: { children: ReactNode }) {
               <kbd className="side-kbd">Strg K</kbd>
             </button>
             <Notifications place="side" />
-            <button type="button" className={`nav-item side-tool${focus ? ' active' : ''}`} title={focus ? 'Fokusmodus beenden (F / Esc)' : 'Fokusmodus – mehr Platz (F)'} aria-label="Fokusmodus" aria-pressed={focus} onClick={() => window.dispatchEvent(new CustomEvent('dp-focus', { detail: !focus }))}>
-              <Icon name={focus ? 'compress' : 'expand'} />
-              <em>{focus ? 'Fokus beenden' : 'Fokusmodus'}</em>
-              <kbd className="side-kbd">F</kbd>
-            </button>
             {allowed.includes('Hilfe') && (
               <Link href={PAGE_ROUTES['Hilfe']} className={`nav-item side-tool ${page === 'Hilfe' ? 'active' : ''}`} title="Hilfe" aria-label="Hilfe">
                 <Icon name="help" />
