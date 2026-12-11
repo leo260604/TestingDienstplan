@@ -240,6 +240,8 @@ export interface UserPrefs {
   sidebarEdge: boolean;
   /** Größe von Zeilen und Spalten im Dienstplan */
   calSize: 'normal' | 'large' | 'xl';
+  /** Fokusmodus beim Öffnen der App automatisch einschalten */
+  focusDefault: boolean;
   seenVersion: string;
 }
 
@@ -262,6 +264,7 @@ export const DEFAULT_PREFS: UserPrefs = {
   sidebarHidden: false,
   sidebarEdge: true,
   calSize: 'large',
+  focusDefault: false,
   seenVersion: '',
 };
 

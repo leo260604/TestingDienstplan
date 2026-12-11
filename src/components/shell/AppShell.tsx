@@ -54,6 +54,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [peek, setPeek] = useState(false);
   const peekTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [focus, setFocus] = useState(false);
+  const focusInit = useRef(false);
   const [search, setSearch] = useState(false);
   const [whatsNew, setWhatsNew] = useState(false);
   const [swapCenter, setSwapCenter] = useState<{ focus?: string } | null>(null);
@@ -88,10 +89,19 @@ export function AppShell({ children }: { children: ReactNode }) {
       } else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'b' && !typing) {
         e.preventDefault();
         toggleHidden();
+      } else if (!e.ctrlKey && !e.metaKey && !e.altKey && !typing && !document.querySelector('.modal-backdrop,.ctx-menu')) {
+        /* Fokusmodus auf jeder Seite: F schaltet um, Esc beendet (außer der Kalender braucht Esc gerade selbst) */
+        if (e.key === 'f' || e.key === 'F') {
+          e.preventDefault();
+          window.dispatchEvent(new CustomEvent('dp-focus', { detail: !document.body.classList.contains('focus-mode') }));
+        } else if (e.key === 'Escape' && !e.defaultPrevented && document.body.classList.contains('focus-mode') && !document.querySelector('.ca-selected,.is-selected')) {
+          window.dispatchEvent(new CustomEvent('dp-focus', { detail: false }));
+        }
       }
     };
-    document.addEventListener('keydown', key);
-    return () => document.removeEventListener('keydown', key);
+    // am Fenster, damit Tastenkürzel des Kalenders (z. B. Esc zum Abwählen) vorher drankommen
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
   }, [toggleHidden]);
   useEffect(() => {
     document.body.classList.toggle('settings-mode', page === 'Einstellungen');
@@ -102,13 +112,26 @@ export function AppShell({ children }: { children: ReactNode }) {
       const v = !!(e as CustomEvent<boolean>).detail;
       document.body.classList.toggle('focus-mode', v); // sofort, damit der Kalender richtig einpasst
       setFocus(v);
+      try {
+        sessionStorage.setItem('dp-focus', v ? '1' : '0');
+      } catch {}
+      setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
     };
     window.addEventListener('dp-focus', on);
     return () => window.removeEventListener('dp-focus', on);
   }, []);
+  /* Fokusmodus bleibt beim Seitenwechsel erhalten; beim Öffnen gilt die Einstellung „Fokusmodus als Standard“ */
   useEffect(() => {
-    if (page !== 'Dienstplan' && page !== 'Bereitschaft') setFocus(false);
-  }, [page]);
+    if (focusInit.current) return;
+    focusInit.current = true;
+    let v = prefs.focusDefault;
+    try {
+      const s = sessionStorage.getItem('dp-focus');
+      if (s !== null) v = s === '1';
+    } catch {}
+    if (v) window.dispatchEvent(new CustomEvent('dp-focus', { detail: true }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     document.body.classList.toggle('focus-mode', focus);
     return () => document.body.classList.remove('focus-mode');
@@ -193,6 +216,11 @@ export function AppShell({ children }: { children: ReactNode }) {
               <kbd className="side-kbd">Strg K</kbd>
             </button>
             <Notifications place="side" />
+            <button type="button" className={`nav-item side-tool${focus ? ' active' : ''}`} title={focus ? 'Fokusmodus beenden (F / Esc)' : 'Fokusmodus – mehr Platz (F)'} aria-label="Fokusmodus" aria-pressed={focus} onClick={() => window.dispatchEvent(new CustomEvent('dp-focus', { detail: !focus }))}>
+              <Icon name={focus ? 'compress' : 'expand'} />
+              <em>{focus ? 'Fokus beenden' : 'Fokusmodus'}</em>
+              <kbd className="side-kbd">F</kbd>
+            </button>
             {allowed.includes('Hilfe') && (
               <Link href={PAGE_ROUTES['Hilfe']} className={`nav-item side-tool ${page === 'Hilfe' ? 'active' : ''}`} title="Hilfe" aria-label="Hilfe">
                 <Icon name="help" />

@@ -116,6 +116,9 @@ export function Settings() {
             <Row title="Seitenleiste am linken Rand einblenden" sub="Ist die Seitenleiste ausgeblendet, erscheint sie automatisch, sobald die Maus den linken Bildschirmrand erreicht">
               <Toggle on={prefs.sidebarEdge} label="Seitenleiste am linken Rand einblenden" onChange={(v) => { setPrefs({ sidebarEdge: v }); saved(); }} />
             </Row>
+            <Row title="Fokusmodus als Standard" sub="Beim Öffnen direkt im Fokusmodus starten – nur Inhalt, Menü erscheint am linken Rand. Jederzeit mit F oder über die Seitenleiste umschaltbar">
+              <Toggle on={prefs.focusDefault} label="Fokusmodus als Standard" onChange={(v) => { setPrefs({ focusDefault: v }); saved(); }} />
+            </Row>
             <Row title="Schriftgröße" sub="Bessere Lesbarkeit auf großen Bildschirmen">
               <Segmented value={prefs.fontScale} options={[['small', 'Klein'], ['normal', 'Normal'], ['large', 'Groß']]} onChange={(v) => { setPrefs({ fontScale: v }); saved(); }} />
             </Row>

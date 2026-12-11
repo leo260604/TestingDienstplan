@@ -421,7 +421,10 @@ export function Calendar({ area }: { area: Area }) {
         if (!a) return;
         e.preventDefault();
         void askDelete(a);
-      } else if (e.key === 'Escape' && selected) setSelected('');
+      } else if (e.key === 'Escape' && selected) {
+        e.preventDefault();
+        setSelected('');
+      }
     };
     document.addEventListener('keydown', key);
     return () => document.removeEventListener('keydown', key);
@@ -435,7 +438,7 @@ export function Calendar({ area }: { area: Area }) {
   };
 
   /* ---------- Fokusmodus ---------- */
-  const [focus, setFocus] = useState(false);
+  const [focus, setFocus] = useState(() => typeof document !== 'undefined' && document.body.classList.contains('focus-mode'));
   const setFocusMode = useCallback((on: boolean) => window.dispatchEvent(new CustomEvent('dp-focus', { detail: on })), []);
   useEffect(() => {
     const on = (e: Event) => {
@@ -443,23 +446,9 @@ export function Calendar({ area }: { area: Area }) {
       setFitTick((x) => x + 1);
     };
     window.addEventListener('dp-focus', on);
-    return () => {
-      window.removeEventListener('dp-focus', on);
-      window.dispatchEvent(new CustomEvent('dp-focus', { detail: false }));
-    };
+    return () => window.removeEventListener('dp-focus', on);
   }, []);
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement | null;
-      if (e.ctrlKey || e.metaKey || e.altKey || t?.closest('input,textarea,select,[contenteditable]') || document.querySelector('.modal-backdrop,.ctx-menu')) return;
-      if (e.key === 'f' || e.key === 'F') {
-        e.preventDefault();
-        setFocusMode(!focus);
-      } else if (e.key === 'Escape' && focus && !selected) setFocusMode(false);
-    };
-    document.addEventListener('keydown', key);
-    return () => document.removeEventListener('keydown', key);
-  }, [focus, selected, setFocusMode]);
+  /* F / Esc für den Fokusmodus regelt die Seitenleiste (gilt auf jeder Seite) */
 
   /* ---------- Bausteine ---------- */
   const holTag = (date: string, cls = '') => {
