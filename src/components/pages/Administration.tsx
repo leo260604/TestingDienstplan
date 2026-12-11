@@ -694,12 +694,11 @@ function DeptEditor({ dept, onClose }: { dept: Department | null; onClose: () =>
 /* Homeoffice-Modelle der Teammitglieder (groß / klein) mit Monatsstand */
 function HoModelTab({ members, value, onChange, color }: { members: { id: string; name: string }[]; value: Record<string, HoModel | ''>; onChange: (v: Record<string, HoModel | ''>) => void; color: string }) {
   const { data } = useApp();
-  const [mon, setMon] = useState(() => {
+  /* Stand immer für den aktuellen Monat */
+  const [mon] = useState(() => {
     const t = new Date();
     return { y: t.getFullYear(), m: t.getMonth() };
   });
-  const label = new Date(mon.y, mon.m, 1).toLocaleDateString('de-AT', { month: 'long', year: 'numeric' });
-  const shift = (n: number) => setMon(({ y, m }) => ({ y: m + n < 0 ? y - 1 : m + n > 11 ? y + 1 : y, m: (m + n + 12) % 12 }));
   const setAll = (m: HoModel | '') => onChange(Object.fromEntries(members.map((p) => [p.id, m])));
   return (
     <div className="te-sec">
@@ -719,11 +718,6 @@ function HoModelTab({ members, value, onChange, color }: { members: { id: string
             <button type="button" className="btn small" onClick={() => setAll('gross')}>Groß</button>
             <button type="button" className="btn small" onClick={() => setAll('klein')}>Klein</button>
             <button type="button" className="btn small ghost" onClick={() => setAll('')}>Keines</button>
-          </div>
-          <div className="ho-month">
-            <button type="button" className="icon-btn" aria-label="Vorheriger Monat" onClick={() => shift(-1)}>‹</button>
-            <b>{label}</b>
-            <button type="button" className="icon-btn" aria-label="Nächster Monat" onClick={() => shift(1)}>›</button>
           </div>
         </div>
         <div className="ho-list">
