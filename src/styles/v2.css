@@ -558,3 +558,19 @@ body:has(.help-top-btn.show) .main{padding-bottom:76px}
   body:has(.help-top-btn.show) .main{padding-bottom:130px}
 }
 @media (prefers-reduced-motion:reduce){.help-top-btn{transition:none}}
+
+/* ---------- Bildlaufleisten: schmal, abgerundet, Spur unsichtbar, beim Darüberfahren in der Akzentfarbe ----------
+   Nur das Aussehen – welche Bereiche scrollen, bleibt unverändert (keine zusätzlichen oder doppelten Leisten). */
+:root{--sb-thumb:color-mix(in srgb,var(--ink,#1d2b31) 24%,transparent);--sb-thumb-hover:color-mix(in srgb,var(--accent-color) 65%,transparent)}
+body.dark-mode{--sb-thumb:color-mix(in srgb,#fff 22%,transparent)}
+*{scrollbar-width:thin;scrollbar-color:var(--sb-thumb) transparent}
+*:hover{scrollbar-color:var(--sb-thumb-hover) transparent}
+html:hover,body:hover{scrollbar-color:var(--sb-thumb) transparent}
+/* Browser ohne scrollbar-color (z. B. Safari): gleiches Aussehen über ::-webkit-scrollbar */
+@supports not (scrollbar-color:auto){
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+  ::-webkit-scrollbar-thumb{background:var(--sb-thumb);border:3px solid transparent;border-radius:999px;background-clip:padding-box}
+  ::-webkit-scrollbar-thumb:hover{background:var(--sb-thumb-hover);border-width:2px}
+  .setting-row>.segmented::-webkit-scrollbar,.help-toc::-webkit-scrollbar{display:none}
+}
