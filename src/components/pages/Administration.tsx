@@ -1,7 +1,7 @@
 'use client';
 /* Administration: Abteilungen, Teams, Verantwortliche, Mitglieder und Teamregeln */
 import { WEEKDAYS_SHORT } from '@/lib/staffing';
-import { useState, type CSSProperties } from 'react';
+import { useState, type CSSProperties, type DragEvent } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useApp } from '../AppProvider';
 import { Avatar, ColorChoice, Field, Heading, Icon, Meter, Modal, ModalActions, Picker, Segmented, TeamColorChoice, Toggle } from '../ui';
@@ -10,7 +10,7 @@ import { setHoModel } from '@/server/actions/account';
 import { hoProblem, hoQuota, hoQuotaText, type HoModel } from '@/lib/homeoffice';
 import { colorClash, distinctTeamColor, freeTeamColors } from '@/lib/colors';
 import { roleLabel, visibleRole } from '@/lib/permissions';
-import { createTeam, deleteDepartment, deleteTeam, saveDepartment, saveTeam } from '@/server/actions/admin';
+import { createTeam, deleteDepartment, deleteTeam, moveTeamToDepartment, saveDepartment, saveTeam } from '@/server/actions/admin';
 import type { Department, SelfMode, Team, TeamSettings } from '@/lib/types';
 
 const mark = (name: string) => String(name).replace(/^Team\s+/, '').slice(0, 2).toUpperCase() || 'T';
@@ -23,6 +23,8 @@ export function Administration() {
   const [openTeam, setOpenTeam] = useState<string | null>(() => params.get('team'));
   const [dept, setDept] = useState<Department | 'new' | null>(null);
   const [create, setCreate] = useState(false);
+  const [dragTeam, setDragTeam] = useState<string | null>(null);
+  const [dropOn, setDropOn] = useState<string | null>(null);
   if (!canView(ctx, 'Administration')) return <Heading title="Administration" />;
   const caps = adminCaps(ctx);
   const mine = adminTeams(ctx);
@@ -89,7 +91,24 @@ export function Administration() {
     const color = teamColor(t);
     const complete = !!t.leaderId;
     return (
-      <button key={t.id} type="button" className="ta-card" style={{ '--team': color } as CSSProperties} onClick={() => setOpenTeam(t.id)}>
+      <button
+        key={t.id}
+        type="button"
+        className={`ta-card${dragTeam === t.id ? ' dragging' : ''}`}
+        style={{ '--team': color } as CSSProperties}
+        onClick={() => setOpenTeam(t.id)}
+        draggable={canMove}
+        onDragStart={(e) => {
+          e.dataTransfer.setData('text/plain', t.id);
+          e.dataTransfer.effectAllowed = 'move';
+          setDragTeam(t.id);
+        }}
+        onDragEnd={() => {
+          setDragTeam(null);
+          setDropOn(null);
+        }}
+        title={canMove ? 'Klicken zum Öffnen · ziehen, um das Team einer anderen Abteilung zuzuordnen' : undefined}
+      >
         <span className="ta-card-top">
           <span className="ta-mark">{mark(t.name)}</span>
           <span className="ta-title">
@@ -119,6 +138,29 @@ export function Administration() {
     );
   };
   const grouped = depts.length > 0;
+  /* Teams per Drag & Drop in eine Abteilung ziehen (nur wer Abteilungen verwalten darf) */
+  const canMove = !!caps.dept && grouped;
+  const dropProps = (key: string, deptId: string | null) =>
+    canMove
+      ? {
+          onDragOver: (e: DragEvent) => {
+            if (!dragTeam) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            if (dropOn !== key) setDropOn(key);
+          },
+          onDragLeave: (e: DragEvent) => {
+            if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node)) setDropOn((k) => (k === key ? null : k));
+          },
+          onDrop: (e: DragEvent) => {
+            e.preventDefault();
+            const id = e.dataTransfer.getData('text/plain') || dragTeam;
+            setDragTeam(null);
+            setDropOn(null);
+            if (id) run(moveTeamToDepartment(id, deptId));
+          },
+        }
+      : {};
   return (
     <>
       <Heading
@@ -202,7 +244,7 @@ export function Administration() {
             if (!ts.length && (q || filter !== 'all')) return null;
             const head = data.staff.find((p) => p.id === d.headId);
             return (
-              <section key={d.id} className="dept-group" style={{ '--dept': d.color } as CSSProperties}>
+              <section key={d.id} className={`dept-group${dropOn === d.id ? ' drop-over' : ''}${dragTeam && deptOf(data.teams.find((x) => x.id === dragTeam)!)?.id !== d.id ? ' drop-ok' : ''}`} style={{ '--dept': d.color } as CSSProperties} {...dropProps(d.id, d.id)}>
                 <div className="dept-head">
                   <span className="dept-ic">
                     <Icon name="build" />
@@ -231,8 +273,8 @@ export function Administration() {
               </section>
             );
           })}
-          {caps.all && list.some((t) => !deptOf(t)) && (
-            <section className="dept-group dept-none">
+          {caps.all && (list.some((t) => !deptOf(t)) || (dragTeam && canMove)) && (
+            <section className={`dept-group dept-none${dropOn === 'none' ? ' drop-over' : ''}${dragTeam ? ' drop-ok' : ''}`} {...dropProps('none', null)}>
               <div className="dept-head">
                 <span className="dept-ic">
                   <Icon name="users" />

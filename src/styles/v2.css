@@ -470,3 +470,11 @@ body.cal-fitall .month-cell .calendar-assignment .ca-code{height:var(--chip);lin
 .dp-pop .dp-sheet{width:340px}
 .dp-actions-toggle{position:relative}
 .dp-filter-dot{position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--accent-color);box-shadow:0 0 0 2px var(--surface)}
+
+/* Administration: Teams per Drag & Drop in Abteilungen ziehen */
+.ta-card[draggable="true"]{cursor:grab}
+.ta-card[draggable="true"]:active{cursor:grabbing}
+.ta-card.dragging{opacity:.45;transform:scale(.98)}
+.dept-group{transition:box-shadow .15s,background .15s,border-color .15s}
+.dept-group.drop-ok{outline:2px dashed color-mix(in srgb,var(--dept,var(--accent-color)) 45%,transparent);outline-offset:3px}
+.dept-group.drop-over{outline:2px solid var(--dept,var(--accent-color));background:color-mix(in srgb,var(--dept,var(--accent-color)) 8%,transparent)}

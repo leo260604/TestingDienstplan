@@ -290,6 +290,22 @@ export async function saveDepartment(inp: { id?: string; name: string; headId: s
   });
 }
 
+/** Team per Drag & Drop einer Abteilung zuordnen (deptId null = ohne Abteilung) */
+export async function moveTeamToDepartment(teamId: string, deptId: string | null): Promise<ActionResult> {
+  return withCtx(async (c) => {
+    if (!adminCaps(c).dept) return fail('Teams einer Abteilung zuordnen kann nur ein Admin.');
+    const t = c.data.teams.find((x) => x.id === teamId);
+    if (!t) return fail('Team nicht gefunden.');
+    const d = deptId ? c.data.departments.find((x) => x.id === deptId) : null;
+    if (deptId && !d) return fail('Abteilung nicht gefunden.');
+    const before = c.data.departments.find((x) => x.teamIds.includes(teamId));
+    if ((before?.id || null) === (d?.id || null)) return ok('Keine Änderung.');
+    await prisma.team.update({ where: { id: teamId }, data: { departmentId: d?.id ?? null } });
+    await audit(c, 'Geändert', 'Administration', `Team ${t.name}: ${before?.name || 'ohne Abteilung'} → ${d?.name || 'ohne Abteilung'}`, { title: 'Team verschoben', object: t.name, before: before?.name || 'ohne Abteilung', after: d?.name || 'ohne Abteilung' });
+    return ok(d ? `${t.name} ist jetzt in „${d.name}“.` : `${t.name} ist jetzt ohne Abteilung.`);
+  });
+}
+
 export async function deleteDepartment(id: string): Promise<ActionResult> {
   return withCtx(async (c) => {
     if (!adminCaps(c).dept) return fail('Abteilungen kann nur ein Admin verwalten.');
