@@ -2,7 +2,7 @@
 /* Dienste, Bereitschaften, Abwesenheiten, Arbeitsorte, Notizen und Rotation */
 import { dispatchExternal } from '../notify';
 import { prisma } from '../db';
-import { audit, fail, notifyAssignments, ok, withCtx, type ActionResult } from '../context';
+import { audit, fail, notifyAssignments, notifyPerson, ok, withCtx, type ActionResult } from '../context';
 import { isoToDate, KIND_TO_DB } from '../mappers';
 import { addDays, day, DATE_RANGE_MSG, daysBetween, F, isoDate, validDateInput } from '@/lib/dates';
 import { holidayName, isHoliday } from '@/lib/holidays';
@@ -22,6 +22,7 @@ import {
   currentUserTeamNames, standbyRotationMembers, teamSettings } from '@/lib/access';
 import { isVariableStandby, sameSeries, shiftHexColor, standbyDayOk, standbyDaysLabel, standbyRestricted, standbyTimeByName, standbyTimeForTeam, TIMED_ABSENCES } from '@/lib/entries';
 import { planDutyRotation, planStandbyRotation } from '@/lib/rotation';
+import { isLockedOffice, OFFICE_LOCK_MSG, workplaceApprovers, WP_TARGET_TEXT } from '@/lib/officeLock';
 import type { Ctx, Entry } from '@/lib/types';
 
 const T = /^\d\d:\d\d$/;
@@ -163,8 +164,12 @@ export async function saveDuty(inp: SaveDutyInput): Promise<ActionResult<{ count
   });
 }
 
+/** Eigener Bürotag innerhalb der 24-Stunden-Sperre? Gilt für alle Rollen, auch für Admins bei sich selbst. */
+const selfLockedOffice = (c: Ctx, item: Entry) => item.employee === c.user.name && isLockedOffice(c.data.entries, item);
+
 /** Darf die angemeldete Person diesen Eintrag ändern bzw. löschen? */
-function mayChangeEntry(c: Ctx, item: Entry): boolean {
+function mayChangeEntry(c: Ctx, item: Entry, opts: { ignoreLock?: boolean } = {}): boolean {
+  if (!opts.ignoreLock && selfLockedOffice(c, item)) return false;
   const own = item.kind === 'Arbeitsort' && item.employee === c.user.name;
   const absenceOk = !!item.isAbsence && canCreateAbsenceFor(c, c.data.staff.find((p) => p.name === item.employee));
   const noteOk = item.kind === 'Notiz' && canNoteFor(c, item.employee);
@@ -176,6 +181,7 @@ export async function deleteEntry(id: string): Promise<ActionResult> {
   return withCtx(async (c) => {
     const item = c.data.entries.find((a) => a.id === id);
     if (!item) return fail('Der Eintrag wurde nicht gefunden.');
+    if (selfLockedOffice(c, item)) return fail(OFFICE_LOCK_MSG);
     if (!mayChangeEntry(c, item)) return fail('Du darfst Einträge dieses Teams nicht löschen.');
     await prisma.entry.delete({ where: { id } });
     const owner = c.data.staff.find((p) => p.name === item.employee);
@@ -193,6 +199,7 @@ export async function moveEntry(id: string, date: string, employee?: string): Pr
     if (!item || !validDateInput(date)) return fail('Der Eintrag wurde nicht gefunden.');
     const target = employee || item.employee;
     if (item.date === date && target === item.employee) return ok();
+    if (selfLockedOffice(c, item)) return fail(OFFICE_LOCK_MSG);
     if (item.kind === 'Dienstplan' && !item.isAbsence && isHoliday(date)) return fail(`Am ${F.fmtWithWeekday(day(date))} ist Feiertag (${holidayName(date)}) – an Feiertagen können keine Dienste eingetragen werden, nur Bereitschaften.`);
     if (item.kind === 'Bereitschaft') {
       const st = standbyTimeByName(c.data.standbyTimes, c.data.teams, item.shift, item.team);
@@ -264,7 +271,22 @@ function workdays(from: string, to: string): string[] | null {
 }
 const workplaceManager = (role: string) => ['Admin', 'Teamleiter', 'Abteilungsleiter'].includes(role);
 
-export async function saveWorkplace(inp: { employee: string; type: 'Homeoffice' | 'Büro'; from: string; to: string; remove?: boolean }): Promise<ActionResult> {
+/** Für gesperrte eigene Bürotage eine Bestätigung bei Teamleiter/Stellvertretung anfragen */
+async function requestOfficeChange(c: Ctx, person: { id: string; name: string }, dates: string[], target: 'Homeoffice' | 'Entfernen', reason: string): Promise<string | null> {
+  const open = c.data.workplaceRequests.filter((r) => r.status === 'offen' && r.employeeId === person.id);
+  const dup = dates.find((d) => open.some((r) => r.dates.includes(d)));
+  if (dup) return `Für den ${F.fmtIsoDate(dup)} wartet bereits eine Anfrage auf Bestätigung.`;
+  const approvers = workplaceApprovers(c.data.staff, c.data.teams, person.id).map((id) => c.data.staff.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => !!p);
+  if (!approvers.length) return 'Es ist kein Teamleiter und keine Stellvertretung hinterlegt, die die Änderung bestätigen könnte.';
+  const req = await prisma.workplaceRequest.create({ data: { employeeId: person.id, dates: dates as never, target, reason } });
+  const when = dates.length === 1 ? F.fmtIsoDate(dates[0]) : `${dates.length} Bürotage (${F.fmtIsoDate(dates[0])} – ${F.fmtIsoDate(dates[dates.length - 1])})`;
+  for (const p of approvers)
+    await notifyPerson(c, p, 'Anfrage: Bürotag ändern', `${person.name} möchte ${when} ${WP_TARGET_TEXT[target]} (weniger als 24 Std. vor Dienstbeginn). Grund: ${reason}`, { requestId: req.id, targetDate: dates[0] });
+  await audit(c, 'Erstellt', 'Arbeitsort', `Anfrage ${person.name} · ${WP_TARGET_TEXT[target]} · ${when}`, { title: 'Bürotag-Änderung angefragt', object: person.name, after: reason });
+  return null;
+}
+
+export async function saveWorkplace(inp: { employee: string; type: 'Homeoffice' | 'Büro'; from: string; to: string; remove?: boolean; reason?: string }): Promise<ActionResult> {
   return withCtx(async (c) => {
     const person = workplaceManager(c.user.role) ? c.data.staff.find((p) => p.name === inp.employee) : c.data.staff.find((p) => p.id === c.user.id);
     if (!person) return fail('Der Mitarbeiter konnte nicht zugeordnet werden.');
@@ -272,12 +294,25 @@ export async function saveWorkplace(inp: { employee: string; type: 'Homeoffice' 
     if (!d) return fail('Bitte einen gültigen Zeitraum auswählen.');
     if (d.length > 366) return fail('Der Zeitraum darf höchstens 366 Tage umfassen.');
     if (!d.length) return fail('Am Wochenende kann kein Arbeitsort eingetragen werden.');
-    const existing = c.data.entries.filter((a) => a.kind === 'Arbeitsort' && a.employee === person.name && d.includes(a.date));
+    let existing = c.data.entries.filter((a) => a.kind === 'Arbeitsort' && a.employee === person.name && d.includes(a.date));
+    /* 24-Stunden-Sperre: eigene Bürotage nur mit Bestätigung von Teamleiter/Stellvertretung ändern */
+    const lockedDays = person.id === c.user.id ? existing.filter((a) => (inp.remove || inp.type === 'Homeoffice') && isLockedOffice(c.data.entries, a)).map((a) => a.date) : [];
+    let requested = '';
+    if (lockedDays.length) {
+      const reason = String(inp.reason || '').trim().slice(0, 300);
+      if (!reason) return fail(OFFICE_LOCK_MSG);
+      const err = await requestOfficeChange(c, person, lockedDays, inp.remove ? 'Entfernen' : 'Homeoffice', reason);
+      if (err) return fail(err);
+      requested = `Für ${lockedDays.length === 1 ? 'den gesperrten Bürotag' : `${lockedDays.length} gesperrte Bürotage`} wurde eine Bestätigung beim Teamleiter angefragt.`;
+      existing = existing.filter((a) => !lockedDays.includes(a.date));
+      d.splice(0, d.length, ...d.filter((x) => !lockedDays.includes(x)));
+      if (!d.length || (inp.remove && !existing.length)) return ok(requested + ' Bis dahin bleibt der Bürotag bestehen.');
+    }
     if (inp.remove) {
       if (!existing.length) return fail('Im Zeitraum ist kein Arbeitsort eingetragen.');
       await prisma.entry.deleteMany({ where: { id: { in: existing.map((e) => e.id) } } });
       await audit(c, 'Gelöscht', 'Arbeitsort', `${person.name} · ${existing.length} ${existing.length === 1 ? 'Tag' : 'Tage'}`);
-      return ok(existing.length === 1 ? 'Arbeitsort entfernt.' : `Arbeitsort an ${existing.length} Tagen entfernt.`);
+      return ok((existing.length === 1 ? 'Arbeitsort entfernt.' : `Arbeitsort an ${existing.length} Tagen entfernt.`) + (requested ? ' ' + requested : ''));
     }
     const team = absenceTeamFor(c, person)?.name || 'Ohne Team';
     const color = inp.type === 'Homeoffice' ? '#159da8' : '#3979bd';
@@ -290,7 +325,7 @@ export async function saveWorkplace(inp: { employee: string; type: 'Homeoffice' 
       }
     });
     await audit(c, 'Erstellt', 'Arbeitsort', `${person.name} · ${inp.type} · ${F.fmtIsoDate(d[0])}${d.length > 1 ? ' – ' + F.fmtIsoDate(d[d.length - 1]) : ''}`);
-    return ok(d.length === 1 ? 'Arbeitsort gespeichert.' : `Arbeitsort für ${d.length} Tage gespeichert.`);
+    return ok((d.length === 1 ? 'Arbeitsort gespeichert.' : `Arbeitsort für ${d.length} Tage gespeichert.`) + (requested ? ' ' + requested : ''));
   });
 }
 
@@ -476,8 +511,9 @@ export async function restoreEntries(inp: { label: string; remove: string[]; ups
     if (!remove.length && !upsert.length) return fail('Nichts zum Rückgängigmachen.');
     const removeItems = remove.map((id) => c.data.entries.find((a) => a.id === id)).filter((a): a is Entry => !!a);
     for (const e of removeItems) if (!mayChangeEntry(c, e)) return fail('Du darfst diese Änderung nicht zurücknehmen.');
+    if ([...removeItems, ...upsert.map((e) => c.data.entries.find((a) => a.id === e.id)).filter((a): a is Entry => !!a)].some((a) => selfLockedOffice(c, a))) return fail(OFFICE_LOCK_MSG);
     for (const e of upsert) {
-      if (!mayChangeEntry(c, e)) return fail('Du darfst diese Änderung nicht zurücknehmen.');
+      if (!mayChangeEntry(c, e, { ignoreLock: true })) return fail('Du darfst diese Änderung nicht zurücknehmen.');
       const now = c.data.entries.find((a) => a.id === e.id);
       if (now && !mayChangeEntry(c, now)) return fail('Du darfst diese Änderung nicht zurücknehmen.');
     }
@@ -536,6 +572,7 @@ export async function deleteEntryRange(inp: { id: string; from: string; to: stri
     if (!validDateInput(inp.from) || !validDateInput(inp.to) || inp.to < inp.from) return fail(DATE_RANGE_MSG);
     const items = c.data.entries.filter((a) => sameSeries(orig)(a) && a.date >= inp.from && a.date <= inp.to).sort((a, b) => a.date.localeCompare(b.date));
     if (!items.length) return fail('Im gewählten Zeitraum gibt es keine passenden Einträge.');
+    if (items.some((a) => selfLockedOffice(c, a))) return fail(OFFICE_LOCK_MSG);
     if (items.some((a) => !mayChangeEntry(c, a))) return fail('Du darfst Einträge dieses Teams nicht löschen.');
     await prisma.entry.deleteMany({ where: { id: { in: items.map((a) => a.id) } } });
     const sb = orig.kind === 'Bereitschaft';

@@ -401,3 +401,16 @@ body.cal-fitall .month-cell .ca-wp .ic{width:.8em;height:.8em}
 @media (min-width:901px){
   body.cal-fit .content,body.cal-fitall .content{padding-bottom:12px}
 }
+
+/* ---------- Bürotag-Sperre (24 Std. vor Dienstbeginn) ---------- */
+.wp-lock{display:flex;align-items:flex-start;gap:10px;margin-top:10px;padding:10px 12px;border:1px solid color-mix(in srgb,#e0a800 55%,var(--line));border-radius:10px;background:color-mix(in srgb,#e0a800 12%,var(--surface))}
+.wp-lock>.ic{width:18px;height:18px;flex:none;margin-top:1px;color:#b98a00}
+.wp-lock>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.wp-lock b{font-size:13px}
+.wp-lock small{font-size:12px;color:var(--ink-2);line-height:1.4}
+.wp-lock textarea{margin-top:6px;width:100%;resize:vertical}
+.wp-lock.is-pending{align-items:center;border-color:color-mix(in srgb,var(--accent-color) 45%,var(--line));background:color-mix(in srgb,var(--accent-color) 8%,var(--surface))}
+.wp-lock.is-pending>.ic{color:var(--accent-color)}
+body.dark-mode .wp-lock>.ic{color:#f0c419}
+.notification-decide{display:flex;gap:6px;margin-top:8px}
+.notification-decide .btn{height:30px;padding:0 10px;font-size:12px}

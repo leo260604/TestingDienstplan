@@ -1,7 +1,7 @@
 import 'server-only';
 /* Datenbank-Zeilen → Domänenobjekte (Format der Fachlogik) */
 import { initials } from '@/lib/demo-data';
-import type { Entry, EntryKind, Person, StandbyTime, SwapRequest, SwapSnap, Team, TeamSettings } from '@/lib/types';
+import type { Entry, EntryKind, Person, StandbyTime, SwapRequest, SwapSnap, Team, TeamSettings, WorkplaceRequest } from '@/lib/types';
 import type * as P from '@/generated/prisma/client';
 
 export const KIND_FROM_DB: Record<P.EntryKind, EntryKind> = {
@@ -99,5 +99,20 @@ export function toSwap(s: P.SwapRequest, emp: Map<string, string>): SwapRequest 
     note: s.note,
     createdAt: s.createdAt.getTime(),
     decidedAt: s.decidedAt?.getTime() || 0,
+  };
+}
+
+export function toWorkplaceRequest(r: P.WorkplaceRequest, emp: Map<string, string>): WorkplaceRequest {
+  return {
+    id: r.id,
+    status: SWAP_FROM_DB[r.status],
+    employee: emp.get(r.employeeId) || '?',
+    employeeId: r.employeeId,
+    dates: Array.isArray(r.dates) ? (r.dates as unknown as string[]).filter((d) => typeof d === 'string') : [],
+    target: r.target === 'Entfernen' ? 'Entfernen' : 'Homeoffice',
+    reason: r.reason,
+    decidedBy: (r.decidedById && emp.get(r.decidedById)) || '',
+    createdAt: r.createdAt.getTime(),
+    decidedAt: r.decidedAt?.getTime() || 0,
   };
 }

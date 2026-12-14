@@ -3,7 +3,7 @@ import 'server-only';
 import { normalizeExternalNotify, normalizeIntegrations } from '@/lib/notifications';
 import { backgroundTick } from './azureSync';
 import { prisma } from './db';
-import { dateToIso, toEntry, toPerson, toStandbyTime, toSwap, toTeam } from './mappers';
+import { dateToIso, toEntry, toPerson, toStandbyTime, toSwap, toTeam, toWorkplaceRequest } from './mappers';
 import { canViewArea } from '@/lib/permissions';
 import { DEFAULT_PREFS, type WeekTemplate, type AppData, type CurrentUser, type RolePermissions, type UserPrefs } from '@/lib/types';
 
@@ -15,7 +15,7 @@ export async function loadPermissions(): Promise<{ roles: string[]; permissions:
 export async function loadAppData(user: CurrentUser): Promise<AppData> {
   void backgroundTick();
   const { roles, permissions } = await loadPermissions();
-  const [employees, teams, departments, shiftTypes, groups, times, entries, teamNotes, swaps, notifications, settings] = await Promise.all([
+  const [employees, teams, departments, shiftTypes, groups, times, entries, teamNotes, swaps, wpRequests, notifications, settings] = await Promise.all([
     prisma.employee.findMany({ where: { active: true }, orderBy: { name: 'asc' } }),
     prisma.team.findMany({ include: { members: true }, orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }] }),
     prisma.department.findMany({ include: { teams: { select: { id: true } } }, orderBy: { name: 'asc' } }),
@@ -25,6 +25,7 @@ export async function loadAppData(user: CurrentUser): Promise<AppData> {
     prisma.entry.findMany({ orderBy: [{ date: 'asc' }, { start: 'asc' }] }),
     prisma.teamNote.findMany({ include: { team: { select: { name: true } }, author: { select: { name: true } } } }),
     prisma.swapRequest.findMany({ where: { OR: [{ status: 'OFFEN' }, { fromId: user.id }, { toId: user.id }] }, orderBy: { createdAt: 'desc' } }),
+    prisma.workplaceRequest.findMany({ where: { OR: [{ status: 'OFFEN' }, { employeeId: user.id }] }, orderBy: { createdAt: 'desc' }, take: 300 }),
     prisma.notification.findMany({ where: { recipientId: user.id }, orderBy: { createdAt: 'desc' }, take: 200 }),
     prisma.appSetting.findMany(),
   ]);
@@ -54,6 +55,7 @@ export async function loadAppData(user: CurrentUser): Promise<AppData> {
     entries: entries.map((e) => toEntry(e, { emp: empNames, team: teamNames })),
     teamNotes: teamNotes.map((n) => ({ id: n.id, team: n.team.name, date: dateToIso(n.date), text: n.text, author: n.author?.name || '', created: n.createdAt.toISOString() })),
     swaps: swaps.map((s) => toSwap(s, empNames)),
+    workplaceRequests: wpRequests.map((r) => toWorkplaceRequest(r, empNames)),
     notifications: notifications.map((n) => ({
       id: n.id,
       recipientId: n.recipientId,
@@ -65,6 +67,7 @@ export async function loadAppData(user: CurrentUser): Promise<AppData> {
       targetPage: n.targetPage,
       targetDate: n.targetDate || undefined,
       swapId: n.swapId || undefined,
+      requestId: n.requestId || undefined,
       assignmentId: n.entryId || undefined,
     })),
     auditLog: auditLog.map((a) => ({ id: a.id, ts: a.ts.getTime(), user: a.userName, role: a.role, action: a.action, area: a.area, detail: a.detail, title: a.title, object: a.object, before: a.before, after: a.after })),

@@ -59,6 +59,7 @@ model Employee {
   notifications     Notification[]
   swapsFrom         SwapRequest[]   @relation("SwapFrom")
   swapsTo           SwapRequest[]   @relation("SwapTo")
+  workplaceRequests WorkplaceRequest[]
   preference        UserPreference?
   pushSubscriptions PushSubscription[]
 }
@@ -235,6 +236,25 @@ model SwapRequest {
   decidedAt DateTime?
 }
 
+/// Bestätigung beim Teamleiter: gesperrten Bürotag (weniger als 24 Std. vor Dienstbeginn) ändern
+model WorkplaceRequest {
+  id          String     @id @default(cuid())
+  status      SwapStatus @default(OFFEN)
+  employeeId  String
+  employee    Employee   @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  /// betroffene Tage ["YYYY-MM-DD", …]
+  dates       Json
+  /// "Homeoffice" oder "Entfernen"
+  target      String
+  reason      String     @default("")
+  decidedById String?
+  createdAt   DateTime   @default(now())
+  decidedAt   DateTime?
+
+  @@index([status])
+  @@index([employeeId])
+}
+
 model Notification {
   id            String   @id @default(cuid())
   recipientId   String
@@ -247,6 +267,7 @@ model Notification {
   targetDate    String?
   entryId       String?
   swapId        String?
+  requestId     String?
   createdAt     DateTime @default(now())
 
   @@index([recipientId, createdAt])

@@ -15,6 +15,8 @@ import { deleteNotifications, markNotificationsRead, saveMyBirthday, updateMyAcc
 import { forgetDevice, PwaClient } from '../PwaClient';
 import { logout } from '@/server/actions/auth';
 import { tRange } from '@/lib/entries';
+import { canDecideWorkplaceRequest } from '@/lib/officeLock';
+import { decideWorkplaceRequest } from '@/server/actions/workplaceRequests';
 import type { Page } from '@/lib/types';
 
 const NAV: { page: Page; icon: string; group: 'work' | 'admin' }[] = [
@@ -320,7 +322,7 @@ function useSidePanel(open: boolean, place: 'side' | 'top', trigger: React.RefOb
 
 /* ---------------- Benachrichtigungen ---------------- */
 function Notifications({ place }: { place: 'side' | 'top' }) {
-  const { data, f, run, ask } = useApp();
+  const { data, user, f, run, ask } = useApp();
   const shell = useShell();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -384,6 +386,22 @@ function Notifications({ place }: { place: 'side' | 'top' }) {
                       <small>
                         {f.fmtDateTime(n.createdAt)} · {n.swapId ? 'Diensttausch öffnen' : 'Zum Eintrag in ' + target}
                       </small>
+                      {(() => {
+                        /* Bürotag-Sperre: Teamleiter/Stellvertretung bestätigen direkt hier */
+                        const r = n.requestId ? data.workplaceRequests.find((x) => x.id === n.requestId) : undefined;
+                        if (!r || !canDecideWorkplaceRequest(data.staff, data.teams, user.id, r)) return null;
+                        return (
+                          <span className="notification-decide" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                            <button type="button" className="btn small danger-text" onClick={async () => (await ask(`Anfrage von ${r.employee} ablehnen? Der Bürotag bleibt bestehen.`, 'Ablehnen')) && run(decideWorkplaceRequest(r.id, false))}>
+                              Ablehnen
+                            </button>
+                            <button type="button" className="btn small primary" onClick={() => run(decideWorkplaceRequest(r.id, true))}>
+                              <Icon name="check" />
+                              Bestätigen
+                            </button>
+                          </span>
+                        );
+                      })()}
                     </div>
                     <span className="notification-actions">
                       {!n.read && (

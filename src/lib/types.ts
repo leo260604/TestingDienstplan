@@ -163,6 +163,21 @@ export interface SwapRequest {
   decidedAt: number;
 }
 
+/** Bestätigung beim Teamleiter: gesperrten Bürotag (weniger als 24 Std. vor Dienstbeginn) ändern */
+export type WorkplaceRequestTarget = 'Homeoffice' | 'Entfernen';
+export interface WorkplaceRequest {
+  id: string;
+  status: SwapStatus;
+  employee: string;
+  employeeId: string;
+  dates: string[];
+  target: WorkplaceRequestTarget;
+  reason: string;
+  decidedBy: string;
+  createdAt: number;
+  decidedAt: number;
+}
+
 export interface AppNotification {
   id: string;
   recipientId: string;
@@ -174,6 +189,8 @@ export interface AppNotification {
   targetPage: string;
   targetDate?: string;
   swapId?: string;
+  /** Anfrage zur Änderung eines gesperrten Bürotags */
+  requestId?: string;
   assignmentId?: string;
 }
 
@@ -320,6 +337,7 @@ export interface AppData {
   entries: Entry[];
   teamNotes: TeamNote[];
   swaps: SwapRequest[];
+  workplaceRequests: WorkplaceRequest[];
   notifications: AppNotification[];
   auditLog: AuditEntry[];
   exportLog: ExportEntry[];

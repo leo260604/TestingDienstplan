@@ -73,11 +73,11 @@ export async function notifyAssignments(c: Ctx, items: Entry[], { absence = fals
   await dispatchExternal(ext);
 }
 
-export async function notifyPerson(c: Ctx, person: Person | undefined, title: string, message: string, opts: { swapId?: string; targetDate?: string; event?: NotifyEvent } = {}) {
+export async function notifyPerson(c: Ctx, person: Person | undefined, title: string, message: string, opts: { swapId?: string; requestId?: string; targetDate?: string; event?: NotifyEvent } = {}) {
   if (!person) return;
   await dispatchExternal([{ recipientId: person.id, event: opts.event || (opts.swapId ? 'swap' : 'changedEntry'), title, message, link: `/dienstplan${opts.targetDate ? '?date=' + opts.targetDate : ''}` }]);
   await prisma.notification.create({
-    data: { recipientId: person.id, recipientRole: person.role || 'Mitarbeiter', title, message, swapId: opts.swapId, targetPage: 'Dienstplan', targetDate: opts.targetDate },
+    data: { recipientId: person.id, recipientRole: person.role || 'Mitarbeiter', title, message, swapId: opts.swapId, requestId: opts.requestId, targetPage: 'Dienstplan', targetDate: opts.targetDate },
   });
   await sendPush([{ recipientId: person.id, title, body: message, url: `/dienstplan${opts.targetDate ? '?date=' + opts.targetDate : ''}` }]);
 }
