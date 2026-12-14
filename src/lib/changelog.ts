@@ -9,14 +9,40 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    v: '2026.12.14',
+    date: '14.12.2026',
+    title: 'Bürotag-Sperre, einzeilige Dienste und aufgeräumte Administration',
+    items: [
+      ['neu', 'Kalender', 'Bürotag-Sperre', 'Ab 24 Stunden vor Dienstbeginn kann ein Bürotag nur noch mit Bestätigung der Teamleitung auf Homeoffice geändert werden. Ein Popup fragt nach dem Grund und schickt die Anfrage.'],
+      ['neu', 'Kalender', 'Bürotag-Anfragen', 'Teamleitung bzw. Abteilungsleitung bestätigen Anfragen; ist die Teamleitung abwesend, geht die Anfrage an Stellvertretung und Abteilungsleitung. Den Grund sehen nur Antragsteller und Entscheidende.'],
+      ['neu', 'Kalender', 'Vorhandene Dienste löschen', 'Beim Ziehen über mehrere Tage kann man im Reiter „Dienst“ die vorhandenen Dienste der gewählten Person im ganzen Zeitraum löschen.'],
+      ['verbessert', 'Kalender', 'Dienste in einer Zeile', 'In Woche und Monat steht jeder Dienst in einer Zeile: Name, Kürzel, Arbeitsort, Notiz und ⋯ – lange Namen werden mit „…“ gekürzt.'],
+      ['verbessert', 'Kalender', 'Nur Arbeitsort', 'Einträge mit nur Homeoffice/Büro sehen aus wie Dienste: Name mit Symbol.'],
+      ['verbessert', 'Kalender', 'Filter unter „Aktionen“', 'Suche, Team-Auswahl und „Nur Konflikte“ sind ins Menü „Aktionen“ gewandert, die Legende ist weg – der Kalender bekommt mehr Platz. Ein Punkt am Knopf zeigt aktive Filter.'],
+      ['verbessert', 'Kalender', 'Reihenfolge bleibt', 'Die selbst festgelegte Reihenfolge der Mitarbeiter wird nicht mehr durch Notizen verändert.'],
+      ['verbessert', 'Kalender', 'Keine Arbeitsorte an Feiertagen', 'Feiertage werden beim Eintragen von Homeoffice/Büro wie Wochenenden übersprungen.'],
+      ['verbessert', 'Kalender', 'Weniger Rechte für Mitarbeiter', 'Mitarbeiter sehen bei Diensten kein „Löschen“ mehr; den Arbeitsort anderer ändert nur noch ein Admin.'],
+      ['neu', 'Team', 'Teams in Abteilungen ziehen', 'Administration: Teams per Drag & Drop einer Abteilung zuordnen – ein Klick öffnet weiterhin das Team.'],
+      ['neu', 'Team', 'Mitglieder hinzufügen', 'Eigenes Fenster mit Suche und Mehrfachauswahl; neue Mitglieder sind bis zum Speichern markiert. Ein Klick auf ein Mitglied öffnet die Person mit „Aus dem Team entfernen“.'],
+      ['verbessert', 'Team', 'Teamregeln', 'Neue Regel „Bürotage sperren“ je Team; die Hinweistexte unter den Regeln sind entfernt.'],
+      ['verbessert', 'Oberfläche', 'Exporte im Audit Log', 'Die Seite „Export-Audit“ ist entfallen – Exporte stehen jetzt als „Exportiert“ im Audit Log.'],
+      ['verbessert', 'Kontakte', 'Rollen nur in der Administration', 'Die Rolle wird nicht mehr im Kontakt-Dialog geändert, „TL“ neben dem Team ist entfernt.'],
+      ['verbessert', 'Oberfläche', 'Alle Neuigkeiten', 'Unten links in diesem Fenster lassen sich frühere Versionen auswählen.'],
+    ],
+  },
+  {
     v: '2026.12.11',
     date: '11.12.2026',
     title: 'Homeoffice-Modelle',
     items: [
       ['neu', 'Einstellungen', 'Großes und kleines Homeoffice-Modell', 'Admins, Abteilungs- und Teamleitungen legen unter Administration → Team → Reiter „Homeoffice“ fest, wer welches Modell hat.'],
       ['neu', 'Kalender', 'Kontingent im Blick', 'Beim Eintragen von Büro/Homeoffice siehst du, wie viele Homeoffice- und Bürotage du im Monat hast und wie viele erlaubt bzw. nötig sind.'],
-      ['verbessert', 'Oberfläche', 'Fokusmodus überall', 'Fokusmodus gibt es jetzt auf jeder Seite (Taste F oder Knopf oben rechts) – er bleibt beim Seitenwechsel aktiv und lässt sich unter Einstellungen → Darstellung als Standard festlegen.'],
+      ['verbessert', 'Oberfläche', 'Fokusmodus überall', 'Taste F schaltet den Fokusmodus auf jeder Seite ein und aus, der Knopf sitzt im Dienstplan links neben Tag/Woche/Monat. Er bleibt beim Seitenwechsel aktiv und lässt sich unter Einstellungen → Darstellung als Standard festlegen.'],
       ['neu', 'Kalender', 'Ziehen: Arbeitsort oder Dienst', 'Wer den Dienstplan bearbeiten darf, wählt im Fenster nach dem Ziehen über mehrere Tage oben zwischen „Büro / Homeoffice“ und „Dienst“.'],
+      ['neu', 'Kalender', 'Eigene Reihenfolge', 'Aktionen → „Reihenfolge der Mitarbeiter“: jeder legt für sich fest, in welcher Reihenfolge die Dienste und Zeilen erscheinen.'],
+      ['verbessert', 'Kalender', 'Kürzel statt langer Dienstnamen', 'Im Kalender steht nur noch das Kürzel (z. B. SD). Beim Darüberfahren erscheinen Dienst, Uhrzeit und Arbeitsort ausgeschrieben.'],
+      ['verbessert', 'Kalender', 'Monat ohne Scrollen', 'Die Monatsansicht passt ins Fenster – in „Kompakt“ mit „+ x weitere“, in „Erweitert“ werden alle Dienste passend verkleinert. Leere Wochen sind niedriger.'],
+      ['verbessert', 'Kalender', 'Arbeitsort als Symbol', 'Homeoffice bzw. Büro steht als kleines Symbol direkt beim Dienst; der Teamname erscheint nur, wenn mehrere Teams angezeigt werden.'],
     ],
   },
   {

@@ -503,3 +503,8 @@ body.cal-fitall .month-cell .calendar-assignment .ca-code{height:var(--chip);lin
 .am-empty{margin:0;padding:24px 12px;text-align:center;color:var(--muted);font-size:13px}
 .add-members-modal>form>small.muted,.add-members-modal small.muted{display:block;margin-top:8px}
 .pp-badge.is-new{background:color-mix(in srgb,var(--accent-color) 16%,transparent);color:var(--accent-color)}
+
+/* Neuigkeiten: Version unten links auswählen */
+.wn-ver-pick{display:flex;align-items:center;gap:8px;min-width:0;flex:1;max-width:340px;color:var(--muted)}
+.wn-ver-pick .ic{flex:none;width:16px;height:16px}
+.wn-ver-pick .form-select{min-width:0;width:100%;height:36px;font-size:13px;text-overflow:ellipsis}
