@@ -844,7 +844,27 @@ function WhatsNew({ onClose }: { onClose: () => void }) {
                 <span className="wn-hero-badge">{sel > 0 ? 'Frühere Version' : prefs.seenVersion === APP_VERSION ? 'Aktuelle Version' : 'Neu für dich'}</span>
                 <span className="wn-hero-date">{cur.date}</span>
               </div>
-              <div className="wn-hero-ver">Version {cur.v}</div>
+              {/* Version direkt hier auswählen – zeigt die Änderungen früherer Versionen */}
+              <label className="wn-hero-ver wn-ver-select" title="Andere Version anzeigen">
+                <span>Version {cur.v}</span>
+                <Icon name="down" />
+                <select
+                  value={sel}
+                  aria-label="Version auswählen"
+                  onChange={(e) => {
+                    setSel(Number(e.target.value));
+                    setFilter('all');
+                    (e.target.closest('.wn-modal')?.querySelector('.wp-form') as HTMLElement | null)?.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                >
+                  {CHANGELOG.map((r, i) => (
+                    <option key={r.v} value={i}>
+                      Version {r.v} · {r.title}
+                      {i === 0 ? ' (aktuell)' : ''}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <div className="wn-hero-title">{cur.title}</div>
               <div className="wn-hero-stats">
                 <span>
@@ -865,26 +885,7 @@ function WhatsNew({ onClose }: { onClose: () => void }) {
             <ul className="wn-items wn-current">{cur.items.map(item)}</ul>
           </div>
           <div className="btn-row modal-actions wp-actions">
-            <label className="wn-ver-pick">
-              <Icon name="news" />
-              <select
-                className="form-select"
-                value={sel}
-                aria-label="Version auswählen"
-                onChange={(e) => {
-                  setSel(Number(e.target.value));
-                  setFilter('all');
-                  (e.target.closest('.wn-modal')?.querySelector('.wp-form') as HTMLElement | null)?.scrollTo({ top: 0 });
-                }}
-              >
-                {CHANGELOG.map((r, i) => (
-                  <option key={r.v} value={i}>
-                    {r.date} · {r.title}
-                    {i === 0 ? ' (aktuell)' : ''}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <span />
             <span className="wp-actions-right">
               <button type="button" className="btn primary" onClick={onClose}>
                 Alles klar
