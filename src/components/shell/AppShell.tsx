@@ -171,6 +171,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       <PwaClient />
       <div className={`app-shell${sbHidden ? ' sb-hidden' : ''}${peek ? ' sb-peek' : ''}`}>
         {edge && !peek && <div className="sidebar-edge" aria-hidden="true" onMouseEnter={() => { enter(); setPeek(true); }} />}
+        {/* Handy: abgedunkelter Hintergrund hinter dem Menü – Tippen schließt es */}
+        {mobileOpen && <div className="mobile-nav-backdrop" aria-hidden="true" onClick={() => setMobileOpen(() => false)} />}
         <aside className={`sidebar ${collapsed && !peek ? 'collapsed' : ''} ${mobileOpen ? 'open' : ''}`} id="sidebar" onMouseEnter={enter} onMouseLeave={() => peek && leave()}>
           <div className="brand">
             <div className="brand-mark">
@@ -249,7 +251,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </aside>
 
         <main className="main">
-          <header className="topbar">
+          <header className="topbar" data-page={page}>
             <Link className="btn back-dashboard" href="/dashboard" aria-label="Zurück zum Dashboard">
               <Icon name="chev" />
               <span className="bd-long">Zurück zum Dashboard</span>

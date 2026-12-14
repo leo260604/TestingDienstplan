@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: 'DienstPlan', statusBarStyle: 'default' },
 };
 
-export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#14A1A9' };
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#14A1A9' };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // Dunkelmodus schon serverseitig setzen (kein Aufblitzen beim Laden)

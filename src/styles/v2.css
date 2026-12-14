@@ -574,3 +574,51 @@ html:hover,body:hover{scrollbar-color:var(--sb-thumb) transparent}
   ::-webkit-scrollbar-thumb:hover{background:var(--sb-thumb-hover);border-width:2px}
   .setting-row>.segmented::-webkit-scrollbar,.help-toc::-webkit-scrollbar{display:none}
 }
+
+/* ===================== Handy (≤700px): problemlos bedienbar ===================== */
+.rl-short{display:none}
+.mobile-nav-backdrop{display:none}
+@media (max-width:700px){
+  /* Notch / Home-Indikator berücksichtigen */
+  .topbar{padding-top:env(safe-area-inset-top);height:calc(56px + env(safe-area-inset-top))}
+  .content{padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right));padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+  /* Seitentitel oben, wo die Seite selbst keine Überschrift hat (Dienstplan, Bereitschaft) */
+  .topbar[data-page="Dienstplan"] .breadcrumbs,.topbar[data-page="Bereitschaft"] .breadcrumbs{display:block!important;visibility:visible;flex:1;border:0;margin:0;padding:0;font-size:17px;font-weight:800;color:var(--ink)}
+  .topbar[data-page="Dienstplan"] .breadcrumbs b,.topbar[data-page="Bereitschaft"] .breadcrumbs b{font-weight:800}
+  /* Menü: Hintergrund abdunkeln, Tippen schließt */
+  .mobile-nav-backdrop{display:block;position:fixed;inset:0;z-index:45;background:rgba(5,10,14,.5);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);animation:mnbIn .18s ease-out}
+  @keyframes mnbIn{from{opacity:0}to{opacity:1}}
+  .sidebar .nav-item{min-height:44px}
+  /* Kalender: kein doppelter Rahmen – volle Breite für den Plan */
+  .calendar-shell.panel{padding:0;border:0;background:transparent;box-shadow:none}
+  .calendar-toolbar{gap:8px;margin-bottom:10px}
+  /* Datumsleiste: ‹ Datum › Heute in einer Zeile, Datum kurz */
+  .calendar-nav{display:flex;align-items:center;gap:6px;width:100%}
+  .calendar-nav>.btn{flex:none;min-width:40px;height:40px;padding:0 10px}
+  .calendar-nav .cal-pick{flex:1;min-width:0;height:40px;justify-content:center}
+  .calendar-nav .cal-pick strong{font-size:14.5px}
+  .rl-long{display:none}
+  .rl-short{display:inline}
+  .calendar-nav .kw-pill{margin-left:4px;font-size:11px;padding:1px 7px}
+  /* Ansicht-Wechsel und Knöpfe: groß genug zum Tippen */
+  .view-switch{width:100%}
+  .view-switch button{flex:1;min-height:40px}
+  .cal-tools{flex-wrap:wrap;gap:8px}
+  .cal-tools .dp-actions-toggle,.cal-tools .tb-primary{flex:1;min-height:42px;justify-content:center}
+  /* Dienste in der Liste: ⋯ gut treffbar */
+  .mobile-agenda-card{grid-template-columns:52px minmax(0,1fr) 40px}
+  .mobile-agenda-card .duty-actions>summary{width:40px;height:40px;display:flex;align-items:center;justify-content:center;margin:-8px -8px 0 0}
+  /* Filter im Aktionen-Blatt einheitlich */
+  .dp-sheet-filters>*,.dp-sheet-filters .chip{width:100%;min-height:42px;justify-content:flex-start}
+  .dp-sheet-filters .link-btn{width:auto;min-height:0}
+  .dp-sheet{max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain}
+  /* Zeitraum Von/Bis in Fenstern: nichts wird abgeschnitten */
+  .wp-range{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .wp-range>*{min-width:0}
+  /* Fenster: ganze Höhe nutzbar, Knöpfe immer sichtbar */
+  .modal{max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+  .modal .wp-actions{padding-bottom:env(safe-area-inset-bottom)}
+}
+@media (max-width:400px){
+  .wp-range{grid-template-columns:minmax(0,1fr)}
+}

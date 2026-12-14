@@ -719,7 +719,7 @@ export function Calendar({ area }: { area: Area }) {
           </span>
           {wpHint(a)}
           {swapPill(a)}
-          {foot(<small>{a.team}</small>, null)}
+          {multiTeam && foot(<small>{a.team}</small>, null)}
         </div>
         <EntryMenu items={menuItems(a)} />
       </div>
@@ -1114,13 +1114,20 @@ export function Calendar({ area }: { area: Area }) {
   const rangeLabel =
     view === 'Woche' || view === 'Team' || view === 'Zeitleiste' ? (
       <>
-        {f.fmt(ws)} – {f.fmt(we)} <span className="kw-pill">KW {isoWeek(ws)}</span>
+        <span className="rl-long">
+          {f.fmt(ws)} – {f.fmt(we)}
+        </span>
+        <span className="rl-short">
+          {ws.getDate()}.{ws.getMonth() + 1}. – {we.getDate()}.{we.getMonth() + 1}.
+        </span>{' '}
+        <span className="kw-pill">KW {isoWeek(ws)}</span>
       </>
     ) : view === 'Monat' ? (
       f.monthName(cur)
     ) : (
       <>
-        {f.fmtWithWeekday(cur)} <span className="kw-pill">KW {isoWeek(cur)}</span>
+        <span className="rl-long">{f.fmtWithWeekday(cur)}</span>
+        <span className="rl-short">{f.fmtShortWd(cur)}</span> <span className="kw-pill">KW {isoWeek(cur)}</span>
       </>
     );
   const pickRef = useRef<HTMLButtonElement>(null);
