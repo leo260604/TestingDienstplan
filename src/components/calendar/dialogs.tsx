@@ -22,9 +22,10 @@ import {
   tRange,
   entrySeries,
   sameSeries,
+  shiftCode,
 } from '@/lib/entries';
 import { absenceTeamFor, absenceTeams, canCreateAbsenceFor, entryTeams, manageableTeams, rotationMembers, selfOnly, standbyRotationMembers, teamSettings } from '@/lib/access';
-import { createAbsence, deleteEntryRange, runDutyRotation, runStandbyRotation, saveDuty, saveRotationSettings, saveWorkplace } from '@/server/actions/entries';
+import { createAbsence, deleteEntriesFor, deleteEntryRange, runDutyRotation, runStandbyRotation, saveDuty, saveRotationSettings, saveWorkplace } from '@/server/actions/entries';
 import type { Entry } from '@/lib/types';
 import { hoProblem, hoQuota, HO_MODEL_LABEL, type HoModel, type HoQuota } from '@/lib/homeoffice';
 
@@ -77,6 +78,16 @@ export function DutyDialog({ area, preset, onClose, head, modalClass = '' }: { a
   const [from, setFrom] = useState(series?.from || preset.date || today());
   const [to, setTo] = useState(series?.to || preset.dateTo || preset.date || today());
   const inRange = edit ? data.entries.filter((a) => sameSeries(edit)(a) && a.date >= from && a.date <= (to || from)).sort((a, b) => a.date.localeCompare(b.date)) : [];
+  /* Neuer Eintrag über mehrere Tage: vorhandene Dienste der gewählten Person im Zeitraum (zum Löschen) */
+  const existing = !edit && employee ? data.entries.filter((a) => a.employee === employee && a.kind === area && !a.isAbsence && a.date >= from && a.date <= (to || from)).sort((a, b) => a.date.localeCompare(b.date)) : [];
+  const removeExisting = async () => {
+    if (!existing.length) return;
+    const what = sb ? (existing.length === 1 ? 'Bereitschaft' : 'Bereitschaften') : existing.length === 1 ? 'Dienst' : 'Dienste';
+    const span = `${f.fmtIsoDate(existing[0].date)}${existing.length > 1 ? ' – ' + f.fmtIsoDate(existing[existing.length - 1].date) : ''}`;
+    if (!(await ask(`${existing.length} ${what} von ${employee} (${span}) wirklich löschen?`, 'Löschen'))) return;
+    const r = await run(deleteEntriesFor({ employee, kind: area, from, to: to || from }), { undo: `${what} von ${employee} gelöscht`, undoHint: true });
+    if (r.ok) onClose();
+  };
   const removeRange = async () => {
     if (!edit || !inRange.length) return;
     const what = sb ? (inRange.length === 1 ? 'Bereitschaft' : 'Bereitschaften') : inRange.length === 1 ? 'Dienst' : 'Dienste';
@@ -180,6 +191,11 @@ export function DutyDialog({ area, preset, onClose, head, modalClass = '' }: { a
                 <Icon name="trash" />
                 {inRange.length === 1 ? 'Löschen' : `${inRange.length} ${sb ? 'Bereitschaften' : 'Dienste'} löschen`}
               </button>
+            ) : existing.length ? (
+              <button type="button" className="btn ghost danger-text" onClick={removeExisting} title={`Alle ${sb ? 'Bereitschaften' : 'Dienste'} von ${employee} im gewählten Zeitraum löschen`}>
+                <Icon name="trash" />
+                {existing.length === 1 ? `Vorhandenen ${sb ? 'Eintrag' : 'Dienst'} löschen` : `${existing.length} vorhandene ${sb ? 'Bereitschaften' : 'Dienste'} löschen`}
+              </button>
             ) : undefined
           }
         />
@@ -209,6 +225,12 @@ export function DutyDialog({ area, preset, onClose, head, modalClass = '' }: { a
           <Picker value={employee} onChange={setEmployee} options={people.map((p) => ({ value: p.name, label: p.name, sub: p.role, pic: 'person', color: teamColor(t) }))} placeholder="Mitarbeiter auswählen" empty="Keine Mitarbeiter in diesem Team" search="Name suchen …" />
         </Field>
       </div>
+      {existing.length > 0 && (
+        <p className="exist-hint">
+          <Icon name="alert" />
+          {employee} hat im Zeitraum schon {existing.length} {sb ? (existing.length === 1 ? 'Bereitschaft' : 'Bereitschaften') : existing.length === 1 ? 'Dienst' : 'Dienste'} ({[...new Set(existing.map((a) => shiftCode(a.shift) || a.shift))].join(', ')}). Unten links kannst du sie löschen.
+        </p>
+      )}
       <Field label={sb ? 'Bereitschaftszeit' : 'Dienst'}>
         <Picker
           value={serviceId}

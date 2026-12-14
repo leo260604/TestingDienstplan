@@ -401,3 +401,7 @@ body.cal-fitall .month-cell .ca-wp .ic{width:.8em;height:.8em}
 @media (min-width:901px){
   body.cal-fit .content,body.cal-fitall .content{padding-bottom:12px}
 }
+
+/* Hinweis: Person hat im gezogenen Zeitraum schon Dienste */
+.exist-hint{display:flex;align-items:flex-start;gap:8px;margin:0;padding:8px 10px;border-radius:9px;font-size:12.5px;background:color-mix(in srgb,#d69b38 12%,transparent);border:1px solid color-mix(in srgb,#d69b38 35%,transparent)}
+.exist-hint .ic{flex:none;width:14px;height:14px;margin-top:1px}

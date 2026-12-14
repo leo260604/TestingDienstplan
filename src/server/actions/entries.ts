@@ -548,6 +548,24 @@ export async function deleteEntryRange(inp: { id: string; from: string; to: stri
   });
 }
 
+/** Alle Dienste (bzw. Bereitschaften) einer Person in einem Zeitraum löschen – z. B. nach dem Ziehen über mehrere Tage */
+export async function deleteEntriesFor(inp: { employee: string; kind: 'Dienstplan' | 'Bereitschaft'; from: string; to: string }): Promise<ActionResult<{ count: number }>> {
+  return withCtx(async (c) => {
+    if (!validDateInput(inp.from) || !validDateInput(inp.to) || inp.to < inp.from) return fail(DATE_RANGE_MSG);
+    const items = c.data.entries.filter((a) => a.employee === inp.employee && a.kind === inp.kind && !a.isAbsence && a.date >= inp.from && a.date <= inp.to).sort((a, b) => a.date.localeCompare(b.date));
+    if (!items.length) return fail('Im gewählten Zeitraum gibt es keine Einträge dieser Person.');
+    if (items.some((a) => !mayChangeEntry(c, a))) return fail('Du darfst Einträge dieses Teams nicht löschen.');
+    await prisma.entry.deleteMany({ where: { id: { in: items.map((a) => a.id) } } });
+    const sb = inp.kind === 'Bereitschaft';
+    const range = `${F.fmtIsoDate(items[0].date)}${items.length > 1 ? ' – ' + F.fmtIsoDate(items[items.length - 1].date) : ''}`;
+    const owner = c.data.staff.find((p) => p.name === inp.employee);
+    if (owner && owner.id !== c.user.id)
+      await dispatchExternal([{ recipientId: owner.id, event: 'changedEntry', title: sb ? 'Bereitschaft gelöscht' : 'Dienst gelöscht', message: `${range} (${items.length} ${items.length === 1 ? 'Eintrag' : 'Einträge'}) · gelöscht von ${c.user.name}`, link: `/${sb ? 'bereitschaft' : 'dienstplan'}?date=${items[0].date}` }]);
+    await audit(c, 'Gelöscht', sb ? 'Bereitschaft' : 'Dienstplan', `${inp.employee} · ${range} · ${items.length} ${items.length === 1 ? 'Eintrag' : 'Einträge'}`, { title: sb ? 'Bereitschaften gelöscht' : 'Dienste gelöscht', object: inp.employee });
+    return ok(`${items.length} ${sb ? (items.length === 1 ? 'Bereitschaft' : 'Bereitschaften') : items.length === 1 ? 'Dienst' : 'Dienste'} von ${inp.employee} gelöscht.`, { count: items.length });
+  });
+}
+
 /* ---------------- Kopieren & Einfügen ---------------- */
 export interface PasteItem {
   kind: 'Dienstplan' | 'Bereitschaft';
