@@ -253,7 +253,7 @@ export function Dashboard() {
     const w = wp.wpFor(a);
     return w ? (
       <span className={`wp-hint ${w.shift === 'Homeoffice' ? 'is-home' : 'is-office'} on-light`}>
-        <Icon name={w.shift === 'Homeoffice' ? 'home' : 'build'} />
+        <Icon name={w.shift === 'Homeoffice' ? 'home' : 'work'} />
         {w.shift}
       </span>
     ) : null;
@@ -384,7 +384,7 @@ export function Dashboard() {
             <div className="wp-grid">
               <div className="wp-box office">
                 <span className="wp-ic">
-                  <Icon name="build" />
+                  <Icon name="work" />
                 </span>
                 <span className="wp-num">
                   <b>{office}</b>
