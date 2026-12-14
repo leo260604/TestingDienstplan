@@ -538,3 +538,9 @@ body.cal-fitall .month-cell .calendar-assignment .ca-code{height:var(--chip);lin
 .wn-ver-opt-stats .wn-neu{background:color-mix(in srgb,#22c55e 16%,transparent);color:#22a855}
 .wn-ver-opt-stats .wn-verbessert{background:color-mix(in srgb,var(--accent-color) 16%,transparent);color:var(--accent-color)}
 @media (max-width:700px){.wn-ver-btn{font-size:21px}}
+
+/* Team bearbeiten → Teamregeln: unsichtbare Auswahlfelder (Schalter/Optionen) richteten sich am Hintergrund statt am
+   Fensterinhalt aus und ragten seitlich hinaus → waagrechte Bildlaufleiste. Jetzt bleiben sie im Inhalt. */
+.te-body{position:relative;overflow-x:hidden}
+.te-modal .seg label,.te-modal .swap-mode label{position:relative}
+.modal-backdrop{overflow-x:hidden}
