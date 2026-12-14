@@ -562,7 +562,7 @@ export function Calendar({ area }: { area: Area }) {
     const w = wp.wpFor(a);
     return w ? (
       <span className={`wp-hint ${w.shift === 'Homeoffice' ? 'is-home' : 'is-office'} ${cls}`} title={`Arbeitsort: ${w.shift}`}>
-        <Icon name={w.shift === 'Homeoffice' ? 'home' : 'build'} />
+        <Icon name={w.shift === 'Homeoffice' ? 'home' : 'work'} />
         {w.shift}
       </span>
     ) : null;
@@ -572,7 +572,7 @@ export function Calendar({ area }: { area: Area }) {
     const w = wp.wpFor(a);
     return w ? (
       <span className={`ca-wp ${w.shift === 'Homeoffice' ? 'is-home' : 'is-office'}`} aria-label={`Arbeitsort: ${w.shift}`}>
-        <Icon name={w.shift === 'Homeoffice' ? 'home' : 'build'} />
+        <Icon name={w.shift === 'Homeoffice' ? 'home' : 'work'} />
       </span>
     ) : null;
   };
@@ -662,7 +662,7 @@ export function Calendar({ area }: { area: Area }) {
         {a.kind === 'Arbeitsort' ? (
           /* Nur Arbeitsort (kein Dienst): gleich wie beim Dienst – Symbol neben dem Namen */
           <span className={`ca-wp ${a.shift === 'Homeoffice' ? 'is-home' : 'is-office'}`} aria-label={`Arbeitsort: ${a.shift}`}>
-            <Icon name={a.shift === 'Homeoffice' ? 'home' : 'build'} />
+            <Icon name={a.shift === 'Homeoffice' ? 'home' : 'work'} />
           </span>
         ) : isDuty && !a.isAbsence && ((a.start && a.end) || isVariableStandby(a)) ? (
           /* Nur das Kürzel – Dienstname und Dienstzeit beim Darüberfahren */

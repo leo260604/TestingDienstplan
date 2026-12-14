@@ -592,7 +592,7 @@ function TeamEditor({ team, onClose }: { team: Team; onClose: () => void }) {
               <section className="ts-block">
                 <div className="ts-block-head">
                   <span className="ts-ic">
-                    <Icon name="build" />
+                    <Icon name="work" />
                   </span>
                   <div>
                     <b>Bürotage sperren</b>

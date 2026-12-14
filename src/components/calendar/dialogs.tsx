@@ -408,7 +408,7 @@ export function WorkplaceDialog({ preset, onClose, head, modalClass = '' }: { pr
     <Modal
       title={manager ? 'Arbeitsort eintragen' : 'Meinen Arbeitsort eintragen'}
       sub={manager ? 'Wird beim jeweiligen Dienst als Hinweis angezeigt.' : 'Nur dein eigener Arbeitsort wird geändert · erscheint als Hinweis bei deinem Dienst.'}
-      icon={type === 'Homeoffice' ? 'home' : 'build'}
+      icon={type === 'Homeoffice' ? 'home' : 'work'}
       className={modalClass}
       onClose={onClose}
       onSubmit={async () => {
@@ -467,7 +467,7 @@ export function WorkplaceDialog({ preset, onClose, head, modalClass = '' }: { pr
           {(
             [
               ['Homeoffice', 'home', 'Arbeiten von zu Hause'],
-              ['Büro', 'build', 'Arbeiten vor Ort'],
+              ['Büro', 'work', 'Arbeiten vor Ort'],
             ] as const
           ).map(([v, ic, s]) => (
             <label className="wp-type" key={v}>
@@ -517,7 +517,7 @@ export function WorkplaceDialog({ preset, onClose, head, modalClass = '' }: { pr
         ) : (
           <>
             <span className="wp-sum-ic">
-              <Icon name={type === 'Homeoffice' ? 'home' : 'build'} />
+              <Icon name={type === 'Homeoffice' ? 'home' : 'work'} />
             </span>
             <div>
               <b>
