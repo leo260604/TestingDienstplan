@@ -524,7 +524,16 @@ function TeamEditor({ team, onClose }: { team: Team; onClose: () => void }) {
                   const role = d.leaderId === p.id ? 'Teamleitung' : d.deputyId === p.id ? 'Stellvertretung' : '';
                   return (
                     <div className="ts-person te-member" key={p.id}>
-                      <button type="button" className="te-member-open" disabled={!canEmp} title={canEmp ? 'Mitarbeiter bearbeiten' : undefined} onClick={() => setEmp({ person: p, preset: [] })}>
+                      <button
+                        type="button"
+                        className="te-member-open"
+                        disabled={!canEmp && !caps.structure}
+                        title={canEmp ? 'Mitarbeiter bearbeiten' : caps.structure ? 'Aus dem Team entfernen' : undefined}
+                        onClick={async () => {
+                          if (canEmp) return setEmp({ person: p, preset: [] });
+                          if (caps.structure && (await ask(`${p.name} aus dem Team entfernen? Wird mit „Speichern“ übernommen.`, 'Entfernen'))) toggleMember(p.id, false);
+                        }}
+                      >
                         <Avatar name={p.name} color={d.color} size={28} />
                         <span className="pp-txt">
                           <b>{p.name}</b>
@@ -535,11 +544,6 @@ function TeamEditor({ team, onClose }: { team: Team; onClose: () => void }) {
                         </span>
                         {role && <em className="pp-badge">{role}</em>}
                       </button>
-                      {caps.structure && (
-                        <button type="button" className="icon-btn te-member-rm" aria-label={`${p.name} aus dem Team entfernen`} title="Aus dem Team entfernen" onClick={() => toggleMember(p.id, false)}>
-                          ×
-                        </button>
-                      )}
                     </div>
                   );
                 })}
@@ -550,7 +554,18 @@ function TeamEditor({ team, onClose }: { team: Team; onClose: () => void }) {
                   <Icon name="lock" /> Mitglieder kann nur die Administration (Admin/Abteilungsleitung) ändern.
                 </small>
               )}
-              {emp && createPortal(<EmployeeDialog person={emp.person} presetTeams={emp.preset} showRole onSaved={afterEmp} onClose={() => setEmp(null)} />, document.body)}
+              {emp &&
+                createPortal(
+                  <EmployeeDialog
+                    person={emp.person}
+                    presetTeams={emp.preset}
+                    showRole
+                    onSaved={afterEmp}
+                    onRemoveFromTeam={caps.structure && emp.person && d.memberIds.includes(emp.person.id) ? () => emp.person && toggleMember(emp.person.id, false) : undefined}
+                    onClose={() => setEmp(null)}
+                  />,
+                  document.body,
+                )}
             </div>
           )}
           {tab === 'rules' && (

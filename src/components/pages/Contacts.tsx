@@ -376,7 +376,7 @@ export function Contacts() {
 }
 
 /** Mitarbeiter anlegen/bearbeiten. Die Rolle teilt nur ein Admin in der Administration zu (showRole). */
-export function EmployeeDialog({ person, onClose, onSaved, presetTeams = [], showRole = false }: { person: Person | null; onClose: () => void; onSaved?: (id: string, teamNames: string[]) => void; presetTeams?: string[]; showRole?: boolean }) {
+export function EmployeeDialog({ person, onClose, onSaved, presetTeams = [], showRole = false, onRemoveFromTeam }: { person: Person | null; onClose: () => void; onSaved?: (id: string, teamNames: string[]) => void; presetTeams?: string[]; showRole?: boolean; onRemoveFromTeam?: () => void }) {
   const { data, user, run, toast, teamColor } = useApp();
   const roleEditable = showRole && user.role === 'Admin';
   const [v, setV] = useState({
@@ -402,7 +402,25 @@ export function EmployeeDialog({ person, onClose, onSaved, presetTeams = [], sho
           onClose();
         }
       }}
-      footer={<ModalActions onCancel={onClose} />}
+      footer={
+        <ModalActions
+          onCancel={onClose}
+          left={
+            onRemoveFromTeam ? (
+              <button
+                type="button"
+                className="btn ghost danger-text"
+                onClick={() => {
+                  onRemoveFromTeam();
+                  onClose();
+                }}
+              >
+                Aus dem Team entfernen
+              </button>
+            ) : undefined
+          }
+        />
+      }
     >
       <Field label="Vor- und Nachname">
         <input required placeholder="Max Mustermann" value={v.name} autoFocus onChange={(e) => setV({ ...v, name: e.target.value })} />
