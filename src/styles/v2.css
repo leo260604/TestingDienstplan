@@ -544,3 +544,17 @@ body.cal-fitall .month-cell .calendar-assignment .ca-code{height:var(--chip);lin
 .te-body{position:relative;overflow-x:hidden}
 .te-modal .seg label,.te-modal .swap-mode label{position:relative}
 .modal-backdrop{overflow-x:hidden}
+
+/* „Nach oben“: ruhige Milchglas-Pille statt großem Farbkreis; solange sie sichtbar ist, bekommt die Seite unten
+   genug Platz, damit nichts (z. B. Blättern-Pfeile einer Tabelle) darunter verschwindet */
+.help-top-btn{width:auto;height:38px;padding:0 14px 0 11px;gap:6px;display:inline-flex;align-items:center;border-radius:999px;border:1px solid color-mix(in srgb,var(--accent-color) 45%,var(--line));background:color-mix(in srgb,var(--surface) 78%,transparent);color:var(--accent-color);font-size:13px;font-weight:650;line-height:1;bottom:24px;box-shadow:0 8px 22px -12px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(10px) saturate(1.3);backdrop-filter:blur(10px) saturate(1.3)}
+.help-top-btn .ic{width:16px;height:16px}
+.help-top-btn:hover{background:var(--accent-color);border-color:var(--accent-color);color:#fff}
+body.dark-mode .help-top-btn{background:color-mix(in srgb,var(--surface) 70%,transparent)}
+body:has(.help-top-btn.show) .main{padding-bottom:76px}
+@media (max-width:700px){
+  .help-top-btn{bottom:76px;width:42px;height:42px;padding:0;justify-content:center}
+  .help-top-btn .htb-label{display:none}
+  body:has(.help-top-btn.show) .main{padding-bottom:130px}
+}
+@media (prefers-reduced-motion:reduce){.help-top-btn{transition:none}}

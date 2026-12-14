@@ -52,6 +52,7 @@ export function PageTopButton({ page, isAdmin }: { page: Page; isAdmin: boolean 
       }}
     >
       <Icon name="down" />
+      <span className="htb-label">Nach oben</span>
     </button>
   );
 }
