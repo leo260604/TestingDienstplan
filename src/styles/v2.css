@@ -509,9 +509,32 @@ body.cal-fitall .month-cell .calendar-assignment .ca-code{height:var(--chip);lin
 /* Meldungen (z. B. Fehler beim Speichern) immer über allen Fenstern */
 .toast{z-index:6500}
 
-/* Neuigkeiten: Version oben im Kopf auswählen */
-.wn-ver-select{position:relative;display:inline-flex;align-items:center;gap:8px;max-width:100%;margin-left:-8px;padding:2px 8px;border-radius:12px;cursor:pointer;transition:background .15s}
-.wn-ver-select:hover,.wn-ver-select:focus-within{background:rgba(255,255,255,.14)}
-.wn-ver-select .ic{flex:none;width:.6em;height:.6em;opacity:.85;transition:transform .15s}
-.wn-ver-select:hover .ic{transform:translateY(2px)}
-.wn-ver-select select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;color:#111;border:0;appearance:none}
+/* Neuigkeiten: Version oben im Kopf auswählen (eigene Liste) */
+.wn-ver-btn{display:inline-flex;align-items:center;gap:10px;max-width:100%;margin:10px 0 0 -10px;padding:3px 6px 3px 10px;border:1px solid transparent;border-radius:14px;background:transparent;color:inherit;font:inherit;font-size:24px;font-weight:800;letter-spacing:-.01em;line-height:1.15;cursor:pointer;transition:background .18s,border-color .18s}
+.wn-ver-btn:hover,.wn-ver-btn.open,.wn-ver-btn:focus-visible{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.25);outline:none}
+.wn-ver-chev{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.2);transition:transform .2s,background .18s}
+.wn-ver-chev .ic{width:15px;height:15px;stroke-width:2.6}
+.wn-ver-btn:hover .wn-ver-chev{background:rgba(255,255,255,.3)}
+.wn-ver-btn.open .wn-ver-chev{transform:rotate(180deg)}
+.wn-ver-layer{position:fixed;inset:0;z-index:5000}
+.wn-ver-menu{position:fixed;width:min(380px,calc(100vw - 16px));max-height:min(420px,calc(100dvh - 120px));overflow:auto;padding:6px;border-radius:16px;background:var(--surface);border:1px solid var(--line);box-shadow:0 22px 50px -16px rgba(0,0,0,.45);animation:wnVerIn .16s ease-out}
+@keyframes wnVerIn{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
+.wn-ver-menu-head{padding:8px 10px 6px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.wn-ver-opt{display:flex;align-items:flex-start;gap:10px;width:100%;padding:10px;border:0;border-radius:12px;background:transparent;color:var(--ink);text-align:left;cursor:pointer;transition:background .12s}
+.wn-ver-opt+.wn-ver-opt{margin-top:2px}
+.wn-ver-opt:hover{background:var(--surface-2)}
+.wn-ver-opt.active{background:color-mix(in srgb,var(--accent-color) 14%,transparent)}
+.wn-ver-opt-dot{flex:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin-top:1px;border-radius:50%;border:1.5px solid var(--line)}
+.wn-ver-opt.active .wn-ver-opt-dot{background:var(--accent-color);border-color:var(--accent-color);color:#fff}
+.wn-ver-opt-dot .ic{width:13px;height:13px;stroke-width:3}
+.wn-ver-opt-main{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.wn-ver-opt-top{display:flex;align-items:center;gap:8px}
+.wn-ver-opt-top b{font-size:14px}
+.wn-ver-opt-top small{margin-left:auto;font-size:11.5px;color:var(--muted)}
+.wn-ver-cur{padding:1px 7px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;background:var(--accent-color);color:#fff}
+.wn-ver-opt-title{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wn-ver-opt-stats{display:flex;gap:6px;margin-top:2px}
+.wn-ver-opt-stats span{padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:700}
+.wn-ver-opt-stats .wn-neu{background:color-mix(in srgb,#22c55e 16%,transparent);color:#22a855}
+.wn-ver-opt-stats .wn-verbessert{background:color-mix(in srgb,var(--accent-color) 16%,transparent);color:var(--accent-color)}
+@media (max-width:700px){.wn-ver-btn{font-size:21px}}

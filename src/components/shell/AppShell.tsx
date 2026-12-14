@@ -1,6 +1,7 @@
 'use client';
 /* Rahmen der App: Seitenleiste, Kopfzeile, Benachrichtigungen, Mein Konto, Suche, Neuigkeiten */
 import Link from 'next/link';
+import { createPortal } from 'react-dom';
 import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useApp } from '../AppProvider';
@@ -806,6 +807,37 @@ function WhatsNew({ onClose }: { onClose: () => void }) {
   /* Unten links: frühere Versionen auswählen */
   const [sel, setSel] = useState(0);
   const cur = CHANGELOG[sel] || CHANGELOG[0];
+  /* Eigene Versionsauswahl (statt Browser-Dropdown) */
+  const verBtn = useRef<HTMLButtonElement>(null);
+  const [verPos, setVerPos] = useState<{ top: number; left: number } | null>(null);
+  const openVer = () => {
+    const r = verBtn.current?.getBoundingClientRect();
+    if (!r) return;
+    const w = Math.min(380, window.innerWidth - 16);
+    setVerPos({ top: r.bottom + 8, left: Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) });
+  };
+  const pickVer = (i: number) => {
+    setSel(i);
+    setFilter('all');
+    setVerPos(null);
+    (verBtn.current?.closest('.wn-modal')?.querySelector('.wn-body') as HTMLElement | null)?.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  useEffect(() => {
+    if (!verPos) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setVerPos(null);
+      }
+    };
+    const close = () => setVerPos(null);
+    document.addEventListener('keydown', key, true);
+    window.addEventListener('resize', close);
+    return () => {
+      document.removeEventListener('keydown', key, true);
+      window.removeEventListener('resize', close);
+    };
+  }, [verPos]);
   const cnt = (r: (typeof CHANGELOG)[0], t: string) => r.items.filter((x) => x[0] === t).length;
   const item = (x: (typeof cur.items)[0], i: number) =>
     filter !== 'all' && x[0] !== filter ? null : (
@@ -845,26 +877,40 @@ function WhatsNew({ onClose }: { onClose: () => void }) {
                 <span className="wn-hero-date">{cur.date}</span>
               </div>
               {/* Version direkt hier auswählen – zeigt die Änderungen früherer Versionen */}
-              <label className="wn-hero-ver wn-ver-select" title="Andere Version anzeigen">
+              <button ref={verBtn} type="button" className={`wn-hero-ver wn-ver-btn${verPos ? ' open' : ''}`} aria-haspopup="listbox" aria-expanded={!!verPos} onClick={() => (verPos ? setVerPos(null) : openVer())}>
                 <span>Version {cur.v}</span>
-                <Icon name="down" />
-                <select
-                  value={sel}
-                  aria-label="Version auswählen"
-                  onChange={(e) => {
-                    setSel(Number(e.target.value));
-                    setFilter('all');
-                    (e.target.closest('.wn-modal')?.querySelector('.wp-form') as HTMLElement | null)?.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                >
-                  {CHANGELOG.map((r, i) => (
-                    <option key={r.v} value={i}>
-                      Version {r.v} · {r.title}
-                      {i === 0 ? ' (aktuell)' : ''}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                <span className="wn-ver-chev">
+                  <Icon name="down" />
+                </span>
+              </button>
+              {verPos &&
+                createPortal(
+                  <div className="wn-ver-layer" onClick={() => setVerPos(null)}>
+                    <div className="wn-ver-menu" role="listbox" aria-label="Version auswählen" style={{ top: verPos.top, left: verPos.left }} onClick={(e) => e.stopPropagation()}>
+                      <div className="wn-ver-menu-head">Alle Versionen</div>
+                      {CHANGELOG.map((r, i) => (
+                        <button key={r.v} type="button" role="option" aria-selected={i === sel} className={`wn-ver-opt${i === sel ? ' active' : ''}`} onClick={() => pickVer(i)}>
+                          <span className="wn-ver-opt-dot" aria-hidden="true">
+                            {i === sel ? <Icon name="check" /> : null}
+                          </span>
+                          <span className="wn-ver-opt-main">
+                            <span className="wn-ver-opt-top">
+                              <b>Version {r.v}</b>
+                              {i === 0 && <span className="wn-ver-cur">Aktuell</span>}
+                              <small>{r.date}</small>
+                            </span>
+                            <span className="wn-ver-opt-title">{r.title}</span>
+                            <span className="wn-ver-opt-stats">
+                              <span className="wn-neu">{cnt(r, 'neu')} neu</span>
+                              <span className="wn-verbessert">{cnt(r, 'verbessert')} verbessert</span>
+                            </span>
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>,
+                  document.body,
+                )}
               <div className="wn-hero-title">{cur.title}</div>
               <div className="wn-hero-stats">
                 <span>
