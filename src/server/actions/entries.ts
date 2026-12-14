@@ -201,6 +201,7 @@ export async function moveEntry(id: string, date: string, employee?: string): Pr
     const target = employee || item.employee;
     if (item.date === date && target === item.employee) return ok();
     if (selfLockedOffice(c, item)) return fail(OFFICE_LOCK_MSG);
+    if (item.kind === 'Arbeitsort' && isHoliday(date)) return fail(`Am ${F.fmtWithWeekday(day(date))} ist Feiertag (${holidayName(date)}) – an Feiertagen kann kein Arbeitsort eingetragen werden.`);
     if (item.kind === 'Dienstplan' && !item.isAbsence && isHoliday(date)) return fail(`Am ${F.fmtWithWeekday(day(date))} ist Feiertag (${holidayName(date)}) – an Feiertagen können keine Dienste eingetragen werden, nur Bereitschaften.`);
     if (item.kind === 'Bereitschaft') {
       const st = standbyTimeByName(c.data.standbyTimes, c.data.teams, item.shift, item.team);
@@ -269,7 +270,8 @@ export async function createAbsence(inp: AbsenceInput): Promise<ActionResult> {
 function workdays(from: string, to: string): string[] | null {
   if (!validDateInput(from) || !validDateInput(to) || to < from) return null;
   const out: string[] = [];
-  for (let c = day(from); isoDate(c) <= to && out.length < 400; c = addDays(c, 1)) if (c.getDay() !== 0 && c.getDay() !== 6) out.push(isoDate(c));
+  // Arbeitsort nur an Werktagen: Wochenenden und Feiertage werden übersprungen
+  for (let c = day(from); isoDate(c) <= to && out.length < 400; c = addDays(c, 1)) if (c.getDay() !== 0 && c.getDay() !== 6 && !isHoliday(isoDate(c))) out.push(isoDate(c));
   return out;
 }
 /** Arbeitsort anderer Mitarbeiter: nur Admins (alle anderen nur den eigenen) */
@@ -297,7 +299,7 @@ export async function saveWorkplace(inp: { employee: string; type: 'Homeoffice' 
     const d = workdays(inp.from, inp.to || inp.from);
     if (!d) return fail('Bitte einen gültigen Zeitraum auswählen.');
     if (d.length > 366) return fail('Der Zeitraum darf höchstens 366 Tage umfassen.');
-    if (!d.length) return fail('Am Wochenende kann kein Arbeitsort eingetragen werden.');
+    if (!d.length) return fail('Am Wochenende und an Feiertagen kann kein Arbeitsort eingetragen werden.');
     let existing = c.data.entries.filter((a) => a.kind === 'Arbeitsort' && a.employee === person.name && d.includes(a.date));
     /* 24-Stunden-Sperre: eigene Bürotage nur mit Bestätigung von Teamleiter/Stellvertretung ändern */
     const lockedDays = person.id === c.user.id && officeLockEnabled(c.data, person.name) ? existing.filter((a) => (inp.remove || inp.type === 'Homeoffice') && isLockedOffice(c.data.entries, a)).map((a) => a.date) : [];

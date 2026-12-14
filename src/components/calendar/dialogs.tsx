@@ -364,7 +364,7 @@ export function WorkplaceDialog({ preset, onClose, head, modalClass = '' }: { pr
   const [from, setFrom] = useState(preset.from || today());
   const [to, setTo] = useState(preset.to || preset.from || today());
   const name = manager ? employee : user.name;
-  const days = useMemo(() => (validDateInput(from) && validDateInput(to) && to >= from ? eachDay(from, to).filter((d) => ![0, 6].includes(day(d).getDay())) : null), [from, to]);
+  const days = useMemo(() => (validDateInput(from) && validDateInput(to) && to >= from ? eachDay(from, to).filter((d) => ![0, 6].includes(day(d).getDay()) && !isHoliday(d)) : null), [from, to]);
   const withDuty = days ? days.filter((x) => data.entries.some((a) => a.kind === 'Dienstplan' && !a.isAbsence && a.employee === name && a.date === x)).length : 0;
   const existing = days ? days.filter((x) => data.entries.some((a) => a.kind === 'Arbeitsort' && a.employee === name && a.date === x)).length : 0;
   /* 24-Stunden-Sperre: eigene Bürotage nur mit Bestätigung von Teamleiter/Stellvertretung ändern */
@@ -391,7 +391,7 @@ export function WorkplaceDialog({ preset, onClose, head, modalClass = '' }: { pr
       z = t;
     if (q === 'tomorrow') {
       a = addDays(t, 1);
-      while (a.getDay() === 0 || a.getDay() === 6) a = addDays(a, 1);
+      while (a.getDay() === 0 || a.getDay() === 6 || isHoliday(isoDate(a))) a = addDays(a, 1);
       z = a;
     } else if (q === 'week') {
       a = weekStart(t);
@@ -486,7 +486,7 @@ export function WorkplaceDialog({ preset, onClose, head, modalClass = '' }: { pr
           ))}
         </div>
       </Field>
-      <Field label="Zeitraum" note="Arbeitsorte werden nur von Montag bis Freitag eingetragen.">
+      <Field label="Zeitraum" note="Arbeitsorte werden nur von Montag bis Freitag eingetragen – Feiertage werden ausgelassen.">
         <DateRange from={from} to={to} onFrom={setFrom} onTo={setTo} />
         <div className="wp-quick">
           {(
@@ -512,7 +512,7 @@ export function WorkplaceDialog({ preset, onClose, head, modalClass = '' }: { pr
         ) : !days.length ? (
           <>
             <Icon name="alert" />
-            <span>Am Wochenende kann kein Arbeitsort eingetragen werden. Bitte einen Tag von Montag bis Freitag wählen.</span>
+            <span>Am Wochenende und an Feiertagen kann kein Arbeitsort eingetragen werden. Bitte einen Werktag wählen.</span>
           </>
         ) : (
           <>
