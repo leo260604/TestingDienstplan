@@ -803,7 +803,9 @@ const WN_IC: Record<string, string> = { Kalender: 'cal', Bereitschaft: 'moon', K
 function WhatsNew({ onClose }: { onClose: () => void }) {
   const { prefs } = useApp();
   const [filter, setFilter] = useState<'all' | 'neu' | 'verbessert'>('all');
-  const cur = CHANGELOG[0];
+  /* Unten links: frühere Versionen auswählen */
+  const [sel, setSel] = useState(0);
+  const cur = CHANGELOG[sel] || CHANGELOG[0];
   const cnt = (r: (typeof CHANGELOG)[0], t: string) => r.items.filter((x) => x[0] === t).length;
   const item = (x: (typeof cur.items)[0], i: number) =>
     filter !== 'all' && x[0] !== filter ? null : (
@@ -839,10 +841,30 @@ function WhatsNew({ onClose }: { onClose: () => void }) {
           <div className="wn-body">
             <div className="wn-hero">
               <div className="wn-hero-top">
-                <span className="wn-hero-badge">{prefs.seenVersion === APP_VERSION ? 'Aktuelle Version' : 'Neu für dich'}</span>
+                <span className="wn-hero-badge">{sel > 0 ? 'Frühere Version' : prefs.seenVersion === APP_VERSION ? 'Aktuelle Version' : 'Neu für dich'}</span>
                 <span className="wn-hero-date">{cur.date}</span>
               </div>
-              <div className="wn-hero-ver">Version {cur.v}</div>
+              {/* Version direkt hier auswählen – zeigt die Änderungen früherer Versionen */}
+              <label className="wn-hero-ver wn-ver-select" title="Andere Version anzeigen">
+                <span>Version {cur.v}</span>
+                <Icon name="down" />
+                <select
+                  value={sel}
+                  aria-label="Version auswählen"
+                  onChange={(e) => {
+                    setSel(Number(e.target.value));
+                    setFilter('all');
+                    (e.target.closest('.wn-modal')?.querySelector('.wp-form') as HTMLElement | null)?.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                >
+                  {CHANGELOG.map((r, i) => (
+                    <option key={r.v} value={i}>
+                      Version {r.v} · {r.title}
+                      {i === 0 ? ' (aktuell)' : ''}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <div className="wn-hero-title">{cur.title}</div>
               <div className="wn-hero-stats">
                 <span>

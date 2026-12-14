@@ -508,3 +508,10 @@ body.cal-fitall .month-cell .calendar-assignment .ca-code{height:var(--chip);lin
 .modal-backdrop.modal-layer{z-index:5200}
 /* Meldungen (z. B. Fehler beim Speichern) immer über allen Fenstern */
 .toast{z-index:6500}
+
+/* Neuigkeiten: Version oben im Kopf auswählen */
+.wn-ver-select{position:relative;display:inline-flex;align-items:center;gap:8px;max-width:100%;margin-left:-8px;padding:2px 8px;border-radius:12px;cursor:pointer;transition:background .15s}
+.wn-ver-select:hover,.wn-ver-select:focus-within{background:rgba(255,255,255,.14)}
+.wn-ver-select .ic{flex:none;width:.6em;height:.6em;opacity:.85;transition:transform .15s}
+.wn-ver-select:hover .ic{transform:translateY(2px)}
+.wn-ver-select select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;color:#111;border:0;appearance:none}
