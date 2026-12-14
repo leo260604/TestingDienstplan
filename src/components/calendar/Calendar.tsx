@@ -654,11 +654,16 @@ export function Calendar({ area }: { area: Area }) {
         onContextMenu={(e) => entryCtx(e, a)}
       >
         {c && !a.isAbsence && <span className="conflict-indicator">⚠ Konflikt</span>}
-        {a.kind === 'Bereitschaft' ? isDuty && <span className="standby-indicator">◷ Bereitschaft</span> : a.kind === 'Arbeitsort' ? <span className="workplace-indicator">⌂ {a.shift}</span> : null}
+        {a.kind === 'Bereitschaft' && isDuty && <span className="standby-indicator">◷ Bereitschaft</span>}
         <b className="ca-emp">
           <span>{a.employee}</span>
         </b>
-        {isDuty && !a.isAbsence && ((a.start && a.end) || isVariableStandby(a)) ? (
+        {a.kind === 'Arbeitsort' ? (
+          /* Nur Arbeitsort (kein Dienst): gleich wie beim Dienst – Symbol neben dem Namen */
+          <span className={`ca-wp ${a.shift === 'Homeoffice' ? 'is-home' : 'is-office'}`} aria-label={`Arbeitsort: ${a.shift}`}>
+            <Icon name={a.shift === 'Homeoffice' ? 'home' : 'build'} />
+          </span>
+        ) : isDuty && !a.isAbsence && ((a.start && a.end) || isVariableStandby(a)) ? (
           /* Nur das Kürzel – Dienstname und Dienstzeit beim Darüberfahren */
           <span className="ca-shift ca-shift-row ca-code-only">
             {code ? <span className="ca-code">{code}</span> : <span className="ca-shift-name">{a.shift}</span>}
