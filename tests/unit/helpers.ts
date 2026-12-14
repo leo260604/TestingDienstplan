@@ -16,6 +16,7 @@ export function demoCtx(userName = 'Alex Gruber', entries: Entry[] = []): Ctx {
     entries,
     teamNotes: [],
     swaps: [],
+    workplaceRequests: [],
     notifications: [],
     auditLog: [],
     exportLog: [],
