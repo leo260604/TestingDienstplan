@@ -27,8 +27,7 @@ import { absenceTeamFor, absenceTeams, canCreateAbsenceFor, entryTeams, manageab
 import { createAbsence, deleteEntriesFor, deleteEntryRange, runDutyRotation, runStandbyRotation, saveDuty, saveRotationSettings, saveWorkplace } from '@/server/actions/entries';
 import type { Entry } from '@/lib/types';
 import { hoProblem, hoQuota, HO_MODEL_LABEL, type HoModel, type HoQuota } from '@/lib/homeoffice';
-import { lockedOfficeDays, WP_TARGET_TEXT } from '@/lib/officeLock';
-import { withdrawWorkplaceRequest } from '@/server/actions/workplaceRequests';
+import { lockedOfficeDays } from '@/lib/officeLock';
 
 const today = () => isoDate(new Date());
 
@@ -369,9 +368,7 @@ export function WorkplaceDialog({ preset, onClose, head, modalClass = '' }: { pr
   const existing = days ? days.filter((x) => data.entries.some((a) => a.kind === 'Arbeitsort' && a.employee === name && a.date === x)).length : 0;
   /* 24-Stunden-Sperre: eigene Bürotage nur mit Bestätigung von Teamleiter/Stellvertretung ändern */
   const locked = name === user.name && days ? lockedOfficeDays(data.entries, name, days) : [];
-  const openReqs = name === user.name && days ? data.workplaceRequests.filter((r) => r.status === 'offen' && r.employeeId === user.id && r.dates.some((d) => days.includes(d))) : [];
   const needsReason = (remove: boolean) => locked.length > 0 && (remove || type === 'Homeoffice');
-  const lockedText = locked.length === 1 ? f.fmtWithWeekday(day(locked[0])) : `${locked.length} Bürotage (${f.fmtShortWd(day(locked[0] || today()))} – ${f.fmtShortWd(day(locked[locked.length - 1] || today()))})`;
   /* Homeoffice-Kontingent je betroffenem Monat (mit der geplanten Eintragung) */
   const hoModel = data.settings.hoModels?.[data.staff.find((p) => p.name === name)?.id || ''] as HoModel | undefined;
   const quotas: { ym: string; label: string; q: HoQuota }[] = useMemo(() => {
@@ -412,7 +409,7 @@ export function WorkplaceDialog({ preset, onClose, head, modalClass = '' }: { pr
       onClose={onClose}
       onSubmit={async () => {
         const bad = quotas.find((x) => x.q.hoOver > 0);
-        if (needsReason(false) && !reason.trim()) return toast('Bitte einen Grund für die Änderung des gesperrten Bürotags angeben.');
+        if (needsReason(false) && !reason.trim()) return toast('Bitte einen Grund angeben.');
         if (bad && !(await ask(`Damit ${name === user.name ? 'hättest du' : 'hätte ' + name} im ${bad.label} ${bad.q.ho} Homeoffice-Tage – erlaubt sind höchstens ${bad.q.hoMax} (${HO_MODEL_LABEL[bad.q.model]}). Trotzdem speichern?`, 'Trotzdem speichern'))) return;
         const r = await run(saveWorkplace({ employee: name, type, from, to, reason: needsReason(false) ? reason : undefined }), { undo: `${type} für ${name}` });
         if (r.ok) onClose();
@@ -427,8 +424,8 @@ export function WorkplaceDialog({ preset, onClose, head, modalClass = '' }: { pr
               className="btn ghost danger-text"
               disabled={!existing}
               onClick={async () => {
-                if (needsReason(true) && !reason.trim()) return toast('Bitte einen Grund für die Änderung des gesperrten Bürotags angeben.');
-                if (!(await ask(`Arbeitsort von ${name} an ${existing} ${existing === 1 ? 'Tag' : 'Tagen'} entfernen?${locked.length ? ` Für ${lockedText} wird eine Bestätigung beim Teamleiter angefragt.` : ''}`, 'Entfernen'))) return;
+                if (needsReason(true) && !reason.trim()) return toast('Bitte einen Grund angeben.');
+                if (!(await ask(`Arbeitsort von ${name} an ${existing} ${existing === 1 ? 'Tag' : 'Tagen'} entfernen?`, 'Entfernen'))) return;
                 const r = await run(saveWorkplace({ employee: name, type, from, to, remove: true, reason: needsReason(true) ? reason : undefined }), { undo: `${type} entfernt` });
                 if (r.ok) onClose();
               }}
@@ -533,29 +530,10 @@ export function WorkplaceDialog({ preset, onClose, head, modalClass = '' }: { pr
         )}
       </div>
       {locked.length > 0 && (
-        <div className="wp-lock" aria-live="polite">
-          <Icon name="alert" />
-          <div>
-            <b>{lockedText} gesperrt</b>
-            <small>Bürotage können ab 24 Stunden vor Dienstbeginn nicht mehr selbst auf Homeoffice geändert oder entfernt werden. Bei Krankheit oder anderen Gründen muss der Teamleiter bestätigen (ist er abwesend, die Stellvertretung oder die Abteilungsleitung) – bis dahin bleibt der Bürotag bestehen.</small>
-            <textarea rows={2} maxLength={300} placeholder="Grund, z. B. Krankheit (wird an den Teamleiter gesendet)" value={reason} onChange={(e) => setReason(e.target.value)} />
-          </div>
-        </div>
+        <Field label="Grund">
+          <textarea rows={2} maxLength={300} placeholder="z. B. Krankheit" value={reason} onChange={(e) => setReason(e.target.value)} />
+        </Field>
       )}
-      {openReqs.map((r) => (
-        <div key={r.id} className="wp-lock is-pending">
-          <Icon name="clock" />
-          <div>
-            <b>Anfrage wartet auf Bestätigung</b>
-            <small>
-              {r.dates.length === 1 ? f.fmtWithWeekday(day(r.dates[0])) : `${r.dates.length} Bürotage`} {WP_TARGET_TEXT[r.target]} · Grund: {r.reason}
-            </small>
-          </div>
-          <button type="button" className="btn ghost small" onClick={async () => (await ask('Anfrage zurückziehen?', 'Zurückziehen')) && run(withdrawWorkplaceRequest(r.id))}>
-            Zurückziehen
-          </button>
-        </div>
-      ))}
       {quotas.map(({ ym, label, q }) => (
         <div key={ym} className={`ho-quota ${hoProblem(q) ? 'warn' : ''}`} aria-live="polite">
           <Icon name={hoProblem(q) ? 'alert' : 'home'} />

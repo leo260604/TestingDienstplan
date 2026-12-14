@@ -231,10 +231,15 @@ export function Calendar({ area }: { area: Area }) {
   const noteSelf = member !== 'Alle Mitarbeiter' ? member : user.name;
   const tnShown = useMemo(() => new Set(data.teams.filter((t) => teamOk(t.name)).map((t) => t.name)), [data.teams, calTeams]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const askDelete = async (a: Entry) => {
+  /* Darf gelöscht werden? Normale Mitarbeiter löschen keine Dienste/Bereitschaften (auch nicht die eigenen). */
+  const mayDelete = (a: Entry) => {
     const own = a.kind === 'Arbeitsort' && a.employee === user.name;
-    const absenceOk = a.isAbsence && canCreateAbsenceFor(ctx, data.staff.find((p) => p.name === a.employee));
-    if (!canManageTeam(ctx, a.team) && !own && !absenceOk && !(!a.isAbsence && a.kind !== 'Arbeitsort' && canEditEntry(ctx, a.team, a.employee, areaOf(a)))) return toast('Du darfst Einträge dieses Teams nicht löschen.');
+    const absenceOk = !!a.isAbsence && canCreateAbsenceFor(ctx, data.staff.find((p) => p.name === a.employee));
+    if (!a.isAbsence && a.kind !== 'Arbeitsort' && user.role === 'Mitarbeiter') return false;
+    return canManageTeam(ctx, a.team) || own || absenceOk || (!a.isAbsence && a.kind !== 'Arbeitsort' && canEditEntry(ctx, a.team, a.employee, areaOf(a)));
+  };
+  const askDelete = async (a: Entry) => {
+    if (!mayDelete(a)) return toast('Du darfst diesen Eintrag nicht löschen.');
     // Keine Rückfrage mehr – Strg Z bzw. „Rückgängig“ stellt den Eintrag wieder her
     await run(deleteEntry(a.id), { undo: `${a.employee} · ${a.shift} gelöscht`, undoHint: true });
     if (selected === a.id) setSelected('');
@@ -602,7 +607,7 @@ export function Calendar({ area }: { area: Area }) {
       items.push({ label: 'Arbeitsort ändern', run: () => setDlg({ t: 'workplace', preset: { from: w.date, to: w.date, type: w.shift as 'Homeoffice', employee: w.employee } }) });
       items.push({ label: 'Arbeitsort entfernen', run: () => askDelete(w) });
     }
-    items.push({ label: 'Löschen', icon: 'trash', danger: true, run: () => askDelete(a) });
+    if (mayDelete(a)) items.push({ label: 'Löschen', icon: 'trash', danger: true, run: () => askDelete(a) });
     return items;
   };
 
@@ -1590,6 +1595,8 @@ function EntryMenu({ items }: { items: MenuItem[] }) {
       window.removeEventListener('resize', close);
     };
   }, [open]);
+  /* Keine Aktion erlaubt → keine drei Punkte */
+  if (!items.length) return null;
   return (
     <div className={`duty-actions ${open ? 'open' : ''}`} ref={ref} onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
       <button ref={btn} type="button" className="duty-actions-sum" aria-label="Dienstaktionen" title="Dienstaktionen" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
