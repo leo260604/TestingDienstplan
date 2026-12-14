@@ -369,6 +369,8 @@ export function WorkplaceDialog({ preset, onClose, head, modalClass = '' }: { pr
   /* 24-Stunden-Sperre: eigene Bürotage nur mit Bestätigung von Teamleiter/Stellvertretung ändern */
   const locked = name === user.name && days ? lockedOfficeDays(data.entries, name, days) : [];
   const needsReason = (remove: boolean) => locked.length > 0 && (remove || type === 'Homeoffice');
+  const [lockAsk, setLockAsk] = useState<null | { remove: boolean }>(null);
+  const lockedText = locked.length === 1 ? f.fmtWithWeekday(day(locked[0])) : `${locked.length} Bürotage (${f.fmtShortWd(day(locked[0] || today()))} – ${f.fmtShortWd(day(locked[locked.length - 1] || today()))})`;
   /* Homeoffice-Kontingent je betroffenem Monat (mit der geplanten Eintragung) */
   const hoModel = data.settings.hoModels?.[data.staff.find((p) => p.name === name)?.id || ''] as HoModel | undefined;
   const quotas: { ym: string; label: string; q: HoQuota }[] = useMemo(() => {
@@ -401,6 +403,7 @@ export function WorkplaceDialog({ preset, onClose, head, modalClass = '' }: { pr
     setTo(isoDate(z));
   };
   return (
+    <>
     <Modal
       title={manager ? 'Arbeitsort eintragen' : 'Meinen Arbeitsort eintragen'}
       sub={manager ? 'Wird beim jeweiligen Dienst als Hinweis angezeigt.' : 'Nur dein eigener Arbeitsort wird geändert · erscheint als Hinweis bei deinem Dienst.'}
@@ -409,24 +412,23 @@ export function WorkplaceDialog({ preset, onClose, head, modalClass = '' }: { pr
       onClose={onClose}
       onSubmit={async () => {
         const bad = quotas.find((x) => x.q.hoOver > 0);
-        if (needsReason(false) && !reason.trim()) return toast('Bitte einen Grund angeben.');
+        if (needsReason(false)) return setLockAsk({ remove: false });
         if (bad && !(await ask(`Damit ${name === user.name ? 'hättest du' : 'hätte ' + name} im ${bad.label} ${bad.q.ho} Homeoffice-Tage – erlaubt sind höchstens ${bad.q.hoMax} (${HO_MODEL_LABEL[bad.q.model]}). Trotzdem speichern?`, 'Trotzdem speichern'))) return;
-        const r = await run(saveWorkplace({ employee: name, type, from, to, reason: needsReason(false) ? reason : undefined }), { undo: `${type} für ${name}` });
+        const r = await run(saveWorkplace({ employee: name, type, from, to }), { undo: `${type} für ${name}` });
         if (r.ok) onClose();
       }}
       footer={
         <ModalActions
           onCancel={onClose}
-          okLabel={needsReason(false) ? 'Bestätigung anfragen' : 'Speichern'}
           left={
             <button
               type="button"
               className="btn ghost danger-text"
               disabled={!existing}
               onClick={async () => {
-                if (needsReason(true) && !reason.trim()) return toast('Bitte einen Grund angeben.');
+                if (needsReason(true)) return setLockAsk({ remove: true });
                 if (!(await ask(`Arbeitsort von ${name} an ${existing} ${existing === 1 ? 'Tag' : 'Tagen'} entfernen?`, 'Entfernen'))) return;
-                const r = await run(saveWorkplace({ employee: name, type, from, to, remove: true, reason: needsReason(true) ? reason : undefined }), { undo: `${type} entfernt` });
+                const r = await run(saveWorkplace({ employee: name, type, from, to, remove: true }), { undo: `${type} entfernt` });
                 if (r.ok) onClose();
               }}
             >
@@ -529,11 +531,6 @@ export function WorkplaceDialog({ preset, onClose, head, modalClass = '' }: { pr
           </>
         )}
       </div>
-      {locked.length > 0 && (
-        <Field label="Grund">
-          <textarea rows={2} maxLength={300} placeholder="z. B. Krankheit" value={reason} onChange={(e) => setReason(e.target.value)} />
-        </Field>
-      )}
       {quotas.map(({ ym, label, q }) => (
         <div key={ym} className={`ho-quota ${hoProblem(q) ? 'warn' : ''}`} aria-live="polite">
           <Icon name={hoProblem(q) ? 'alert' : 'home'} />
@@ -554,6 +551,34 @@ export function WorkplaceDialog({ preset, onClose, head, modalClass = '' }: { pr
         </div>
       ))}
     </Modal>
+      {lockAsk && (
+        /* Gesperrter Bürotag: Popup nach „Speichern“ – Grund eingeben und beim Teamleiter anfragen */
+        <Modal
+          title="Arbeitsort-Änderung anfragen"
+          icon="build"
+          className="office-req-modal"
+          onClose={() => setLockAsk(null)}
+          onSubmit={async () => {
+            if (!reason.trim()) return toast('Bitte einen Grund angeben.');
+            const r = await run(saveWorkplace({ employee: name, type, from, to, remove: lockAsk.remove || undefined, reason: reason.trim() }));
+            if (r.ok) {
+              setLockAsk(null);
+              onClose();
+            }
+          }}
+          footer={<ModalActions onCancel={() => setLockAsk(null)} okLabel="Arbeitsort-Änderung anfragen" disabled={!reason.trim()} />}
+        >
+          <div className="wp-lock">
+            <Icon name="alert" />
+            <div>
+              <b>{lockedText} gesperrt</b>
+              <small>Bürotage können ab 24 Stunden vor Dienstbeginn nicht mehr selbst auf Homeoffice geändert oder entfernt werden. Bei Krankheit oder anderen Gründen muss der Teamleiter bestätigen (ist er abwesend, die Stellvertretung oder die Abteilungsleitung) – bis dahin bleibt der Bürotag bestehen.</small>
+              <textarea rows={2} maxLength={300} autoFocus placeholder="Grund, z. B. Krankheit (wird an den Teamleiter gesendet)" value={reason} onChange={(e) => setReason(e.target.value)} />
+            </div>
+          </div>
+        </Modal>
+      )}
+    </>
   );
 }
 
