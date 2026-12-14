@@ -637,7 +637,7 @@ export function Calendar({ area }: { area: Area }) {
           /* Beim Darüberfahren: welcher Dienst (mit Zeit) und Arbeitsort ausgeschrieben */
           const w = a.kind !== 'Arbeitsort' && !a.isAbsence ? wp.wpFor(a as Entry) : null;
           const time = a.start && a.end ? tRange(a as Entry) : isVariableStandby(a as Entry) ? 'variabel' : '';
-          return `${a.employee} · ${a.isAbsence ? 'Abwesenheit: ' : ''}${a.shift}${time ? ' · ' + time : ''}${w ? ' · ' + w.shift : ''}${c ? ' · Konflikt' : ''}`;
+          return `${a.employee} · ${a.isAbsence ? 'Abwesenheit: ' : ''}${a.shift}${time ? ' · ' + time : ''}${w ? ' · ' + w.shift : ''}${multiTeam ? ' · ' + a.team : ''}${a.note ? ' · ' + a.note : ''}${c ? ' · Konflikt' : ''}`;
         })()}
         style={shiftVars(a)}
         draggable={drag}
@@ -657,7 +657,6 @@ export function Calendar({ area }: { area: Area }) {
         {a.kind === 'Bereitschaft' ? isDuty && <span className="standby-indicator">◷ Bereitschaft</span> : a.kind === 'Arbeitsort' ? <span className="workplace-indicator">⌂ {a.shift}</span> : null}
         <b className="ca-emp">
           <span>{a.employee}</span>
-          {wpIcon(a)}
         </b>
         {isDuty && !a.isAbsence && ((a.start && a.end) || isVariableStandby(a)) ? (
           /* Nur das Kürzel – Dienstname und Dienstzeit beim Darüberfahren */
@@ -674,6 +673,7 @@ export function Calendar({ area }: { area: Area }) {
             {a.start && a.end ? <span className="ca-time">{tRange(a)}</span> : isVariableStandby(a) ? <span className="ca-time">variabel</span> : null}
           </>
         )}
+        {wpIcon(a)}
         {swapPill(a)}
         {a.note && (
           <div className="absence-note">
@@ -1190,7 +1190,7 @@ export function Calendar({ area }: { area: Area }) {
       const avail = sc.clientHeight - headH - 2;
       const totalN = weeks.reduce((a, w) => a + w.n, 0);
       const free = avail - weeks.reduce((a, w) => a + w.hdr, 0) - totalN * 2; // 2 px Abstand je Eintrag
-      const rowH = Math.max(24, Math.min(56, totalN ? Math.floor(free / totalN) : 56));
+      const rowH = Math.max(18, Math.min(30, totalN ? Math.floor(free / totalN) : 30));
       grid.style.setProperty('--fa-row', rowH + 'px');
       grid.style.gridTemplateRows = 'auto ' + weeks.map((w) => `minmax(${w.hdr + w.n * (rowH + 2)}px,1fr)`).join(' ');
       return;
