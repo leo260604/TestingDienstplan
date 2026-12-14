@@ -451,3 +451,12 @@ body.cal-fitall .month-cell .calendar-assignment>:is(.ca-wp,.ca-note-ic) .ic{wid
 @container (max-width:105px){.calendar-assignment>.ca-wp{display:none}}
 /* Reiner Arbeitsort-Eintrag: kleines Kästchen statt großem Schriftzug */
 :is(.month-cell,.week-day-cell) .calendar-assignment>.workplace-indicator{display:inline-block;height:var(--chip);line-height:var(--chip);max-width:7em;padding:0 6px;border-radius:5px;font-size:10.5px;font-weight:700;text-transform:none;letter-spacing:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:color-mix(in srgb,var(--shift-fg,#fff) 22%,transparent);color:var(--shift-fg,#fff)}
+
+/* Einzeilige Dienste: Kürzel, Arbeitsort, Notiz und ⋯ exakt gleich hoch und auf einer gemeinsamen Mittellinie */
+:is(.month-cell,.week-day-cell) .calendar-assignment>.ca-shift{align-self:center!important;height:var(--chip);line-height:var(--chip)}
+:is(.month-cell,.week-day-cell) .calendar-assignment :is(.ca-code,.ca-wp,.ca-note-ic){box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;align-self:center;height:var(--chip);line-height:1;vertical-align:middle;border-radius:5px}
+:is(.month-cell,.week-day-cell) .calendar-assignment :is(.ca-wp,.ca-note-ic) .ic{display:block;flex:none}
+:is(.month-cell,.week-day-cell) .calendar-assignment>.duty-actions{align-self:center;display:flex;align-items:center}
+:is(.month-cell,.week-day-cell) .calendar-assignment>.duty-actions>.duty-actions-sum{width:var(--chip);height:var(--chip);line-height:1}
+/* „Erweitert“: Kürzel bekam dort eine automatische Höhe – jetzt wie die Symbole */
+body.cal-fitall .month-cell .calendar-assignment .ca-code{height:var(--chip);line-height:1}
