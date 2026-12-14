@@ -16,7 +16,7 @@ import type { Department, SelfMode, Team, TeamSettings } from '@/lib/types';
 const mark = (name: string) => String(name).replace(/^Team\s+/, '').slice(0, 2).toUpperCase() || 'T';
 
 export function Administration() {
-  const { ctx, data, user, teamColor } = useApp();
+  const { ctx, data, user, teamColor, run } = useApp();
   const params = useSearchParams();
   const [filter, setFilter] = useState<'all' | 'complete' | 'open'>('all');
   const [q, setQ] = useState('');
