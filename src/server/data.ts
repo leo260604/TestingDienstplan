@@ -5,6 +5,7 @@ import { backgroundTick } from './azureSync';
 import { prisma } from './db';
 import { dateToIso, toEntry, toPerson, toStandbyTime, toSwap, toTeam, toWorkplaceRequest } from './mappers';
 import { canViewArea } from '@/lib/permissions';
+import { isLeadOrHeadFor } from '@/lib/officeLock';
 import { DEFAULT_PREFS, type WeekTemplate, type AppData, type CurrentUser, type RolePermissions, type UserPrefs } from '@/lib/types';
 
 export async function loadPermissions(): Promise<{ roles: string[]; permissions: Record<string, RolePermissions> }> {
@@ -55,7 +56,18 @@ export async function loadAppData(user: CurrentUser): Promise<AppData> {
     entries: entries.map((e) => toEntry(e, { emp: empNames, team: teamNames })),
     teamNotes: teamNotes.map((n) => ({ id: n.id, team: n.team.name, date: dateToIso(n.date), text: n.text, author: n.author?.name || '', created: n.createdAt.toISOString() })),
     swaps: swaps.map((s) => toSwap(s, empNames)),
-    workplaceRequests: wpRequests.map((r) => toWorkplaceRequest(r, empNames)),
+    /* Bürotag-Anfragen (mit Grund, z. B. Krankheit) nur an die Person selbst und an die, die sie entscheiden dürfen */
+    workplaceRequests: (() => {
+      const route = {
+        staff: employees.map(toPerson),
+        teams: teams.map(toTeam),
+        departments: departments.map((d) => ({ id: d.id, name: d.name, headId: d.headId || '', color: d.color, teamIds: d.teams.map((t) => t.id) })),
+        entries: [],
+      };
+      return wpRequests
+        .map((r) => toWorkplaceRequest(r, empNames))
+        .filter((r) => r.employeeId === user.id || r.approverIds.includes(user.id) || isLeadOrHeadFor(route, user.id, r.employeeId));
+    })(),
     notifications: notifications.map((n) => ({
       id: n.id,
       recipientId: n.recipientId,
