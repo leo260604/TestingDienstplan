@@ -429,3 +429,18 @@ body.dark-mode .wp-lock>.ic{color:#f0c419}
   body.cal-fitall .month-cell .calendar-assignment .duty-actions>summary{width:calc(var(--fa-f) * 1.5);height:calc(var(--fa-f) * 1.5);font-size:var(--fa-f)}
   body.cal-fitall .month-cell .calendar-assignment :is(.wp-hint,.note-chip){display:none}
 }
+
+/* Einzeilige Dienste: Name wird sauber gekürzt (überschreibt das Umbrechen der Monatsansicht), alle Kästchen gleich hoch und mittig */
+:is(.month-cell,.week-day-cell) .calendar-assignment{--chip:18px;align-items:center!important;gap:4px;white-space:nowrap;overflow:hidden;min-height:calc(var(--chip) + 6px)}
+:is(.month-cell,.week-day-cell) .calendar-assignment>b.ca-emp,body.cal-fit :is(.month-cell,.week-day-cell) .calendar-assignment>b.ca-emp{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;overflow-wrap:normal;hyphens:none;flex:1 1 auto;min-width:0;margin-right:2px;line-height:var(--chip)}
+:is(.month-cell,.week-day-cell) .calendar-assignment>b.ca-emp>span{white-space:nowrap!important}
+:is(.month-cell,.week-day-cell) .calendar-assignment>.ca-shift,body.cal-fit :is(.month-cell,.week-day-cell) .calendar-assignment>.ca-shift{flex:none!important;display:inline-flex!important;align-items:center;margin:0!important;opacity:1;overflow:visible!important;white-space:nowrap!important}
+:is(.month-cell,.week-day-cell) .calendar-assignment .ca-code{height:var(--chip);min-width:calc(var(--chip) + 6px);margin:0;padding:0 5px;border-radius:5px;font-size:10.5px;vertical-align:0}
+:is(.month-cell,.week-day-cell) .calendar-assignment>.ca-wp,:is(.month-cell,.week-day-cell) .calendar-assignment>.ca-note-ic{width:var(--chip);min-width:var(--chip);height:var(--chip);padding:0;border-radius:5px;display:inline-flex;align-items:center;justify-content:center}
+:is(.month-cell,.week-day-cell) .calendar-assignment>.ca-note-ic i{display:none}
+:is(.month-cell,.week-day-cell) .calendar-assignment>:is(.ca-wp,.ca-note-ic) .ic{width:11px;height:11px}
+:is(.month-cell,.week-day-cell) .calendar-assignment>.duty-actions{margin-left:0}
+:is(.month-cell,.week-day-cell) .calendar-assignment>.duty-actions>summary{width:var(--chip);height:var(--chip);font-size:14px}
+body.cal-fitall .month-cell .calendar-assignment{--chip:calc(var(--fa-f) * 1.35)}
+body.cal-fitall .month-cell .calendar-assignment .ca-code{font-size:calc(var(--fa-f) * .78);padding:0 calc(var(--fa-f) * .35)}
+body.cal-fitall .month-cell .calendar-assignment>:is(.ca-wp,.ca-note-ic) .ic{width:calc(var(--fa-f) * .85);height:calc(var(--fa-f) * .85)}
