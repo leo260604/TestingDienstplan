@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS "WorkplaceRequest" (
     "dates" JSONB NOT NULL,
     "target" TEXT NOT NULL,
     "reason" TEXT NOT NULL DEFAULT '',
+    "approverIds" JSONB NOT NULL DEFAULT '[]',
     "decidedById" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "decidedAt" TIMESTAMP(3),

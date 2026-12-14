@@ -173,6 +173,8 @@ export interface WorkplaceRequest {
   dates: string[];
   target: WorkplaceRequestTarget;
   reason: string;
+  /** an wen die Anfrage ging (Teamleiter bzw. bei Abwesenheit Stellvertretung + Abteilungsleitung) */
+  approverIds: string[];
   decidedBy: string;
   createdAt: number;
   decidedAt: number;

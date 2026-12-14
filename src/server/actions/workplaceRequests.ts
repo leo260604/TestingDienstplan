@@ -12,7 +12,10 @@ export async function decideWorkplaceRequest(id: string, accept: boolean): Promi
   return withCtx(async (c) => {
     const r = c.data.workplaceRequests.find((x) => x.id === id);
     if (!r || r.status !== 'offen') return fail('Die Anfrage ist nicht mehr offen.');
-    if (!canDecideWorkplaceRequest(c.data.staff, c.data.teams, c.user.id, r)) return fail('Nur Teamleiter oder Stellvertretung der Person können diese Anfrage bestätigen.');
+    if (!canDecideWorkplaceRequest(c.data, c.user.id, r)) return fail('Diese Anfrage kann nur der Teamleiter, die Abteilungsleitung oder – bei Abwesenheit des Teamleiters – die Stellvertretung bestätigen.');
+    /* Entschieden: Anfrage bei allen anderen entfernen (keine doppelte Bestätigung), eigene als gelesen markieren */
+    await prisma.notification.deleteMany({ where: { requestId: id, title: 'Anfrage: Bürotag ändern', recipientId: { not: c.user.id } } });
+    await prisma.notification.updateMany({ where: { requestId: id, recipientId: c.user.id }, data: { read: true } });
     const person = c.data.staff.find((p) => p.id === r.employeeId);
     const when = whenText(r);
     if (!accept) {

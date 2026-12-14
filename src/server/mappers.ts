@@ -111,6 +111,7 @@ export function toWorkplaceRequest(r: P.WorkplaceRequest, emp: Map<string, strin
     dates: Array.isArray(r.dates) ? (r.dates as unknown as string[]).filter((d) => typeof d === 'string') : [],
     target: r.target === 'Entfernen' ? 'Entfernen' : 'Homeoffice',
     reason: r.reason,
+    approverIds: Array.isArray(r.approverIds) ? (r.approverIds as unknown as string[]).filter((x) => typeof x === 'string') : [],
     decidedBy: (r.decidedById && emp.get(r.decidedById)) || '',
     createdAt: r.createdAt.getTime(),
     decidedAt: r.decidedAt?.getTime() || 0,

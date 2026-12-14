@@ -1,7 +1,7 @@
 /* Bürotag-Sperre: Ein geplanter Bürotag kann ab 24 Stunden vor Dienstbeginn von der Person selbst
    nicht mehr geändert werden (auch nicht von Admins für sich selbst). Ausnahmen (Krankheit u. a.)
-   muss der Teamleiter bzw. die Stellvertretung bestätigen. Gilt in Server und Oberfläche gleich. */
-import type { Entry, Person, Team, WorkplaceRequest } from './types';
+   bestätigt der Teamleiter; ist er abwesend, die Stellvertretung oder die Abteilungsleitung. Gilt in Server und Oberfläche gleich. */
+import type { AppData, Entry, Team, WorkplaceRequest } from './types';
 
 export const OFFICE_LOCK_HOURS = 24;
 const TZ = 'Europe/Vienna';
@@ -45,19 +45,51 @@ export function lockedOfficeDays(entries: Entry[], employee: string, dates: stri
   return dates.filter((d) => entries.some((a) => a.kind === 'Arbeitsort' && a.employee === employee && a.date === d && isLockedOffice(entries, a, now)));
 }
 
-/** Wer darf die Änderung bestätigen? Teamleiter und Stellvertretung der Teams der Person (nie die Person selbst);
-    gibt es niemanden, die Admins. */
-export function workplaceApprovers(staff: Person[], teams: Team[], personId: string): string[] {
-  const ids = new Set<string>();
-  teams.filter((t) => t.memberIds.includes(personId)).forEach((t) => [t.leaderId, t.deputyId].filter(Boolean).forEach((id) => ids.add(id)));
-  ids.delete(personId);
-  const active = [...ids].filter((id) => staff.some((p) => p.id === id));
-  if (active.length) return active;
-  return staff.filter((p) => p.role === 'Admin' && p.id !== personId).map((p) => p.id);
+/** Heutiges Datum in Wiener Ortszeit (YYYY-MM-DD) */
+export function viennaToday(now = Date.now()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(now));
 }
 
-export const canDecideWorkplaceRequest = (staff: Person[], teams: Team[], userId: string, r: WorkplaceRequest) =>
-  r.status === 'offen' && userId !== r.employeeId && workplaceApprovers(staff, teams, r.employeeId).includes(userId);
+type RouteData = Pick<AppData, 'staff' | 'teams' | 'departments' | 'entries'>;
+const teamsOf = (d: RouteData, personId: string) => d.teams.filter((t) => t.memberIds.includes(personId));
+/** Abteilungsleitung eines Teams (Leitung der Abteilung; ohne eingetragene Leitung alle mit Rolle „Abteilungsleiter“) */
+function headsOf(d: RouteData, t: Team): string[] {
+  const dep = d.departments.find((x) => x.id === t.departmentId || x.teamIds.includes(t.id));
+  if (dep?.headId && d.staff.some((p) => p.id === dep.headId)) return [dep.headId];
+  return d.staff.filter((p) => p.role === 'Abteilungsleiter').map((p) => p.id);
+}
+const absentToday = (d: RouteData, personId: string, today: string) => {
+  const p = d.staff.find((x) => x.id === personId);
+  return !!p && d.entries.some((a) => a.isAbsence && a.employee === p.name && a.date === today);
+};
+
+/** Wer bekommt die Anfrage? Der Teamleiter. Ist beim Teamleiter heute eine Abwesenheit eingetragen (oder gibt es keinen),
+    gehen Anfragen an die Stellvertretung und die Abteilungsleitung. Die Stellvertretung bestätigt nie für sich selbst. */
+export function workplaceApprovers(d: RouteData, personId: string, now = Date.now()): string[] {
+  const today = viennaToday(now);
+  const ids = new Set<string>();
+  for (const t of teamsOf(d, personId)) {
+    const leader = t.leaderId && d.staff.some((p) => p.id === t.leaderId) ? t.leaderId : '';
+    if (leader && !absentToday(d, leader, today)) {
+      ids.add(leader);
+      continue;
+    }
+    if (t.deputyId && t.deputyId !== personId && d.staff.some((p) => p.id === t.deputyId)) ids.add(t.deputyId);
+    headsOf(d, t).forEach((id) => ids.add(id));
+  }
+  if (!ids.size) d.staff.filter((p) => p.role === 'Admin' && p.id !== personId).forEach((p) => ids.add(p.id));
+  return [...ids];
+}
+
+/** Teamleiter und Abteilungsleitung der Person dürfen immer bestätigen – auch für sich selbst */
+export function isLeadOrHeadFor(d: RouteData, userId: string, personId: string): boolean {
+  return teamsOf(d, personId).some((t) => t.leaderId === userId || headsOf(d, t).includes(userId));
+}
+
+/** Darf diese Person die Anfrage entscheiden? Teamleiter/Abteilungsleitung immer; die Stellvertretung (bzw. Admins als
+    Rückfall) nur, wenn die Anfrage an sie ging, und nie für sich selbst. */
+export const canDecideWorkplaceRequest = (d: RouteData, userId: string, r: WorkplaceRequest) =>
+  r.status === 'offen' && (isLeadOrHeadFor(d, userId, r.employeeId) || (userId !== r.employeeId && r.approverIds.includes(userId)));
 
 export const WP_TARGET_TEXT: Record<WorkplaceRequest['target'], string> = { Homeoffice: 'auf Homeoffice ändern', Entfernen: 'Bürotag entfernen' };
 

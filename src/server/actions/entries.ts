@@ -276,9 +276,9 @@ async function requestOfficeChange(c: Ctx, person: { id: string; name: string },
   const open = c.data.workplaceRequests.filter((r) => r.status === 'offen' && r.employeeId === person.id);
   const dup = dates.find((d) => open.some((r) => r.dates.includes(d)));
   if (dup) return `Für den ${F.fmtIsoDate(dup)} wartet bereits eine Anfrage auf Bestätigung.`;
-  const approvers = workplaceApprovers(c.data.staff, c.data.teams, person.id).map((id) => c.data.staff.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => !!p);
-  if (!approvers.length) return 'Es ist kein Teamleiter und keine Stellvertretung hinterlegt, die die Änderung bestätigen könnte.';
-  const req = await prisma.workplaceRequest.create({ data: { employeeId: person.id, dates: dates as never, target, reason } });
+  const approvers = workplaceApprovers(c.data, person.id).map((id) => c.data.staff.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => !!p);
+  if (!approvers.length) return 'Es ist kein Teamleiter, keine Stellvertretung und keine Abteilungsleitung hinterlegt, die die Änderung bestätigen könnte.';
+  const req = await prisma.workplaceRequest.create({ data: { employeeId: person.id, dates: dates as never, target, reason, approverIds: approvers.map((p) => p.id) as never } });
   const when = dates.length === 1 ? F.fmtIsoDate(dates[0]) : `${dates.length} Bürotage (${F.fmtIsoDate(dates[0])} – ${F.fmtIsoDate(dates[dates.length - 1])})`;
   for (const p of approvers)
     await notifyPerson(c, p, 'Anfrage: Bürotag ändern', `${person.name} möchte ${when} ${WP_TARGET_TEXT[target]} (weniger als 24 Std. vor Dienstbeginn). Grund: ${reason}`, { requestId: req.id, targetDate: dates[0] });

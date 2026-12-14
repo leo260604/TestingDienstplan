@@ -389,7 +389,7 @@ function Notifications({ place }: { place: 'side' | 'top' }) {
                       {(() => {
                         /* Bürotag-Sperre: Teamleiter/Stellvertretung bestätigen direkt hier */
                         const r = n.requestId ? data.workplaceRequests.find((x) => x.id === n.requestId) : undefined;
-                        if (!r || !canDecideWorkplaceRequest(data.staff, data.teams, user.id, r)) return null;
+                        if (!r || !canDecideWorkplaceRequest(data, user.id, r)) return null;
                         return (
                           <span className="notification-decide" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
                             <button type="button" className="btn small danger-text" onClick={async () => (await ask(`Anfrage von ${r.employee} ablehnen? Der Bürotag bleibt bestehen.`, 'Ablehnen')) && run(decideWorkplaceRequest(r.id, false))}>

@@ -247,6 +247,8 @@ model WorkplaceRequest {
   /// "Homeoffice" oder "Entfernen"
   target      String
   reason      String     @default("")
+  /// an wen die Anfrage ging [employeeId, …]
+  approverIds Json       @default("[]")
   decidedById String?
   createdAt   DateTime   @default(now())
   decidedAt   DateTime?

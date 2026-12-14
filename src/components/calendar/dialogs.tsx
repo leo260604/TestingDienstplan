@@ -522,7 +522,7 @@ export function WorkplaceDialog({ preset, onClose, head, modalClass = '' }: { pr
           <Icon name="alert" />
           <div>
             <b>{lockedText} gesperrt</b>
-            <small>Bürotage können ab 24 Stunden vor Dienstbeginn nicht mehr selbst auf Homeoffice geändert oder entfernt werden. Bei Krankheit oder anderen Gründen muss der Teamleiter bzw. die Stellvertretung bestätigen – bis dahin bleibt der Bürotag bestehen.</small>
+            <small>Bürotage können ab 24 Stunden vor Dienstbeginn nicht mehr selbst auf Homeoffice geändert oder entfernt werden. Bei Krankheit oder anderen Gründen muss der Teamleiter bestätigen (ist er abwesend, die Stellvertretung oder die Abteilungsleitung) – bis dahin bleibt der Bürotag bestehen.</small>
             <textarea rows={2} maxLength={300} placeholder="Grund, z. B. Krankheit (wird an den Teamleiter gesendet)" value={reason} onChange={(e) => setReason(e.target.value)} />
           </div>
         </div>
