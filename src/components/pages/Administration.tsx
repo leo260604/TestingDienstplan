@@ -560,6 +560,7 @@ function TeamEditor({ team, onClose }: { team: Team; onClose: () => void }) {
                     person={emp.person}
                     presetTeams={emp.preset}
                     showRole
+                    layer
                     onSaved={afterEmp}
                     onRemoveFromTeam={caps.structure && emp.person && d.memberIds.includes(emp.person.id) ? () => emp.person && toggleMember(emp.person.id, false) : undefined}
                     onClose={() => setEmp(null)}
@@ -706,6 +707,7 @@ function AddMembersDialog({ team, color, memberIds, onAdd, onCreate, onClose }: 
       sub={team}
       icon="users"
       className="add-members-modal"
+      layer
       onClose={onClose}
       onSubmit={() => {
         if (sel.length) onAdd(sel);

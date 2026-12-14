@@ -376,7 +376,7 @@ export function Contacts() {
 }
 
 /** Mitarbeiter anlegen/bearbeiten. Die Rolle teilt nur ein Admin in der Administration zu (showRole). */
-export function EmployeeDialog({ person, onClose, onSaved, presetTeams = [], showRole = false, onRemoveFromTeam }: { person: Person | null; onClose: () => void; onSaved?: (id: string, teamNames: string[]) => void; presetTeams?: string[]; showRole?: boolean; onRemoveFromTeam?: () => void }) {
+export function EmployeeDialog({ person, onClose, onSaved, presetTeams = [], showRole = false, onRemoveFromTeam, layer = false }: { person: Person | null; onClose: () => void; onSaved?: (id: string, teamNames: string[]) => void; presetTeams?: string[]; showRole?: boolean; onRemoveFromTeam?: () => void; layer?: boolean }) {
   const { data, user, run, toast, teamColor } = useApp();
   const roleEditable = showRole && user.role === 'Admin';
   const [v, setV] = useState({
@@ -393,6 +393,7 @@ export function EmployeeDialog({ person, onClose, onSaved, presetTeams = [], sho
       title={person ? 'Mitarbeiter bearbeiten' : 'Mitarbeiter hinzufügen'}
       icon="users"
       className="form-dialog"
+      layer={layer}
       onClose={onClose}
       onSubmit={async () => {
         if (!v.name.trim()) return toast('Bitte einen Mitarbeiternamen eingeben.');

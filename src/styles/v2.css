@@ -503,3 +503,8 @@ body.cal-fitall .month-cell .calendar-assignment .ca-code{height:var(--chip);lin
 .am-empty{margin:0;padding:24px 12px;text-align:center;color:var(--muted);font-size:13px}
 .add-members-modal>form>small.muted,.add-members-modal small.muted{display:block;margin-top:8px}
 .pp-badge.is-new{background:color-mix(in srgb,var(--accent-color) 16%,transparent);color:var(--accent-color)}
+
+/* Fenster, die über einem anderen Fenster aufgehen (z. B. aus „Team bearbeiten“), liegen immer obenauf */
+.modal-backdrop.modal-layer{z-index:5200}
+/* Meldungen (z. B. Fehler beim Speichern) immer über allen Fenstern */
+.toast{z-index:6500}

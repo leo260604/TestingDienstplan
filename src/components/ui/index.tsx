@@ -1,6 +1,6 @@
 'use client';
 /* Wiederverwendbare Bausteine: Icon, Avatar, Dialoge, Auswahllisten, Schalter */
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { useApp } from '../AppProvider';
 import { initials } from '@/lib/demo-data';
 import { ColorField, DateField } from './pickers';
@@ -90,17 +90,21 @@ export function Meter({ pct, warn }: { pct: number; warn?: boolean }) {
 }
 
 /** Esc schließt; Klick auf den Hintergrund schließt */
-function useEscape(onClose: () => void) {
+function useEscape(onClose: () => void, layerRef?: RefObject<HTMLDivElement | null>) {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      if (document.querySelector('.app-dialog')) return; // Bestätigungsdialog hat Vorrang
+      if (layerRef) {
+        /* Über einem anderen Fenster geöffnet: nur das oberste schließt sich */
+        const all = document.querySelectorAll('.modal-backdrop');
+        if (all[all.length - 1] !== layerRef.current) return;
+      } else if (document.querySelector('.app-dialog')) return; // Bestätigungsdialog hat Vorrang
       e.stopPropagation();
       onClose();
     };
     document.addEventListener('keydown', key);
     return () => document.removeEventListener('keydown', key);
-  }, [onClose]);
+  }, [onClose, layerRef]);
 }
 
 /** Dialog im Stil der Eingabemasken (wp-modal) */
@@ -114,6 +118,7 @@ export function Modal({
   footer,
   onSubmit,
   headStyle,
+  layer = false,
 }: {
   title: ReactNode;
   sub?: ReactNode;
@@ -124,13 +129,17 @@ export function Modal({
   footer?: ReactNode;
   onSubmit?: () => void;
   headStyle?: CSSProperties;
+  /** über einem anderen Fenster (z. B. Team bearbeiten) öffnen */
+  layer?: boolean;
 }) {
-  useEscape(onClose);
+  const layerRef = useRef<HTMLDivElement>(null);
+  useEscape(onClose, layer ? layerRef : undefined);
   const down = useRef(false);
   const Body = onSubmit ? 'form' : 'div';
   return (
     <div
-      className="modal-backdrop"
+      ref={layer ? layerRef : undefined}
+      className={`modal-backdrop${layer ? ' modal-layer' : ''}`}
       onMouseDown={(e) => (down.current = e.target === e.currentTarget)}
       onClick={(e) => {
         if (e.target === e.currentTarget && down.current) onClose();
