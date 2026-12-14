@@ -780,8 +780,11 @@ export function Calendar({ area }: { area: Area }) {
   const dayStack = (date: string) => {
     const all = dayEntries(date);
     if ((view === 'Monat' || view === 'Woche') && prefs.expandedMonthView) return all.map((a) => dayCard(a));
-    // Reihenfolge immer wie selbst festgelegt (Team-Ansicht) – Notizen ändern sie nicht
-    const entries = all;
+    // Dienste mit persönlicher Notiz zuerst, damit die Notiz nicht hinter „+ x weitere“ verschwindet –
+    // außer für Teams mit selbst festgelegter Reihenfolge: die hat immer Vorrang
+    const ownOrder = (team: string) => (prefs.memberOrder[data.teams.find((t) => t.name === team)?.id || '']?.length || 0) > 0;
+    const hasNote = (a: Item) => a.kind === 'Dienstplan' && !(a as Entry).isAbsence && !ownOrder(a.team) && notesOf(a.employee, date).length > 0;
+    const entries = [...all.filter(hasNote), ...all.filter((a) => !hasNote(a))];
     const shown = entries.slice(0, limit),
       remaining = entries.length - shown.length;
     return (
