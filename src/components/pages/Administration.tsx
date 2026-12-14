@@ -615,6 +615,7 @@ function TeamEditor({ team, onClose }: { team: Team; onClose: () => void }) {
                   </span>
                   <div>
                     <b>Mindestbesetzung</b>
+                    <small>Wie viele Teammitglieder pro Tag mindestens Dienst haben sollen. Bei Unterbesetzung warnt der Dienstplan und das Dashboard.</small>
                   </div>
                 </div>
                 <div className="min-staff-grid">
