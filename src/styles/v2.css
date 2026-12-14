@@ -491,3 +491,11 @@ body.cal-fitall .month-cell .calendar-assignment .ca-code{height:var(--chip);lin
 .te-member-rm:hover{color:var(--red)}
 .ts-person.te-pick{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:8px}
 .te-ro .ts-person.te-member{padding:0}
+
+/* Administration: Teams per Drag & Drop in Abteilungen ziehen */
+.ta-card[draggable="true"]{cursor:grab}
+.ta-card[draggable="true"]:active{cursor:grabbing}
+.ta-card.dragging{opacity:.45;transform:scale(.98)}
+.dept-group{transition:box-shadow .15s,background .15s,border-color .15s}
+.dept-group.drop-ok{outline:2px dashed color-mix(in srgb,var(--dept,var(--accent-color)) 45%,transparent);outline-offset:3px}
+.dept-group.drop-over{outline:2px solid var(--dept,var(--accent-color));background:color-mix(in srgb,var(--dept,var(--accent-color)) 8%,transparent)}
