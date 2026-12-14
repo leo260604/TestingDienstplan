@@ -753,7 +753,6 @@ function AddMembersDialog({ team, color, memberIds, onAdd, onCreate, onClose }: 
         })}
         {!list.length && <p className="am-empty">{ql ? 'Niemand gefunden.' : 'Alle Mitarbeiter sind bereits in diesem Team.'}</p>}
       </div>
-      <small className="muted">Wird mit „Speichern“ im Team übernommen.</small>
     </Modal>
   );
 }
