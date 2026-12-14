@@ -174,7 +174,7 @@ function mayChangeEntry(c: Ctx, item: Entry, opts: { ignoreLock?: boolean } = {}
   const absenceOk = !!item.isAbsence && canCreateAbsenceFor(c, c.data.staff.find((p) => p.name === item.employee));
   const noteOk = item.kind === 'Notiz' && canNoteFor(c, item.employee);
   if (item.kind === 'Arbeitsort') return own || c.user.role === 'Admin';
-  return canManageTeam(c, item.team) || own || absenceOk || noteOk || (!item.isAbsence && item.kind !== 'Arbeitsort' && canEditEntry(c, item.team, item.employee, areaOf(item)));
+  return canManageTeam(c, item.team) || own || absenceOk || noteOk || (!item.isAbsence && canEditEntry(c, item.team, item.employee, areaOf(item)));
 }
 
 /* ---------------- Löschen ---------------- */

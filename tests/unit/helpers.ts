@@ -19,7 +19,6 @@ export function demoCtx(userName = 'Alex Gruber', entries: Entry[] = []): Ctx {
     workplaceRequests: [],
     notifications: [],
     auditLog: [],
-    exportLog: [],
     settings: { features: {}, cockpitLink: {} },
   };
   const p = d.staff.find((x) => x.name === userName)!;

@@ -237,7 +237,7 @@ export function Calendar({ area }: { area: Area }) {
     const absenceOk = !!a.isAbsence && canCreateAbsenceFor(ctx, data.staff.find((p) => p.name === a.employee));
     if (a.kind === 'Arbeitsort') return own || user.role === 'Admin';
     if (!a.isAbsence && user.role === 'Mitarbeiter') return false;
-    return canManageTeam(ctx, a.team) || own || absenceOk || (!a.isAbsence && a.kind !== 'Arbeitsort' && canEditEntry(ctx, a.team, a.employee, areaOf(a)));
+    return canManageTeam(ctx, a.team) || own || absenceOk || (!a.isAbsence && canEditEntry(ctx, a.team, a.employee, areaOf(a)));
   };
   const askDelete = async (a: Entry) => {
     if (!mayDelete(a)) return toast('Du darfst diesen Eintrag nicht löschen.');
