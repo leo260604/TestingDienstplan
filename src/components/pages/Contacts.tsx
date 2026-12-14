@@ -5,7 +5,9 @@ import { useApp } from '../AppProvider';
 import { Avatar, Field, FilterDropdown, Heading, Icon, Modal, ModalActions, MultiPick, Picker, resizeImage } from '../ui';
 import { canEdit } from '@/lib/access';
 import { roleLabel, visibleRole } from '@/lib/permissions';
-import { downloadCsv } from '@/lib/export/csv';
+import { downloadCsv, safeFileName, saveFile } from '@/lib/export/csv';
+import { makePdf, makeXlsx } from '@/lib/export/formats';
+import { ExportFormatButton, type ExportFmt } from '../ui/ExportFormat';
 import { deleteEmployees, saveEmployee } from '@/server/actions/admin';
 import { logExport } from '@/server/actions/account';
 import type { Person } from '@/lib/types';
@@ -14,7 +16,7 @@ import { PresenceDot, PresenceLabel, usePresence } from '../Presence';
 const teamsCall = (n: string) => `https://teams.microsoft.com/l/call/0/0?users=4:${encodeURIComponent(n.replace(/[^\d+]/g, ''))}`;
 
 export function Contacts() {
-  const { ctx, data, user, prefs, setPrefs, toast, run, ask, teamColor } = useApp();
+  const { ctx, data, user, f, prefs, setPrefs, toast, run, ask, teamColor } = useApp();
   const admin = user.role === 'Admin';
   const editable = canEdit(ctx, 'Kontakte') || admin;
   const [q, setQ] = useState('');
@@ -149,22 +151,28 @@ export function Contacts() {
       </button>
     </th>
   );
+  /* Kontakte als PDF, Excel oder CSV (wie Audit Log) */
+  const exportContacts = (fmt: ExportFmt) => {
+    const head = ['Name', 'Rolle', 'Teams', 'Teams-Telefonnummer', 'Bereitschaftsnummer', 'E-Mail'];
+    const rows = [...data.staff]
+      .sort((a, b) => a.name.localeCompare(b.name, 'de'))
+      .map((s) => [s.name, roleLabel(visibleRole(s.role, user.role)), teamsOf(s).map((t) => t.name).join(', '), s.teamsPhone || '', s.phone || '', s.email || '']);
+    const title = 'Kontakte';
+    const sub = `${rows.length.toLocaleString(f.locale)} Mitarbeiter · Stand ${f.fmtDateTime(new Date().getTime())}`;
+    let size = 0;
+    if (fmt === 'CSV') size = downloadCsv([head, ...rows], 'kontakte.csv');
+    else if (fmt === 'XLSX') size = saveFile(safeFileName(title) + '.xlsx', makeXlsx(title, [head, ...rows], { title, subtitle: sub }));
+    else size = saveFile(safeFileName(title) + '.pdf', makePdf(title, sub, head, rows, [2, 1.4, 2.4, 1.6, 1.6, 2.6], { author: user.name }));
+    void logExport({ report: 'Kontakte', format: fmt, rows: rows.length, status: 'Erfolgreich', size });
+    toast(`Kontakte als ${fmt === 'XLSX' ? 'Excel' : fmt} exportiert.`);
+  };
   return (
     <>
       <Heading
         title="Kontakte"
         actions={
           <>
-            <button
-              className="btn"
-              onClick={() => {
-                downloadCsv([['Name', 'Rolle', 'Teams', 'Teams-Telefonnummer', 'Bereitschaftsnummer', 'E-Mail'], ...data.staff.map((s) => [s.name, visibleRole(s.role, user.role), teamsOf(s).map((t) => t.name).join(', '), s.teamsPhone, s.phone, s.email])], 'kontakte.csv');
-                void logExport({ report: 'Kontakte', format: 'CSV', rows: data.staff.length, status: 'Erfolgreich' });
-                toast('Kontakte exportiert.');
-              }}
-            >
-              CSV exportieren
-            </button>
+            <ExportFormatButton label="Exportieren" title="Kontakte exportieren" sub={`${data.staff.length.toLocaleString(f.locale)} Mitarbeiter · vollständige Liste`} onExport={exportContacts} />
             {editable && (
               <button className="btn primary" onClick={() => setEdit('new')}>
                 ＋ Mitarbeiter hinzufügen
