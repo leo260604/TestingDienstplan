@@ -397,13 +397,11 @@ function TeamEditor({ team, onClose }: { team: Team; onClose: () => void }) {
   const [mq, setMq] = useState('');
   /* Mitglieder: nur das Team; „+“ öffnet die Auswahl weiterer Mitarbeiter, ein Klick öffnet den Mitarbeiter (wie in den Kontakten) */
   const [adding, setAdding] = useState(false);
-  const [aq, setAq] = useState('');
   const [emp, setEmp] = useState<{ person: Person | null; preset: string[] } | null>(null);
   const canEmp = user.role === 'Admin' || canEdit(ctx, 'Kontakte');
   const others = data.teams.map((t) => ({ id: t.id, color: teamColor(t), name: t.name }));
   const mem = data.staff.filter((p) => d.memberIds.includes(p.id)).sort((a, b) => a.name.localeCompare(b.name, 'de'));
   const people = mem.filter((p) => !mq || p.name.toLowerCase().includes(mq.toLowerCase()));
-  const candidates = data.staff.filter((p) => !d.memberIds.includes(p.id) && (!aq || p.name.toLowerCase().includes(aq.toLowerCase()))).sort((a, b) => a.name.localeCompare(b.name, 'de'));
   /* Nach dem Speichern im Mitarbeiter-Dialog die Mitgliedschaft im Entwurf nachziehen, damit „Speichern“ sie nicht überschreibt */
   const afterEmp = (id: string, teamNames: string[]) => {
     const on = teamNames.includes(team.name);
@@ -420,6 +418,18 @@ function TeamEditor({ team, onClose }: { team: Team; onClose: () => void }) {
     if (on && p?.role === 'Deputy' && !deputyId) deputyId = id;
     setD({ ...d, memberIds, leaderId, deputyId });
   };
+  /* Mehrere auf einmal hinzufügen (Teamleiter/Stellvertretung übernehmen ihre Funktion, wenn sie noch frei ist) */
+  const addMembers = (ids: string[]) => {
+    let { leaderId, deputyId } = d;
+    const fresh = ids.filter((id) => !d.memberIds.includes(id));
+    fresh.forEach((id) => {
+      const role = data.staff.find((x) => x.id === id)?.role;
+      if (role === 'Teamleiter' && !leaderId) leaderId = id;
+      if (role === 'Deputy' && !deputyId) deputyId = id;
+    });
+    setD({ ...d, memberIds: [...d.memberIds, ...fresh], leaderId, deputyId });
+  };
+  const unsaved = (id: string) => !team.memberIds.includes(id);
   return (
     <div className="modal-backdrop app-dialog" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal te-modal" role="dialog" aria-modal="true" style={{ '--team': d.color } as CSSProperties}>
@@ -479,45 +489,12 @@ function TeamEditor({ team, onClose }: { team: Team; onClose: () => void }) {
                 </label>
                 <span className="pill teal">{d.memberIds.length} im Team</span>
                 {caps.structure && (
-                  <button type="button" className={`btn small ${adding ? '' : 'primary'}`} aria-expanded={adding} onClick={() => setAdding(!adding)}>
-                    {!adding && <Icon name="plus" />}
-                    {adding ? 'Fertig' : 'Hinzufügen'}
+                  <button type="button" className="btn small primary" onClick={() => setAdding(true)}>
+                    <Icon name="plus" />
+                    Hinzufügen
                   </button>
                 )}
               </div>
-              {adding && (
-                <div className="te-add">
-                  <label className="team-dd-search">
-                    <Icon name="search" />
-                    <input type="search" autoFocus placeholder="Mitarbeiter zum Hinzufügen suchen …" value={aq} onChange={(e) => setAq(e.target.value)} />
-                  </label>
-                  <div className="ts-list te-mlist">
-                    {candidates.map((p) => {
-                      const other = data.teams.filter((o) => o.memberIds.includes(p.id)).map((o) => o.name).join(', ');
-                      return (
-                        <button type="button" className="ts-person te-pick" key={p.id} onClick={() => (canEmp ? setEmp({ person: p, preset: [team.name] }) : toggleMember(p.id, true))}>
-                          <Avatar name={p.name} color={d.color} size={28} />
-                          <span className="pp-txt">
-                            <b>{p.name}</b>
-                            <small>
-                              {roleLabel(p.role)}
-                              {other ? ' · in ' + other : ''}
-                            </small>
-                          </span>
-                          <Icon name="plus" />
-                        </button>
-                      );
-                    })}
-                    {!candidates.length && <p className="muted small">Keine weiteren Mitarbeiter gefunden.</p>}
-                  </div>
-                  {canEmp && (
-                    <button type="button" className="btn" onClick={() => setEmp({ person: null, preset: [team.name] })}>
-                      <Icon name="plus" />
-                      Neuen Mitarbeiter anlegen
-                    </button>
-                  )}
-                </div>
-              )}
               <div className={`ts-list te-mlist ${caps.structure ? '' : 'te-ro'}`}>
                 {people.map((p) => {
                   const other = data.teams.filter((o) => o.id !== team.id && o.memberIds.includes(p.id)).map((o) => o.name).join(', ');
@@ -542,6 +519,7 @@ function TeamEditor({ team, onClose }: { team: Team; onClose: () => void }) {
                             {other ? ' · auch in ' + other : ''}
                           </small>
                         </span>
+                        {unsaved(p.id) && <em className="pp-badge is-new" title="Wird mit „Speichern“ übernommen">Neu</em>}
                         {role && <em className="pp-badge">{role}</em>}
                       </button>
                     </div>
@@ -554,6 +532,28 @@ function TeamEditor({ team, onClose }: { team: Team; onClose: () => void }) {
                   <Icon name="lock" /> Mitglieder kann nur die Administration (Admin/Abteilungsleitung) ändern.
                 </small>
               )}
+              {adding &&
+                createPortal(
+                  <AddMembersDialog
+                    team={team.name}
+                    color={d.color}
+                    memberIds={d.memberIds}
+                    onAdd={(ids) => {
+                      addMembers(ids);
+                      setAdding(false);
+                    }}
+                    onCreate={
+                      canEmp
+                        ? () => {
+                            setAdding(false);
+                            setEmp({ person: null, preset: [team.name] });
+                          }
+                        : undefined
+                    }
+                    onClose={() => setAdding(false)}
+                  />,
+                  document.body,
+                )}
               {emp &&
                 createPortal(
                   <EmployeeDialog
@@ -684,6 +684,75 @@ function TeamEditor({ team, onClose }: { team: Team; onClose: () => void }) {
         </div>
       </div>
     </div>
+  );
+}
+
+/* ======================= Mitglieder hinzufügen ======================= */
+function AddMembersDialog({ team, color, memberIds, onAdd, onCreate, onClose }: { team: string; color: string; memberIds: string[]; onAdd: (ids: string[]) => void; onCreate?: () => void; onClose: () => void }) {
+  const { data } = useApp();
+  const [q, setQ] = useState('');
+  const [sel, setSel] = useState<string[]>([]);
+  const teamsOf = (id: string) => data.teams.filter((t) => t.memberIds.includes(id)).map((t) => t.name);
+  const ql = q.trim().toLowerCase();
+  /* Wer noch in keinem Team ist, steht oben – danach alphabetisch */
+  const list = data.staff
+    .filter((p) => !memberIds.includes(p.id))
+    .filter((p) => !ql || [p.name, roleLabel(p.role), ...teamsOf(p.id)].join(' ').toLowerCase().includes(ql))
+    .sort((a, b) => Number(teamsOf(a.id).length > 0) - Number(teamsOf(b.id).length > 0) || a.name.localeCompare(b.name, 'de'));
+  const toggle = (id: string) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  return (
+    <Modal
+      title="Mitglieder hinzufügen"
+      sub={team}
+      icon="users"
+      className="add-members-modal"
+      onClose={onClose}
+      onSubmit={() => {
+        if (sel.length) onAdd(sel);
+      }}
+      footer={
+        <ModalActions
+          onCancel={onClose}
+          okLabel={sel.length ? `${sel.length} hinzufügen` : 'Hinzufügen'}
+          disabled={!sel.length}
+          left={
+            onCreate ? (
+              <button type="button" className="btn ghost" onClick={onCreate}>
+                <Icon name="plus" />
+                Neuer Mitarbeiter
+              </button>
+            ) : undefined
+          }
+        />
+      }
+    >
+      <label className="team-dd-search am-search">
+        <Icon name="search" />
+        <input type="search" autoFocus placeholder="Name, Rolle oder Team suchen …" value={q} onChange={(e) => setQ(e.target.value)} />
+      </label>
+      <div className="ts-list am-list" style={{ '--team': color } as CSSProperties}>
+        {list.map((p) => {
+          const teams = teamsOf(p.id);
+          return (
+            <label className="ts-person am-person" key={p.id}>
+              <input type="checkbox" checked={sel.includes(p.id)} onChange={() => toggle(p.id)} />
+              <span className="swap-check-box">
+                <Icon name="check" />
+              </span>
+              <Avatar name={p.name} color={color} size={30} />
+              <span className="pp-txt">
+                <b>{p.name}</b>
+                <small>
+                  {roleLabel(p.role)} · {teams.length ? teams.join(', ') : 'noch in keinem Team'}
+                </small>
+              </span>
+            </label>
+          );
+        })}
+        {!list.length && <p className="am-empty">{ql ? 'Niemand gefunden.' : 'Alle Mitarbeiter sind bereits in diesem Team.'}</p>}
+      </div>
+      <small className="muted">Wird mit „Speichern“ im Team übernommen.</small>
+    </Modal>
   );
 }
 

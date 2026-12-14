@@ -477,17 +477,11 @@ body.cal-fitall .month-cell .calendar-assignment .ca-code{height:var(--chip);lin
 
 /* Administration → Team → Mitglieder: nur Teammitglieder, „Hinzufügen“-Auswahl, Klick öffnet den Mitarbeiter */
 .te-mhead .btn.small{flex:none;height:32px}
-.te-add{display:flex;flex-direction:column;gap:8px;margin:0 0 12px;padding:10px;border:1px dashed color-mix(in srgb,var(--team,var(--accent-color)) 45%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--team,var(--accent-color)) 5%,var(--surface))}
-.te-add .te-mlist{max-height:220px}
-.te-add>.btn{align-self:flex-start}
-.ts-person.te-pick{width:100%;border:0;background:transparent;text-align:left;cursor:pointer;font:inherit;color:inherit}
-.ts-person.te-pick>.ic:last-child{margin-left:auto;width:16px;height:16px;color:var(--team,var(--accent-color))}
-.ts-person.te-pick:hover,.te-member-open:not(:disabled):hover{background:color-mix(in srgb,var(--team,var(--accent-color)) 9%,transparent)}
+.te-member-open:not(:disabled):hover{background:color-mix(in srgb,var(--team,var(--accent-color)) 9%,transparent)}
 .ts-person.te-member{display:flex;align-items:center;gap:4px;padding:0}
 .te-member-open{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:6px 8px;border:0;border-radius:10px;background:transparent;text-align:left;font:inherit;color:inherit;cursor:pointer}
 .te-member-open:disabled{cursor:default}
 .te-member-open .pp-txt{min-width:0;flex:1}
-.ts-person.te-pick{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:8px}
 .te-ro .ts-person.te-member{padding:0}
 
 /* Administration: Teams per Drag & Drop in Abteilungen ziehen */
@@ -497,3 +491,15 @@ body.cal-fitall .month-cell .calendar-assignment .ca-code{height:var(--chip);lin
 .dept-group{transition:box-shadow .15s,background .15s,border-color .15s}
 .dept-group.drop-ok{outline:2px dashed color-mix(in srgb,var(--dept,var(--accent-color)) 45%,transparent);outline-offset:3px}
 .dept-group.drop-over{outline:2px solid var(--dept,var(--accent-color));background:color-mix(in srgb,var(--dept,var(--accent-color)) 8%,transparent)}
+
+/* Mitglieder hinzufügen (eigenes Popup): Suche, Mehrfachauswahl, eigene Bildlaufleiste */
+.add-members-modal .am-search{margin-bottom:10px}
+.add-members-modal .am-list{max-height:min(52vh,440px);min-height:160px;overflow-y:auto;overscroll-behavior:contain;gap:2px}
+.modal label.ts-person.am-person{padding:7px 10px;border-radius:9px;transition:background .12s}
+.modal label.ts-person.am-person:hover{background:color-mix(in srgb,var(--team,var(--accent-color)) 8%,transparent)}
+.modal label.ts-person.am-person:has(input:checked){background:color-mix(in srgb,var(--team,var(--accent-color)) 14%,transparent)}
+.am-person .pp-txt{min-width:0}
+.am-person .pp-txt small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.am-empty{margin:0;padding:24px 12px;text-align:center;color:var(--muted);font-size:13px}
+.add-members-modal>form>small.muted,.add-members-modal small.muted{display:block;margin-top:8px}
+.pp-badge.is-new{background:color-mix(in srgb,var(--accent-color) 16%,transparent);color:var(--accent-color)}
