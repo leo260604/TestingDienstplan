@@ -22,7 +22,6 @@ import {
   tRange,
   entrySeries,
   sameSeries,
-  shiftCode,
 } from '@/lib/entries';
 import { absenceTeamFor, absenceTeams, canCreateAbsenceFor, entryTeams, manageableTeams, rotationMembers, selfOnly, standbyRotationMembers, teamSettings } from '@/lib/access';
 import { createAbsence, deleteEntriesFor, deleteEntryRange, runDutyRotation, runStandbyRotation, saveDuty, saveRotationSettings, saveWorkplace } from '@/server/actions/entries';
@@ -227,12 +226,6 @@ export function DutyDialog({ area, preset, onClose, head, modalClass = '' }: { a
           <Picker value={employee} onChange={setEmployee} options={people.map((p) => ({ value: p.name, label: p.name, sub: p.role, pic: 'person', color: teamColor(t) }))} placeholder="Mitarbeiter auswählen" empty="Keine Mitarbeiter in diesem Team" search="Name suchen …" />
         </Field>
       </div>
-      {existing.length > 0 && (
-        <p className="exist-hint">
-          <Icon name="alert" />
-          {employee} hat im Zeitraum schon {existing.length} {sb ? (existing.length === 1 ? 'Bereitschaft' : 'Bereitschaften') : existing.length === 1 ? 'Dienst' : 'Dienste'} ({[...new Set(existing.map((a) => shiftCode(a.shift) || a.shift))].join(', ')}). Unten links kannst du sie löschen.
-        </p>
-      )}
       <Field label={sb ? 'Bereitschaftszeit' : 'Dienst'}>
         <Picker
           value={serviceId}
