@@ -587,7 +587,6 @@ function TeamEditor({ team, onClose }: { team: Team; onClose: () => void }) {
                     <b className="sr-only">Diensttausch aktiv</b>
                   </label>
                 </div>
-                <p className="ts-note">{d.settings.swap ? 'Aktiviert – „Dienst tauschen“ ist im ⋯-Menü der Dienste verfügbar.' : 'Deaktiviert – in diesem Team sind keine Tauschanfragen möglich.'}</p>
               </section>
               <section className="ts-block">
                 <div className="ts-block-head">
@@ -606,7 +605,6 @@ function TeamEditor({ team, onClose }: { team: Team; onClose: () => void }) {
                     <b className="sr-only">Bürotag-Sperre aktiv</b>
                   </label>
                 </div>
-                <p className="ts-note">{d.settings.officeLock ? 'Aktiviert – Änderungen kurz vor Dienstbeginn müssen vom Teamleiter bestätigt werden.' : 'Deaktiviert – Bürotage können jederzeit selbst geändert werden.'}</p>
               </section>
               <SelfRule icon="cal" label="Dienste selbst eintragen" desc="Wer eigene Dienste im Dienstplan anlegen und bearbeiten darf." name="selfDuty" mode={d.settings.selfDuty} ids={d.settings.selfDutyIds} onMode={(selfDuty) => setS({ selfDuty })} onIds={(selfDutyIds) => setS({ selfDutyIds })} mem={mem} color={d.color} editable={caps.settings} />
               <SelfRule icon="moon" label="Bereitschaft selbst eintragen" desc="Wer eigene Bereitschaften anlegen und bearbeiten darf." name="selfStandby" mode={d.settings.selfStandby} ids={d.settings.selfStandbyIds} onMode={(selfStandby) => setS({ selfStandby })} onIds={(selfStandbyIds) => setS({ selfStandbyIds })} mem={mem} color={d.color} editable={caps.settings} />
@@ -617,7 +615,6 @@ function TeamEditor({ team, onClose }: { team: Team; onClose: () => void }) {
                   </span>
                   <div>
                     <b>Mindestbesetzung</b>
-                    <small>Wie viele Teammitglieder pro Tag mindestens Dienst haben sollen. Bei Unterbesetzung warnt der Dienstplan und das Dashboard.</small>
                   </div>
                 </div>
                 <div className="min-staff-grid">
@@ -641,9 +638,6 @@ function TeamEditor({ team, onClose }: { team: Team; onClose: () => void }) {
                     </label>
                   ))}
                 </div>
-                <p className="ts-note">
-                  {(d.settings.minStaff || []).some((n) => n > 0) ? `Gezählt werden Teammitglieder mit Dienst – ganztägig Abwesende zählen nicht. 0 = keine Vorgabe.` : 'Keine Vorgabe – es wird nicht gewarnt. 0 = keine Vorgabe.'}
-                </p>
               </section>
             </div>
           )}
@@ -739,9 +733,7 @@ function SelfRule({ icon, label, desc, name, mode, ids, onMode, onIds, mem, colo
             )}
           </div>
         </div>
-      ) : (
-        <p className="ts-note">{mode === 'all' ? `Alle ${mem.length} Mitglieder dürfen ihre eigenen Einträge anlegen, ändern und löschen.` : 'Nur Teamleitung und Stellvertretung tragen ein.'}</p>
-      )}
+      ) : null}
     </section>
   );
 }
