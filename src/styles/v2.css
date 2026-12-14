@@ -421,3 +421,4 @@ body.dark-mode .wp-lock>.ic{color:#f0c419}
 body.cal-fitall .month-cell .calendar-assignment .ca-note-ic{right:calc(var(--fa-f) * 1.6 + 8px);bottom:auto;top:50%;transform:translateY(-50%)}
 body.cal-fitall .month-cell .calendar-assignment .duty-actions{top:50%;right:2px;transform:translateY(-50%)}
 body.cal-fitall .month-cell .calendar-assignment .duty-actions>summary{width:calc(var(--fa-f) * 1.6);height:calc(var(--fa-f) * 1.6);font-size:var(--fa-f)}
+body.cal-fitall .month-cell .calendar-assignment:has(.ca-note-ic){padding-right:calc(var(--fa-f) * 3.3 + 10px)}
