@@ -460,3 +460,13 @@ body.cal-fitall .month-cell .calendar-assignment>:is(.ca-wp,.ca-note-ic) .ic{wid
 :is(.month-cell,.week-day-cell) .calendar-assignment>.duty-actions>.duty-actions-sum{width:var(--chip);height:var(--chip);line-height:1}
 /* „Erweitert“: Kürzel bekam dort eine automatische Höhe – jetzt wie die Symbole */
 body.cal-fitall .month-cell .calendar-assignment .ca-code{height:var(--chip);line-height:1}
+
+/* Filter im Menü „Aktionen“ (Legende entfällt) */
+.dp-sheet-sec{padding:8px 10px 4px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.cal-filterbar.dp-sheet-filters{display:flex;flex-direction:column;align-items:stretch;gap:8px;margin:0;padding:4px 8px 8px;border-bottom:1px solid var(--line-2)}
+.dp-sheet-filters .search-field{width:100%;min-width:0;max-width:none}
+.dp-sheet-filters>*{width:100%;justify-content:flex-start}
+.dp-sheet-filters .link-btn{width:auto;align-self:flex-start}
+.dp-pop .dp-sheet{width:340px}
+.dp-actions-toggle{position:relative}
+.dp-filter-dot{position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--accent-color);box-shadow:0 0 0 2px var(--surface)}

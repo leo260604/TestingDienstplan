@@ -654,11 +654,16 @@ export function Calendar({ area }: { area: Area }) {
         onContextMenu={(e) => entryCtx(e, a)}
       >
         {c && !a.isAbsence && <span className="conflict-indicator">⚠ Konflikt</span>}
-        {a.kind === 'Bereitschaft' ? isDuty && <span className="standby-indicator">◷ Bereitschaft</span> : a.kind === 'Arbeitsort' ? <span className="workplace-indicator">⌂ {a.shift}</span> : null}
+        {a.kind === 'Bereitschaft' && isDuty && <span className="standby-indicator">◷ Bereitschaft</span>}
         <b className="ca-emp">
           <span>{a.employee}</span>
         </b>
-        {isDuty && !a.isAbsence && ((a.start && a.end) || isVariableStandby(a)) ? (
+        {a.kind === 'Arbeitsort' ? (
+          /* Nur Arbeitsort (kein Dienst): gleich wie beim Dienst – Symbol neben dem Namen */
+          <span className={`ca-wp ${a.shift === 'Homeoffice' ? 'is-home' : 'is-office'}`} aria-label={`Arbeitsort: ${a.shift}`}>
+            <Icon name={a.shift === 'Homeoffice' ? 'home' : 'build'} />
+          </span>
+        ) : isDuty && !a.isAbsence && ((a.start && a.end) || isVariableStandby(a)) ? (
           /* Nur das Kürzel – Dienstname und Dienstzeit beim Darüberfahren */
           <span className="ca-shift ca-shift-row ca-code-only">
             {code ? <span className="ca-code">{code}</span> : <span className="ca-shift-name">{a.shift}</span>}
@@ -1070,7 +1075,6 @@ export function Calendar({ area }: { area: Area }) {
     if (canManageAny) actions.push({ id: 'week-templates', label: 'Wochenvorlagen', icon: 'copy', desc: 'Musterwoche speichern & auf andere Wochen anwenden', run: () => setDlg({ t: 'templates' }) });
     if (canAdd) actions.push({ id: 'add', label: 'Bereitschaft einteilen', icon: 'plus', desc: 'Neue Bereitschaft einteilen', primary: true, run: () => setDlg({ t: 'duty', preset: { date: isoDate(new Date()) } }) });
   }
-  const secondary = actions.filter((a) => !a.primary).length;
   /* „Aktionen“: am PC Dropdown unter dem Button (ohne Hauptaktion), am Handy Bottom-Sheet */
   const actToggle = useRef<HTMLButtonElement>(null);
   const [actPop, setActPop] = useState<{ top: number; right: number } | null>(null);
@@ -1126,6 +1130,59 @@ export function Calendar({ area }: { area: Area }) {
     return a && !a.isAbsence && teamOk(a.team);
   }).length;
   const memberOptions = data.staff.filter((s) => !calTeams.length || data.teams.some((t) => calTeams.includes(t.name) && t.memberIds.includes(s.id)));
+  /* Filter (Suche, Teams, Konflikte) – im Menü „Aktionen“ */
+  const filtersActive = member !== 'Alle Mitarbeiter' || calTeams.length > 0 || onlyConflicts;
+  const filterUI = (
+    <div className="cal-filterbar dp-sheet-filters">
+          <label className="search-field">
+            <Icon name="search" />
+            <input
+              type="search"
+              list={`member-options-${area}`}
+              placeholder="Mitarbeiter suchen …"
+              defaultValue={member === 'Alle Mitarbeiter' ? '' : member}
+              key={member}
+              autoComplete="off"
+              onChange={(e) => {
+                const v = e.target.value.trim();
+                if (!v) set({ member: 'Alle Mitarbeiter' });
+                else if (data.staff.some((s) => s.name === v)) set({ member: v });
+              }}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter') return;
+                const v = (e.target as HTMLInputElement).value.trim();
+                if (v && v !== 'Alle Mitarbeiter' && !data.staff.some((s) => s.name === v)) toast('Kein Mitarbeiter mit diesem Namen gefunden.');
+              }}
+            />
+            <datalist id={`member-options-${area}`}>
+              <option value="Alle Mitarbeiter" />
+              {memberOptions.map((s) => (
+                <option key={s.id} value={s.name} />
+              ))}
+            </datalist>
+          </label>
+          <TeamFilter
+            teams={data.teams.map((t) => ({ name: t.name, color: teamColor(t) }))}
+            selected={calTeams}
+            count={(nm) => data.teams.find((t) => t.name === nm)?.memberIds.length || 0}
+            onChange={(next) => {
+              const keepMember = member === 'Alle Mitarbeiter' || !next.length || data.staff.some((s) => s.name === member && data.teams.some((t) => next.includes(t.name) && t.memberIds.includes(s.id)));
+              set({ teams: next, ...(keepMember ? {} : { member: 'Alle Mitarbeiter' }) });
+            }}
+          />
+          {isDuty && (
+            <button type="button" className={`chip ${onlyConflicts ? 'active warn' : ''}`} onClick={() => set({ onlyConflicts: !onlyConflicts })}>
+              <Icon name="alert" />
+              Nur Konflikte{conflicts.size ? ` · ${conflictCount}` : ''}
+            </button>
+          )}
+          {(member !== 'Alle Mitarbeiter' || calTeams.length > 0 || onlyConflicts) && (
+            <button type="button" className="link-btn" onClick={() => set({ teams: [], onlyConflicts: false, member: 'Alle Mitarbeiter' })}>
+              Filter zurücksetzen
+            </button>
+          )}
+    </div>
+  );
 
   /* ===== Kalender einpassen (wie bisher): Seite ohne Scrollen, was nicht passt steht unter „+ x weitere“ =====
      Woche: Kalender so hoch wie das Fenster, Anzahl sichtbarer Einträge aus dem gemessenen Platz pro Tag.
@@ -1391,7 +1448,7 @@ export function Calendar({ area }: { area: Area }) {
             </button>
             {actions.length > 0 && (
               <>
-                {secondary > 0 && (
+                {(
                   <button
                     ref={actToggle}
                     type="button"
@@ -1402,6 +1459,7 @@ export function Calendar({ area }: { area: Area }) {
                   >
                     <Icon name="grid" className="dp-act-ic" />
                     <span>Aktionen</span>
+                    {filtersActive && <i className="dp-filter-dot" aria-label="Filter aktiv" />}
                     <Icon name="down" className="dp-act-caret" />
                   </button>
                 )}
@@ -1415,72 +1473,6 @@ export function Calendar({ area }: { area: Area }) {
                   ))}
               </>
             )}
-          </div>
-        </div>
-        <div className="cal-filterbar">
-          <label className="search-field">
-            <Icon name="search" />
-            <input
-              type="search"
-              list={`member-options-${area}`}
-              placeholder="Mitarbeiter suchen …"
-              defaultValue={member === 'Alle Mitarbeiter' ? '' : member}
-              key={member}
-              autoComplete="off"
-              onChange={(e) => {
-                const v = e.target.value.trim();
-                if (!v) set({ member: 'Alle Mitarbeiter' });
-                else if (data.staff.some((s) => s.name === v)) set({ member: v });
-              }}
-              onKeyDown={(e) => {
-                if (e.key !== 'Enter') return;
-                const v = (e.target as HTMLInputElement).value.trim();
-                if (v && v !== 'Alle Mitarbeiter' && !data.staff.some((s) => s.name === v)) toast('Kein Mitarbeiter mit diesem Namen gefunden.');
-              }}
-            />
-            <datalist id={`member-options-${area}`}>
-              <option value="Alle Mitarbeiter" />
-              {memberOptions.map((s) => (
-                <option key={s.id} value={s.name} />
-              ))}
-            </datalist>
-          </label>
-          <TeamFilter
-            teams={data.teams.map((t) => ({ name: t.name, color: teamColor(t) }))}
-            selected={calTeams}
-            count={(nm) => data.teams.find((t) => t.name === nm)?.memberIds.length || 0}
-            onChange={(next) => {
-              const keepMember = member === 'Alle Mitarbeiter' || !next.length || data.staff.some((s) => s.name === member && data.teams.some((t) => next.includes(t.name) && t.memberIds.includes(s.id)));
-              set({ teams: next, ...(keepMember ? {} : { member: 'Alle Mitarbeiter' }) });
-            }}
-          />
-          {isDuty && (
-            <button type="button" className={`chip ${onlyConflicts ? 'active warn' : ''}`} onClick={() => set({ onlyConflicts: !onlyConflicts })}>
-              <Icon name="alert" />
-              Nur Konflikte{conflicts.size ? ` · ${conflictCount}` : ''}
-            </button>
-          )}
-          {(member !== 'Alle Mitarbeiter' || calTeams.length > 0 || onlyConflicts) && (
-            <button type="button" className="link-btn" onClick={() => set({ teams: [], onlyConflicts: false, member: 'Alle Mitarbeiter' })}>
-              Filter zurücksetzen
-            </button>
-          )}
-          <div className="legend push-right">
-            <span>
-              <Dot color="#3974c6" />
-              Dienst
-            </span>
-            <span>
-              <i className="lg-standby" />
-              Bereitschaft
-            </span>
-            <span>
-              <i className="lg-absence">Abw.</i>Abwesenheit
-            </span>
-            <span>
-              <Icon name="home" />
-              Homeoffice
-            </span>
           </div>
         </div>
         <div ref={cardRef} className={`calendar-card ${view === 'Monat' ? 'month-compact-card' : ''} view-${view.toLowerCase()}`} onMouseOver={trackHover} onMouseLeave={() => (hover.current = {})} onClick={(e) => selected && !(e.target as HTMLElement).closest('[data-entry-id]') && setSelected('')}>
@@ -1525,6 +1517,9 @@ export function Calendar({ area }: { area: Area }) {
                 ×
               </button>
             </div>
+            <div className="dp-sheet-sec">Filter</div>
+            {filterUI}
+            <div className="dp-sheet-sec">Aktionen</div>
             <div className="dp-sheet-list">
               {actions.filter((a) => !actPop || !a.primary).map((a) => (
                 <button
