@@ -58,7 +58,6 @@ export const PAGE_ROUTES: Record<Page, string> = {
   'Bereitschaft verwalten': '/bereitschaft-verwalten',
   'Team Berechtigungen': '/berechtigungen',
   'Audit Log': '/audit-log',
-  'Export Audit': '/export-audit',
   Einstellungen: '/einstellungen',
   Hilfe: '/hilfe',
 };

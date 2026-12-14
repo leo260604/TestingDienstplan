@@ -470,3 +470,24 @@ body.cal-fitall .month-cell .calendar-assignment .ca-code{height:var(--chip);lin
 .dp-pop .dp-sheet{width:340px}
 .dp-actions-toggle{position:relative}
 .dp-filter-dot{position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--accent-color);box-shadow:0 0 0 2px var(--surface)}
+
+/* Audit Log: Exporte (früher eigene Seite „Export Audit“) */
+.act-exportiert{--c:#7a5bc7}
+.log-icon.act-exportiert{background:color-mix(in srgb,#7a5bc7 14%,transparent);color:#7a5bc7}
+
+/* Administration → Team → Mitglieder: nur Teammitglieder, „Hinzufügen“-Auswahl, Klick öffnet den Mitarbeiter */
+.te-mhead .btn.small{flex:none;height:32px}
+.te-add{display:flex;flex-direction:column;gap:8px;margin:0 0 12px;padding:10px;border:1px dashed color-mix(in srgb,var(--team,var(--accent-color)) 45%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--team,var(--accent-color)) 5%,var(--surface))}
+.te-add .te-mlist{max-height:220px}
+.te-add>.btn{align-self:flex-start}
+.ts-person.te-pick{width:100%;border:0;background:transparent;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.ts-person.te-pick>.ic:last-child{margin-left:auto;width:16px;height:16px;color:var(--team,var(--accent-color))}
+.ts-person.te-pick:hover,.te-member-open:not(:disabled):hover{background:color-mix(in srgb,var(--team,var(--accent-color)) 9%,transparent)}
+.ts-person.te-member{display:flex;align-items:center;gap:4px;padding:0}
+.te-member-open{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:6px 8px;border:0;border-radius:10px;background:transparent;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.te-member-open:disabled{cursor:default}
+.te-member-open .pp-txt{min-width:0;flex:1}
+.te-member-rm{flex:none;width:28px;height:28px;font-size:18px;line-height:1;color:var(--muted)}
+.te-member-rm:hover{color:var(--red)}
+.ts-person.te-pick{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:8px}
+.te-ro .ts-person.te-member{padding:0}

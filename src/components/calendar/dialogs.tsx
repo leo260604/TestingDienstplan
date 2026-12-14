@@ -27,7 +27,7 @@ import { absenceTeamFor, absenceTeams, canCreateAbsenceFor, entryTeams, manageab
 import { createAbsence, deleteEntriesFor, deleteEntryRange, runDutyRotation, runStandbyRotation, saveDuty, saveRotationSettings, saveWorkplace } from '@/server/actions/entries';
 import type { Entry } from '@/lib/types';
 import { hoProblem, hoQuota, HO_MODEL_LABEL, type HoModel, type HoQuota } from '@/lib/homeoffice';
-import { lockedOfficeDays } from '@/lib/officeLock';
+import { lockedOfficeDays, officeLockEnabled } from '@/lib/officeLock';
 
 const today = () => isoDate(new Date());
 
@@ -356,7 +356,8 @@ export function AbsenceDialog({ onClose }: { onClose: () => void }) {
 /* ======================= Arbeitsort ======================= */
 export function WorkplaceDialog({ preset, onClose, head, modalClass = '' }: { preset: { from?: string; to?: string; type?: 'Homeoffice' | 'Büro'; employee?: string }; onClose: () => void; head?: ReactNode; modalClass?: string }) {
   const { data, user, f, run, ask, teamColor, toast } = useApp();
-  const manager = ['Admin', 'Teamleiter', 'Abteilungsleiter'].includes(user.role);
+  /* Arbeitsort anderer Mitarbeiter: nur Admins */
+  const manager = user.role === 'Admin';
   const [reason, setReason] = useState('');
   const [employee, setEmployee] = useState(preset.employee || user.name);
   const [type, setType] = useState<'Homeoffice' | 'Büro'>(preset.type || 'Homeoffice');
@@ -367,7 +368,7 @@ export function WorkplaceDialog({ preset, onClose, head, modalClass = '' }: { pr
   const withDuty = days ? days.filter((x) => data.entries.some((a) => a.kind === 'Dienstplan' && !a.isAbsence && a.employee === name && a.date === x)).length : 0;
   const existing = days ? days.filter((x) => data.entries.some((a) => a.kind === 'Arbeitsort' && a.employee === name && a.date === x)).length : 0;
   /* 24-Stunden-Sperre: eigene Bürotage nur mit Bestätigung von Teamleiter/Stellvertretung ändern */
-  const locked = name === user.name && days ? lockedOfficeDays(data.entries, name, days) : [];
+  const locked = name === user.name && days && officeLockEnabled(data, name) ? lockedOfficeDays(data.entries, name, days) : [];
   const needsReason = (remove: boolean) => locked.length > 0 && (remove || type === 'Homeoffice');
   const [lockAsk, setLockAsk] = useState<null | { remove: boolean }>(null);
   const lockedText = locked.length === 1 ? f.fmtWithWeekday(day(locked[0])) : `${locked.length} Bürotage (${f.fmtShortWd(day(locked[0] || today()))} – ${f.fmtShortWd(day(locked[locked.length - 1] || today()))})`;

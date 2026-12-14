@@ -30,7 +30,6 @@ const NAV: { page: Page; icon: string; group: 'work' | 'admin' }[] = [
   { page: 'Bereitschaft verwalten', icon: 'sliders', group: 'admin' },
   { page: 'Team Berechtigungen', icon: 'shield', group: 'admin' },
   { page: 'Audit Log', icon: 'history', group: 'admin' },
-  { page: 'Export Audit', icon: 'download', group: 'admin' },
 ];
 
 interface ShellApi {

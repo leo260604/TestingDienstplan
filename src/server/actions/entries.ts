@@ -22,7 +22,7 @@ import {
   currentUserTeamNames, standbyRotationMembers, teamSettings } from '@/lib/access';
 import { isVariableStandby, sameSeries, shiftHexColor, standbyDayOk, standbyDaysLabel, standbyRestricted, standbyTimeByName, standbyTimeForTeam, TIMED_ABSENCES } from '@/lib/entries';
 import { planDutyRotation, planStandbyRotation } from '@/lib/rotation';
-import { isLockedOffice, OFFICE_LOCK_MSG, workplaceApprovers, WP_TARGET_TEXT } from '@/lib/officeLock';
+import { isLockedOffice, OFFICE_LOCK_MSG, officeLockEnabled, workplaceApprovers, WP_TARGET_TEXT } from '@/lib/officeLock';
 import type { Ctx, Entry } from '@/lib/types';
 
 const T = /^\d\d:\d\d$/;
@@ -165,7 +165,7 @@ export async function saveDuty(inp: SaveDutyInput): Promise<ActionResult<{ count
 }
 
 /** Eigener Bürotag innerhalb der 24-Stunden-Sperre? Gilt für alle Rollen, auch für Admins bei sich selbst. */
-const selfLockedOffice = (c: Ctx, item: Entry) => item.employee === c.user.name && isLockedOffice(c.data.entries, item);
+const selfLockedOffice = (c: Ctx, item: Entry) => item.employee === c.user.name && isLockedOffice(c.data.entries, item) && officeLockEnabled(c.data, item.employee);
 
 /** Darf die angemeldete Person diesen Eintrag ändern bzw. löschen? */
 function mayChangeEntry(c: Ctx, item: Entry, opts: { ignoreLock?: boolean } = {}): boolean {
@@ -173,6 +173,7 @@ function mayChangeEntry(c: Ctx, item: Entry, opts: { ignoreLock?: boolean } = {}
   const own = item.kind === 'Arbeitsort' && item.employee === c.user.name;
   const absenceOk = !!item.isAbsence && canCreateAbsenceFor(c, c.data.staff.find((p) => p.name === item.employee));
   const noteOk = item.kind === 'Notiz' && canNoteFor(c, item.employee);
+  if (item.kind === 'Arbeitsort') return own || c.user.role === 'Admin';
   return canManageTeam(c, item.team) || own || absenceOk || noteOk || (!item.isAbsence && item.kind !== 'Arbeitsort' && canEditEntry(c, item.team, item.employee, areaOf(item)));
 }
 
@@ -205,7 +206,9 @@ export async function moveEntry(id: string, date: string, employee?: string): Pr
       const st = standbyTimeByName(c.data.standbyTimes, c.data.teams, item.shift, item.team);
       if (st && !standbyDayOk(st, date)) return fail(`„${st.name}“ ist nur an diesen Tagen möglich: ${standbyDaysLabel(st)}.`);
     }
-    if (!canEditEntry(c, item.team, item.employee, areaOf(item)) || (target !== item.employee && !managesTeam(c, item.team, areaOf(item))))
+    if (item.kind === 'Arbeitsort') {
+      if (c.user.role !== 'Admin' && (item.employee !== c.user.name || target !== item.employee)) return fail('Den Arbeitsort anderer Mitarbeiter kann nur ein Admin ändern.');
+    } else if (!canEditEntry(c, item.team, item.employee, areaOf(item)) || (target !== item.employee && !managesTeam(c, item.team, areaOf(item))))
       return fail('Du darfst Einträge dieses Teams nicht bearbeiten.');
     const team = c.data.teams.find((t) => t.name === item.team);
     const person = c.data.staff.find((p) => p.name === target);
@@ -269,7 +272,8 @@ function workdays(from: string, to: string): string[] | null {
   for (let c = day(from); isoDate(c) <= to && out.length < 400; c = addDays(c, 1)) if (c.getDay() !== 0 && c.getDay() !== 6) out.push(isoDate(c));
   return out;
 }
-const workplaceManager = (role: string) => ['Admin', 'Teamleiter', 'Abteilungsleiter'].includes(role);
+/** Arbeitsort anderer Mitarbeiter: nur Admins (alle anderen nur den eigenen) */
+const workplaceManager = (role: string) => role === 'Admin';
 
 /** Für gesperrte eigene Bürotage eine Bestätigung bei Teamleiter/Stellvertretung anfragen */
 async function requestOfficeChange(c: Ctx, person: { id: string; name: string }, dates: string[], target: 'Homeoffice' | 'Entfernen', reason: string): Promise<string | null> {
@@ -296,7 +300,7 @@ export async function saveWorkplace(inp: { employee: string; type: 'Homeoffice' 
     if (!d.length) return fail('Am Wochenende kann kein Arbeitsort eingetragen werden.');
     let existing = c.data.entries.filter((a) => a.kind === 'Arbeitsort' && a.employee === person.name && d.includes(a.date));
     /* 24-Stunden-Sperre: eigene Bürotage nur mit Bestätigung von Teamleiter/Stellvertretung ändern */
-    const lockedDays = person.id === c.user.id ? existing.filter((a) => (inp.remove || inp.type === 'Homeoffice') && isLockedOffice(c.data.entries, a)).map((a) => a.date) : [];
+    const lockedDays = person.id === c.user.id && officeLockEnabled(c.data, person.name) ? existing.filter((a) => (inp.remove || inp.type === 'Homeoffice') && isLockedOffice(c.data.entries, a)).map((a) => a.date) : [];
     let requested = '';
     if (lockedDays.length) {
       const reason = String(inp.reason || '').trim().slice(0, 300);
@@ -517,7 +521,16 @@ export async function restoreEntries(inp: { label: string; remove: string[]; ups
       const now = c.data.entries.find((a) => a.id === e.id);
       if (now && !mayChangeEntry(c, now)) return fail('Du darfst diese Änderung nicht zurücknehmen.');
     }
-    const authorOf = (e: Entry) => (e.author ? c.data.staff.find((p) => p.name === e.author)?.id : undefined);
+    /* Verfasser nie vom Browser übernehmen: bestehende Einträge behalten ihren Verfasser aus der Datenbank,
+       gelöschte bekommen ihn aus dem Löschprotokoll (EntryTombstone); sonst wer rückgängig macht */
+    const missing = upsert.filter((e) => !c.data.entries.some((a) => a.id === e.id)).map((e) => e.id);
+    const tombs = missing.length ? await prisma.entryTombstone.findMany({ where: { id: { in: missing } } }) : [];
+    const authorOf = (e: Entry): string | undefined => {
+      const now = c.data.entries.find((a) => a.id === e.id);
+      if (now) return now.author ? c.data.staff.find((p) => p.name === now.author)?.id : undefined;
+      const t = tombs.find((x) => x.id === e.id);
+      return t ? t.authorId ?? undefined : c.user.id;
+    };
     await prisma.$transaction([
       ...(removeItems.length ? [prisma.entry.deleteMany({ where: { id: { in: removeItems.map((e) => e.id) } } })] : []),
       ...upsert.map((e) => {

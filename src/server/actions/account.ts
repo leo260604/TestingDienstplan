@@ -64,12 +64,29 @@ export async function savePrefs(patch: Partial<UserPrefs>): Promise<ActionResult
   return ok();
 }
 
+/* Exporte landen im Audit Log (Aktion „Exportiert“, Bereich „Export“). Benutzer und Rolle kommen immer aus der Anmeldung;
+   die übrigen Angaben werden geprüft und begrenzt, damit sich keine beliebigen Einträge erfinden lassen. */
+const EXPORT_FORMATS = ['CSV', 'XLSX', 'PDF', 'JSON'];
+const EXPORT_STATUS = ['Erfolgreich', 'Groß (>1.000 Zeilen)'];
+const clean = (v: unknown, max: number) => String(v ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max);
+const fmtBytes = (b: number) => (!b ? '' : b < 1024 ? b + ' B' : b < 1048576 ? Math.round(b / 1024) + ' KB' : (b / 1048576).toFixed(1).replace('.', ',') + ' MB');
+async function auditExport(user: { name: string; role: string }, inp: { report: string; format: string; rows: number; status: string; range?: string; size?: number }) {
+  const report = clean(inp.report, 120) || 'Export';
+  const format = EXPORT_FORMATS.includes(String(inp.format).toUpperCase()) ? String(inp.format).toUpperCase() : 'Datei';
+  const rows = Math.max(0, Math.min(10_000_000, Math.floor(Number(inp.rows) || 0)));
+  const size = Math.max(0, Math.min(2_000_000_000, Math.floor(Number(inp.size) || 0)));
+  const status = inp.status === 'Verweigert' ? 'Verweigert' : EXPORT_STATUS.includes(inp.status) ? inp.status : 'Erfolgreich';
+  const range = clean(inp.range, 80);
+  const detail = [format, `${rows.toLocaleString('de-AT')} Zeilen`, range && `Zeitraum ${range}`, fmtBytes(size), status].filter(Boolean).join(' · ');
+  await prisma.auditLog.create({
+    data: { userName: user.name, role: user.role, action: 'Exportiert', area: 'Export', title: status === 'Verweigert' ? `Export verweigert: ${report}` : `${report} exportiert`, object: report, detail },
+  });
+}
+
 export async function logExport(inp: { report: string; format: string; rows: number; status: string; range?: string; size?: number }): Promise<ActionResult> {
   const user = await requireUser();
-  await prisma.exportLog.create({
-    data: { userName: user.name, role: user.role, report: inp.report.slice(0, 120), format: inp.format.slice(0, 10), rows: inp.rows | 0, status: inp.status.slice(0, 40), range: (inp.range || '').slice(0, 80), size: (inp.size ?? 0) | 0 },
-  });
-  revalidatePath('/export-audit');
+  await auditExport(user, { ...inp, status: inp?.status === 'Verweigert' ? 'Erfolgreich' : inp?.status });
+  revalidatePath('/audit-log');
   return ok();
 }
 
@@ -122,7 +139,7 @@ export async function exportAllowed(report: string, format: string, range: strin
   const roles = await prisma.role.findMany();
   const perms = Object.fromEntries(roles.map((r) => [r.name, r.permissions as never]));
   if (canEditArea('Berichte / Export', user.role, perms)) return true;
-  await prisma.exportLog.create({ data: { userName: user.name, role: user.role, report, format, rows: 0, status: 'Verweigert', range } });
+  await auditExport(user, { report, format, rows: 0, status: 'Verweigert', range });
   return false;
 }
 

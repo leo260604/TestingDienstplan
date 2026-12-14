@@ -33,11 +33,7 @@ export async function loadAppData(user: CurrentUser): Promise<AppData> {
   const empNames = new Map(employees.map((e) => [e.id, e.name]));
   const teamNames = new Map(teams.map((t) => [t.id, t.name]));
   const canAudit = canViewArea('Audit Log', user.role, permissions);
-  const canExportAudit = canViewArea('Export Audit', user.role, permissions);
-  const [auditLog, exportLog] = await Promise.all([
-    canAudit ? prisma.auditLog.findMany({ orderBy: { ts: 'desc' }, take: 1500 }) : [],
-    canExportAudit ? prisma.exportLog.findMany({ orderBy: { ts: 'desc' }, take: 1000 }) : [],
-  ]);
+  const auditLog = canAudit ? await prisma.auditLog.findMany({ orderBy: { ts: 'desc' }, take: 1500 }) : [];
   const setting = (k: string) => (settings.find((s) => s.key === k)?.value as Record<string, unknown>) || {};
   return {
     /* Geburtstag nur an die Person selbst und an Mitglieder derselben Teams ausliefern */
@@ -83,7 +79,6 @@ export async function loadAppData(user: CurrentUser): Promise<AppData> {
       assignmentId: n.entryId || undefined,
     })),
     auditLog: auditLog.map((a) => ({ id: a.id, ts: a.ts.getTime(), user: a.userName, role: a.role, action: a.action, area: a.area, detail: a.detail, title: a.title, object: a.object, before: a.before, after: a.after })),
-    exportLog: exportLog.map((x) => ({ id: x.id, ts: x.ts.getTime(), user: x.userName, role: x.role, report: x.report, format: x.format, rows: x.rows, status: x.status, range: x.range, size: x.size })),
     settings: {
       features: setting('features'),
       cockpitLink: setting('cockpitLink'),

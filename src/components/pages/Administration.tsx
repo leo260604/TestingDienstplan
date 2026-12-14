@@ -2,16 +2,18 @@
 /* Administration: Abteilungen, Teams, Verantwortliche, Mitglieder und Teamregeln */
 import { WEEKDAYS_SHORT } from '@/lib/staffing';
 import { useState, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
 import { useSearchParams } from 'next/navigation';
 import { useApp } from '../AppProvider';
 import { Avatar, ColorChoice, Field, Heading, Icon, Meter, Modal, ModalActions, Picker, Segmented, TeamColorChoice, Toggle } from '../ui';
-import { adminCaps, adminTeams, canView, hoModelTeams, teamSettings } from '@/lib/access';
+import { adminCaps, adminTeams, canEdit, canView, hoModelTeams, teamSettings } from '@/lib/access';
+import { EmployeeDialog } from './Contacts';
 import { setHoModel } from '@/server/actions/account';
 import { hoProblem, hoQuota, hoQuotaText, type HoModel } from '@/lib/homeoffice';
 import { colorClash, distinctTeamColor, freeTeamColors } from '@/lib/colors';
 import { roleLabel, visibleRole } from '@/lib/permissions';
 import { createTeam, deleteDepartment, deleteTeam, saveDepartment, saveTeam } from '@/server/actions/admin';
-import type { Department, SelfMode, Team, TeamSettings } from '@/lib/types';
+import type { Department, Person, SelfMode, Team, TeamSettings } from '@/lib/types';
 
 const mark = (name: string) => String(name).replace(/^Team\s+/, '').slice(0, 2).toUpperCase() || 'T';
 
@@ -351,9 +353,20 @@ function TeamEditor({ team, onClose }: { team: Team; onClose: () => void }) {
   };
   const [d, setD] = useState({ name: team.name, color: teamColor(team), memberIds: [...team.memberIds], leaderId: team.leaderId, deputyId: team.deputyId, settings: { ...st } as TeamSettings });
   const [mq, setMq] = useState('');
+  /* Mitglieder: nur das Team; „+“ öffnet die Auswahl weiterer Mitarbeiter, ein Klick öffnet den Mitarbeiter (wie in den Kontakten) */
+  const [adding, setAdding] = useState(false);
+  const [aq, setAq] = useState('');
+  const [emp, setEmp] = useState<{ person: Person | null; preset: string[] } | null>(null);
+  const canEmp = user.role === 'Admin' || canEdit(ctx, 'Kontakte');
   const others = data.teams.map((t) => ({ id: t.id, color: teamColor(t), name: t.name }));
   const mem = data.staff.filter((p) => d.memberIds.includes(p.id)).sort((a, b) => a.name.localeCompare(b.name, 'de'));
-  const people = [...data.staff].sort((a, b) => Number(d.memberIds.includes(b.id)) - Number(d.memberIds.includes(a.id)) || a.name.localeCompare(b.name, 'de')).filter((p) => !mq || p.name.toLowerCase().includes(mq.toLowerCase()));
+  const people = mem.filter((p) => !mq || p.name.toLowerCase().includes(mq.toLowerCase()));
+  const candidates = data.staff.filter((p) => !d.memberIds.includes(p.id) && (!aq || p.name.toLowerCase().includes(aq.toLowerCase()))).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  /* Nach dem Speichern im Mitarbeiter-Dialog die Mitgliedschaft im Entwurf nachziehen, damit „Speichern“ sie nicht überschreibt */
+  const afterEmp = (id: string, teamNames: string[]) => {
+    const on = teamNames.includes(team.name);
+    if (on !== d.memberIds.includes(id)) toggleMember(id, on);
+  };
   const setS = (patch: Partial<TeamSettings>) => setD({ ...d, settings: { ...d.settings, ...patch } });
   const toggleMember = (id: string, on: boolean) => {
     const p = data.staff.find((x) => x.id === id);
@@ -420,41 +433,82 @@ function TeamEditor({ team, onClose }: { team: Team; onClose: () => void }) {
               <div className="te-mhead">
                 <label className="team-dd-search">
                   <Icon name="search" />
-                  <input type="search" placeholder="Mitarbeiter suchen …" value={mq} onChange={(e) => setMq(e.target.value)} />
+                  <input type="search" placeholder="Mitglied suchen …" value={mq} onChange={(e) => setMq(e.target.value)} />
                 </label>
                 <span className="pill teal">{d.memberIds.length} im Team</span>
+                {caps.structure && (
+                  <button type="button" className={`btn small ${adding ? '' : 'primary'}`} aria-expanded={adding} onClick={() => setAdding(!adding)}>
+                    {!adding && <Icon name="plus" />}
+                    {adding ? 'Fertig' : 'Hinzufügen'}
+                  </button>
+                )}
               </div>
+              {adding && (
+                <div className="te-add">
+                  <label className="team-dd-search">
+                    <Icon name="search" />
+                    <input type="search" autoFocus placeholder="Mitarbeiter zum Hinzufügen suchen …" value={aq} onChange={(e) => setAq(e.target.value)} />
+                  </label>
+                  <div className="ts-list te-mlist">
+                    {candidates.map((p) => {
+                      const other = data.teams.filter((o) => o.memberIds.includes(p.id)).map((o) => o.name).join(', ');
+                      return (
+                        <button type="button" className="ts-person te-pick" key={p.id} onClick={() => (canEmp ? setEmp({ person: p, preset: [team.name] }) : toggleMember(p.id, true))}>
+                          <Avatar name={p.name} color={d.color} size={28} />
+                          <span className="pp-txt">
+                            <b>{p.name}</b>
+                            <small>
+                              {roleLabel(p.role)}
+                              {other ? ' · in ' + other : ''}
+                            </small>
+                          </span>
+                          <Icon name="plus" />
+                        </button>
+                      );
+                    })}
+                    {!candidates.length && <p className="muted small">Keine weiteren Mitarbeiter gefunden.</p>}
+                  </div>
+                  {canEmp && (
+                    <button type="button" className="btn" onClick={() => setEmp({ person: null, preset: [team.name] })}>
+                      <Icon name="plus" />
+                      Neuen Mitarbeiter anlegen
+                    </button>
+                  )}
+                </div>
+              )}
               <div className={`ts-list te-mlist ${caps.structure ? '' : 'te-ro'}`}>
-                {(caps.structure ? people : mem).map((p) => {
-                  const on = d.memberIds.includes(p.id);
+                {people.map((p) => {
                   const other = data.teams.filter((o) => o.id !== team.id && o.memberIds.includes(p.id)).map((o) => o.name).join(', ');
                   const role = d.leaderId === p.id ? 'Teamleitung' : d.deputyId === p.id ? 'Stellvertretung' : '';
                   return (
-                    <label className="ts-person" key={p.id}>
-                      {caps.structure && <input type="checkbox" checked={on} onChange={(e) => toggleMember(p.id, e.target.checked)} />}
-                      {caps.structure && (
-                        <span className="swap-check-box">
-                          <Icon name="check" />
+                    <div className="ts-person te-member" key={p.id}>
+                      <button type="button" className="te-member-open" disabled={!canEmp} title={canEmp ? 'Mitarbeiter bearbeiten' : undefined} onClick={() => setEmp({ person: p, preset: [] })}>
+                        <Avatar name={p.name} color={d.color} size={28} />
+                        <span className="pp-txt">
+                          <b>{p.name}</b>
+                          <small>
+                            {roleLabel(p.role)}
+                            {other ? ' · auch in ' + other : ''}
+                          </small>
                         </span>
+                        {role && <em className="pp-badge">{role}</em>}
+                      </button>
+                      {caps.structure && (
+                        <button type="button" className="icon-btn te-member-rm" aria-label={`${p.name} aus dem Team entfernen`} title="Aus dem Team entfernen" onClick={() => toggleMember(p.id, false)}>
+                          ×
+                        </button>
                       )}
-                      <Avatar name={p.name} color={d.color} size={28} />
-                      <span className="pp-txt">
-                        <b>{p.name}</b>
-                        <small>
-                          {roleLabel(p.role)}
-                          {other ? ' · auch in ' + other : ''}
-                        </small>
-                      </span>
-                      {role && <em className="pp-badge">{role}</em>}
-                    </label>
+                    </div>
                   );
                 })}
+                {!people.length && <p className="muted small">{mq ? 'Kein Mitglied gefunden.' : 'Noch keine Mitglieder – über „Hinzufügen“ ergänzen.'}</p>}
               </div>
               {!caps.structure && (
                 <small className="muted">
                   <Icon name="lock" /> Mitglieder kann nur die Administration (Admin/Abteilungsleitung) ändern.
                 </small>
               )}
+              {emp && createPortal(<EmployeeDialog person={emp.person} presetTeams={emp.preset} showRole onSaved={afterEmp} onClose={() => setEmp(null)} />, document.body)}
             </div>
           )}
           {tab === 'rules' && (
@@ -477,6 +531,25 @@ function TeamEditor({ team, onClose }: { team: Team; onClose: () => void }) {
                   </label>
                 </div>
                 <p className="ts-note">{d.settings.swap ? 'Aktiviert – „Dienst tauschen“ ist im ⋯-Menü der Dienste verfügbar.' : 'Deaktiviert – in diesem Team sind keine Tauschanfragen möglich.'}</p>
+              </section>
+              <section className="ts-block">
+                <div className="ts-block-head">
+                  <span className="ts-ic">
+                    <Icon name="build" />
+                  </span>
+                  <div>
+                    <b>Bürotage sperren</b>
+                    <small>Ab 24 Stunden vor Dienstbeginn kann ein Bürotag nur mit Bestätigung des Teamleiters auf Homeoffice geändert oder entfernt werden.</small>
+                  </div>
+                  <label className="ts-switch">
+                    <input type="checkbox" checked={d.settings.officeLock} disabled={!caps.settings} onChange={(e) => setS({ officeLock: e.target.checked })} />
+                    <span className="ts-track">
+                      <span />
+                    </span>
+                    <b className="sr-only">Bürotag-Sperre aktiv</b>
+                  </label>
+                </div>
+                <p className="ts-note">{d.settings.officeLock ? 'Aktiviert – Änderungen kurz vor Dienstbeginn müssen vom Teamleiter bestätigt werden.' : 'Deaktiviert – Bürotage können jederzeit selbst geändert werden.'}</p>
               </section>
               <SelfRule icon="cal" label="Dienste selbst eintragen" desc="Wer eigene Dienste im Dienstplan anlegen und bearbeiten darf." name="selfDuty" mode={d.settings.selfDuty} ids={d.settings.selfDutyIds} onMode={(selfDuty) => setS({ selfDuty })} onIds={(selfDutyIds) => setS({ selfDutyIds })} mem={mem} color={d.color} editable={caps.settings} />
               <SelfRule icon="moon" label="Bereitschaft selbst eintragen" desc="Wer eigene Bereitschaften anlegen und bearbeiten darf." name="selfStandby" mode={d.settings.selfStandby} ids={d.settings.selfStandbyIds} onMode={(selfStandby) => setS({ selfStandby })} onIds={(selfStandbyIds) => setS({ selfStandbyIds })} mem={mem} color={d.color} editable={caps.settings} />

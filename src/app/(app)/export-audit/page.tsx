@@ -1,12 +1,6 @@
-import { Suspense } from 'react';
-import { ExportAudit } from '@/components/pages/Logs';
+import { redirect } from 'next/navigation';
 
-export const metadata = { title: 'Export Audit · DienstPlan Pro' };
-
+/* Das Export-Protokoll ist jetzt Teil des Audit Logs (Aktion „Exportiert“) */
 export default function Page() {
-  return (
-    <Suspense>
-      <ExportAudit />
-    </Suspense>
-  );
+  redirect('/audit-log');
 }

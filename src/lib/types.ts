@@ -18,7 +18,6 @@ export const PERM_AREAS = [
   'Bereitschaft verwalten',
   'Team Berechtigungen',
   'Audit Log',
-  'Export Audit',
   'Einstellungen',
 ] as const;
 export type PermArea = (typeof PERM_AREAS)[number];
@@ -46,6 +45,8 @@ export interface Person {
 export type SelfMode = 'none' | 'all' | 'selected';
 export interface TeamSettings {
   swap: boolean;
+  /** Bürotag-Sperre: ab 24 Std. vor Dienstbeginn nur mit Bestätigung des Teamleiters änderbar */
+  officeLock: boolean;
   selfDuty: SelfMode;
   selfDutyIds: string[];
   selfStandby: SelfMode;
@@ -210,18 +211,6 @@ export interface AuditEntry {
   after: string;
 }
 
-export interface ExportEntry {
-  id: string;
-  ts: number;
-  user: string;
-  role: string;
-  report: string;
-  format: string;
-  rows: number;
-  status: string;
-  range: string;
-  size: number;
-}
 
 import { DEFAULT_EXTERNAL_NOTIFY, type ExternalNotifyPrefs, type IntegrationSettings } from './notifications';
 
@@ -342,7 +331,6 @@ export interface AppData {
   workplaceRequests: WorkplaceRequest[];
   notifications: AppNotification[];
   auditLog: AuditEntry[];
-  exportLog: ExportEntry[];
   settings: AppSettings;
 }
 

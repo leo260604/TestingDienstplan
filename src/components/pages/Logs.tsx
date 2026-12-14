@@ -1,6 +1,6 @@
 'use client';
-/* Rollen & Berechtigungen, Audit Log, Export Audit, Hilfe */
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+/* Rollen & Berechtigungen, Audit Log (inkl. Exporte), Hilfe */
+import { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../AppProvider';
 import { useShell } from '../shell/AppShell';
 import { Avatar, FilterDropdown, Heading, Icon } from '../ui';
@@ -9,7 +9,7 @@ import { canEdit, adminCaps, absenceTeams, manageableTeams, pagesFor, selfEditAl
 import { permsFor, roleLabel } from '@/lib/permissions';
 import { canRequestSwap, SWAP_ROLES } from '@/lib/swaps';
 import { HELP_SECTIONS, type HelpCaps } from '@/lib/help';
-import { safeFileName, saveFile, toCsv } from '@/lib/export/csv';
+import { safeFileName, saveFile } from '@/lib/export/csv';
 import { makePdf, makeXlsx, KIND_HEX } from '@/lib/export/formats';
 import { addRole, deleteRole, renameRole, savePermissions } from '@/server/actions/admin';
 import { logExport } from '@/server/actions/account';
@@ -201,8 +201,8 @@ export function Roles() {
   );
 }
 
-/* ======================= Protokoll-Export (Audit / Export Audit) ======================= */
-function ExportLogButton({ audit }: { audit: boolean }) {
+/* ======================= Protokoll-Export (Audit Log) ======================= */
+function ExportLogButton() {
   const { data, user, f, toast, refresh } = useApp();
   const [open, setOpen] = useState(false);
   const [fmt, setFmt] = useState<'PDF' | 'XLSX' | 'CSV'>('PDF');
@@ -215,26 +215,24 @@ function ExportLogButton({ audit }: { audit: boolean }) {
     document.addEventListener('keydown', key);
     return () => document.removeEventListener('keydown', key);
   }, [open]);
-  const list = audit ? data.auditLog : data.exportLog;
+  const list = data.auditLog;
   const go = (fmt: 'PDF' | 'XLSX' | 'CSV') => {
     setOpen(false);
     if (!list.length) return toast('Das Protokoll ist leer.');
-    const head = audit ? ['Zeitpunkt', 'Benutzer', 'Rolle', 'Aktion', 'Bereich', 'Titel', 'Objekt', 'Vorher', 'Nachher', 'Details'] : ['Zeitpunkt', 'Benutzer', 'Rolle', 'Bericht', 'Format', 'Zeilen', 'Zeitraum', 'Größe', 'Status'];
-    const rows = audit
-      ? data.auditLog.map((x) => [f.fmtDateTime(x.ts), x.user, x.role, x.action, x.area, x.title, x.object, x.before, x.after, x.detail])
-      : data.exportLog.map((x) => [f.fmtDateTime(x.ts), x.user, x.role, x.report, x.format, x.rows, x.range, fmtSize(x.size), x.status]);
-    const title = audit ? 'Audit Log' : 'Export-Protokoll';
+    const head = ['Zeitpunkt', 'Benutzer', 'Rolle', 'Aktion', 'Bereich', 'Titel', 'Objekt', 'Vorher', 'Nachher', 'Details'];
+    const rows = data.auditLog.map((x) => [f.fmtDateTime(x.ts), x.user, x.role, x.action, x.area, x.title, x.object, x.before, x.after, x.detail]);
+    const title = 'Audit Log';
     const sub = `${list.length.toLocaleString(f.locale)} Einträge · Stand ${f.fmtDateTime(new Date().getTime())}`;
-    const base = safeFileName(audit ? 'Audit Log' : 'Export Audit');
+    const base = safeFileName('Audit Log');
     let size = 0;
     if (fmt === 'CSV') size = saveFile(base + '.csv', new Blob(['﻿' + [head, ...rows].map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n')], { type: 'text/csv' }));
-    else if (fmt === 'XLSX') size = saveFile(base + '.xlsx', makeXlsx(title, [head, ...rows], { title, subtitle: sub, intCols: audit ? [] : [5] }));
+    else if (fmt === 'XLSX') size = saveFile(base + '.xlsx', makeXlsx(title, [head, ...rows], { title, subtitle: sub, intCols: [] }));
     else
       size = saveFile(
         base + '.pdf',
-        makePdf(title, sub, audit ? head.slice(0, 7).concat('Details') : head, rows.map((r) => (audit ? [...r.slice(0, 7).map(String), String(r[9] || (r[7] || r[8] ? `${r[7] || '—'} → ${r[8] || '—'}` : ''))] : r.map((v) => (typeof v === 'number' ? v.toLocaleString(f.locale) : String(v))))), audit ? [1.6, 1.8, 1.3, 1.1, 1.4, 2.2, 2, 3] : [1.6, 1.8, 1.3, 2.6, 0.9, 0.8, 2.1, 0.9, 1.2], {
-          kindCol: audit ? 3 : 8,
-          kindOf: (v) => (KIND_HEX[String(v)] ? String(v) : audit ? 'Info' : 'Hinweis'),
+        makePdf(title, sub, head.slice(0, 7).concat('Details'), rows.map((r) => [...r.slice(0, 7).map(String), String(r[9] || (r[7] || r[8] ? `${r[7] || '—'} → ${r[8] || '—'}` : ''))]), [1.6, 1.8, 1.3, 1.1, 1.4, 2.2, 2, 3], {
+          kindCol: 3,
+          kindOf: (v) => (KIND_HEX[String(v)] ? String(v) : 'Info'),
           author: user.name,
         }),
       );
@@ -246,7 +244,7 @@ function ExportLogButton({ audit }: { audit: boolean }) {
     <>
       <button className="btn primary" aria-haspopup="dialog" onClick={() => setOpen(true)}>
         <Icon name="download" />
-        {audit ? 'Log exportieren' : 'Protokoll exportieren'}
+        Log exportieren
       </button>
       {open && (
         <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && setOpen(false)}>
@@ -256,7 +254,7 @@ function ExportLogButton({ audit }: { audit: boolean }) {
                 <Icon name="download" />
               </span>
               <div>
-                <h2 id="log-export-title">{audit ? 'Audit Log exportieren' : 'Export-Protokoll exportieren'}</h2>
+                <h2 id="log-export-title">Audit Log exportieren</h2>
                 <small>
                   {list.length.toLocaleString(f.locale)} {list.length === 1 ? 'Eintrag' : 'Einträge'} · vollständiges Protokoll
                 </small>
@@ -300,7 +298,7 @@ function ExportLogButton({ audit }: { audit: boolean }) {
 }
 
 export const fmtSize = (b: number) => (!b ? '—' : b < 1024 ? b + ' B' : b < 1048576 ? Math.round(b / 1024) + ' KB' : (b / 1048576).toLocaleString('de-AT', { maximumFractionDigits: 1 }) + ' MB');
-const AREA_ICON: Record<string, string> = { Dienstplan: 'cal', Bereitschaft: 'moon', Dienstzeiten: 'clock', Kontakte: 'users', Teams: 'build', Rollen: 'shield', Berechtigungen: 'shield', Abwesenheit: 'plane', Arbeitsort: 'home', Bereitschaftszeiten: 'clock', Teamfarben: 'sliders' };
+const AREA_ICON: Record<string, string> = { Dienstplan: 'cal', Bereitschaft: 'moon', Dienstzeiten: 'clock', Kontakte: 'users', Teams: 'build', Rollen: 'shield', Berechtigungen: 'shield', Abwesenheit: 'plane', Arbeitsort: 'home', Bereitschaftszeiten: 'clock', Teamfarben: 'sliders', Export: 'download' };
 
 /* ======================= Audit Log ======================= */
 export function AuditLog() {
@@ -324,7 +322,7 @@ export function AuditLog() {
   let lastDay = '';
   return (
     <>
-      <Heading title="Audit Log" actions={<ExportLogButton audit />} />
+      <Heading title="Audit Log" actions={<ExportLogButton />} />
       <section className="panel filter-panel">
         <label className="search-field">
           <Icon name="search" />
@@ -337,7 +335,7 @@ export function AuditLog() {
           <option value="Alle">Gesamt</option>
         </select>
         <div className="chip-row">
-          {['Alle', 'Erstellt', 'Geändert', 'Gelöscht'].map((a) => (
+          {['Alle', 'Erstellt', 'Geändert', 'Gelöscht', 'Exportiert'].map((a) => (
             <button key={a} type="button" className={`chip ${action === a ? 'active' : ''}`} onClick={() => setAction(a)}>
               {a === 'Alle' ? 'Alle Aktionen' : a}
             </button>
@@ -415,7 +413,7 @@ export function AuditLog() {
         <aside className="side-stack">
           <section className="panel">
             <h2>{{ '1': 'Heute', '7': 'Letzte 7 Tage', '30': 'Letzte 30 Tage', Alle: 'Gesamt' }[range]}</h2>
-            {['Erstellt', 'Geändert', 'Gelöscht'].map((a) => (
+            {['Erstellt', 'Geändert', 'Gelöscht', 'Exportiert'].map((a) => (
               <div className="stat-line" key={a}>
                 <span className={`pill act-${a.toLowerCase()}`}>{a}</span>
                 <b>{inRange.filter((x) => x.action === a).length}</b>
@@ -438,153 +436,6 @@ export function AuditLog() {
           </section>
         </aside>
       </div>
-    </>
-  );
-}
-
-/* ======================= Export Audit ======================= */
-export function ExportAudit() {
-  const { data, f, toast, refresh } = useApp();
-  /* Einzelne Protokollzeile als CSV (wie bisher) */
-  const downloadRow = (x: (typeof data.exportLog)[number]) => {
-    saveFile(
-      safeFileName('Export Audit') + '.csv',
-      toCsv([
-        ['Zeitpunkt', 'Benutzer', 'Rolle', 'Bericht', 'Format', 'Zeilen', 'Zeitraum', 'Größe', 'Status'],
-        [f.fmtDateTime(x.ts), x.user, x.role, x.report, x.format, x.rows, x.range || '—', fmtSize(x.size), x.status],
-      ]),
-      'text/csv;charset=utf-8;',
-    );
-    void logExport({ report: 'Export Audit (Einzelzeile)', format: 'CSV', rows: 1, status: 'Erfolgreich' }).then(refresh);
-    toast('Report wurde heruntergeladen.');
-  };
-  const [fmt, setFmt] = useState('Alle');
-  const [status, setStatus] = useState('Alle');
-  const [q, setQ] = useState('');
-  const log = data.exportLog;
-  const [now] = useState(() => Date.now());
-  const last30 = log.filter((x) => x.ts >= now - 30 * 864e5),
-    prev30 = log.filter((x) => x.ts < now - 30 * 864e5 && x.ts >= now - 60 * 864e5);
-  const delta = prev30.length ? Math.round(((last30.length - prev30.length) / prev30.length) * 100) : null;
-  const rows30 = last30.reduce((s, x) => s + (+x.rows || 0), 0),
-    denied = log.filter((x) => x.status === 'Verweigert').length;
-  const fmtCount = log.reduce<Record<string, number>>((m, x) => ((m[x.format] = (m[x.format] || 0) + 1), m), {});
-  const topF = Object.entries(fmtCount).sort((a, b) => b[1] - a[1])[0];
-  const list = log.filter((x) => (fmt === 'Alle' || x.format === fmt) && (status === 'Alle' || (status === 'Hinweis' ? !['Erfolgreich', 'Verweigert'].includes(x.status) : x.status === status)) && (!q || `${x.report} ${x.user}`.toLowerCase().includes(q.toLowerCase())));
-  const FC: Record<string, string> = { CSV: '#3974c6', XLSX: '#1f9a63', PDF: '#d64550', JSON: '#596579' };
-  return (
-    <>
-      <Heading title="Export Audit" actions={<ExportLogButton audit={false} />} />
-      <div className="stats">
-        <div className="stat-card">
-          <div>
-            <div className="stat-label">Exporte (30 Tage)</div>
-            <div className="stat-value">{last30.length}</div>
-            <div className="stat-note">{delta === null ? 'Kein Vormonat zum Vergleich' : `${delta >= 0 ? '+' : ''}${delta} % ggü. Vormonat`}</div>
-          </div>
-        </div>
-        <div className="stat-card">
-          <div>
-            <div className="stat-label">Exportierte Zeilen</div>
-            <div className="stat-value">{rows30.toLocaleString(f.locale)}</div>
-            <div className="stat-note">Ø {last30.length ? Math.round(rows30 / last30.length).toLocaleString(f.locale) : 0} je Export</div>
-          </div>
-        </div>
-        <div className="stat-card">
-          <div>
-            <div className="stat-label">Verweigert</div>
-            <div className="stat-value">{denied}</div>
-            <div className="stat-note">fehlende Berechtigung</div>
-          </div>
-        </div>
-        <div className="stat-card">
-          <div>
-            <div className="stat-label">Häufigstes Format</div>
-            <div className="stat-value">{topF ? topF[0] : '—'}</div>
-            <div className="stat-note">{topF ? Math.round((topF[1] / log.length) * 100) + ' % aller Exporte' : 'Noch kein Export'}</div>
-          </div>
-        </div>
-      </div>
-      <section className="panel flush">
-        <div className="panel-toolbar">
-          <label className="search-field">
-            <Icon name="search" />
-            <input type="search" placeholder="Bericht oder Person …" value={q} onChange={(e) => setQ(e.target.value)} />
-          </label>
-          <div className="chip-row">
-            {['Alle', ...Object.keys(fmtCount).sort()].map((x) => (
-              <button key={x} type="button" className={`chip ${fmt === x ? 'active' : ''}`} onClick={() => setFmt(x)}>
-                {x === 'Alle' ? 'Alle Formate' : x}
-              </button>
-            ))}
-          </div>
-          <select className="form-select push-right" value={status} onChange={(e) => setStatus(e.target.value)}>
-            <option value="Alle">Alle Status</option>
-            <option value="Erfolgreich">Erfolgreich</option>
-            <option value="Verweigert">Verweigert</option>
-            <option value="Hinweis">Hinweis</option>
-          </select>
-        </div>
-        <div className="table-wrap borderless">
-          <table>
-            <thead>
-              <tr>
-                <th>Zeitpunkt</th>
-                <th>Benutzer</th>
-                <th>Bericht</th>
-                <th>Zeitraum</th>
-                <th>Größe</th>
-                <th>Status</th>
-                <th>
-                  <span className="sr-only">Aktion</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {list.length ? (
-                list.slice(0, 300).map((x) => (
-                  <tr key={x.id}>
-                    <td className="muted">{f.fmtDateTime(x.ts)}</td>
-                    <td>
-                      <span className="person">
-                        <Avatar name={x.user} color="#14A1A9" size={26} />
-                        {x.user}
-                      </span>
-                    </td>
-                    <td className="wrap">
-                      <span className="file-cell">
-                        <span className="file-badge" style={{ '--c': FC[x.format] || '#596579' } as CSSProperties}>
-                          {x.format}
-                        </span>
-                        <span>
-                          <b>{x.report}</b>
-                          <small className="muted block">{x.rows.toLocaleString(f.locale)} Zeilen</small>
-                        </span>
-                      </span>
-                    </td>
-                    <td className="muted">{x.range || '—'}</td>
-                    <td className="muted">{fmtSize(x.size)}</td>
-                    <td>
-                      <span className={`pill ${x.status === 'Erfolgreich' ? 'act-erfolgreich' : x.status === 'Verweigert' ? 'act-gelöscht' : 'act-hinweis'}`}>{x.status}</span>
-                    </td>
-                    <td>
-                      <button type="button" className="icon-btn" title="Protokollzeile als CSV" aria-label="Protokollzeile als CSV" onClick={() => downloadRow(x)}>
-                        <Icon name="download" />
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={7} className="empty-note">
-                    {log.length ? 'Keine Einträge für diesen Filter.' : 'Noch keine Exporte. Unter „Berichte / Export“ einen Export starten.'}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
     </>
   );
 }

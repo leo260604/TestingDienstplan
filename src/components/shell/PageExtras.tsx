@@ -11,7 +11,7 @@ import { logExport } from '@/server/actions/account';
 import type { Page } from '@/lib/types';
 
 const TOP_PAGES: Page[] = ['Kontakte', 'Audit Log', 'Berichte / Export', 'Hilfe'];
-const REPORT_PAGES: Page[] = ['Berichte / Export', 'Audit Log', 'Export Audit'];
+const REPORT_PAGES: Page[] = ['Berichte / Export', 'Audit Log'];
 const NO_CARDS = '.perm-table,.employee-directory-table-wrap,.report-table-wrap';
 
 export function PageTopButton({ page, isAdmin }: { page: Page; isAdmin: boolean }) {

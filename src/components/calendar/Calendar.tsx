@@ -235,7 +235,8 @@ export function Calendar({ area }: { area: Area }) {
   const mayDelete = (a: Entry) => {
     const own = a.kind === 'Arbeitsort' && a.employee === user.name;
     const absenceOk = !!a.isAbsence && canCreateAbsenceFor(ctx, data.staff.find((p) => p.name === a.employee));
-    if (!a.isAbsence && a.kind !== 'Arbeitsort' && user.role === 'Mitarbeiter') return false;
+    if (a.kind === 'Arbeitsort') return own || user.role === 'Admin';
+    if (!a.isAbsence && user.role === 'Mitarbeiter') return false;
     return canManageTeam(ctx, a.team) || own || absenceOk || (!a.isAbsence && a.kind !== 'Arbeitsort' && canEditEntry(ctx, a.team, a.employee, areaOf(a)));
   };
   const askDelete = async (a: Entry) => {
@@ -603,7 +604,7 @@ export function Calendar({ area }: { area: Area }) {
     if (isDuty && canNoteFor(ctx, a.employee)) items.push({ label: 'Notiz hinzufügen', icon: 'chat', run: () => setDlg({ t: 'note', date: a.date, forWho: a.employee }) });
     if (!a.isAbsence && a.kind !== 'Arbeitsort' && canEditEntry(ctx, a.team, a.employee, areaOf(a)) && (a.kind === 'Bereitschaft') === !isDuty) items.push({ label: 'Bearbeiten', icon: 'edit', run: () => setDlg({ t: 'duty', preset: { edit: a } }) });
     if (canSwapDuty(ctx, a)) items.push({ label: 'Dienst tauschen', icon: 'refresh', run: () => shell.openSwapRequest(a.id) });
-    if (w) {
+    if (w && (w.employee === user.name || user.role === 'Admin')) {
       items.push({ label: 'Arbeitsort ändern', run: () => setDlg({ t: 'workplace', preset: { from: w.date, to: w.date, type: w.shift as 'Homeoffice', employee: w.employee } }) });
       items.push({ label: 'Arbeitsort entfernen', run: () => askDelete(w) });
     }

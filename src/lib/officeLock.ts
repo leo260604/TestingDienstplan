@@ -2,6 +2,7 @@
    nicht mehr geändert werden (auch nicht von Admins für sich selbst). Ausnahmen (Krankheit u. a.)
    bestätigt der Teamleiter; ist er abwesend, die Stellvertretung oder die Abteilungsleitung. Gilt in Server und Oberfläche gleich. */
 import type { AppData, Entry, Team, WorkplaceRequest } from './types';
+import { teamSettings } from './access';
 
 export const OFFICE_LOCK_HOURS = 24;
 const TZ = 'Europe/Vienna';
@@ -33,6 +34,12 @@ export function dutyStartOf(entries: Entry[], employee: string, date: string): s
 /** Ab diesem Zeitpunkt (ms) ist ein Bürotag gesperrt */
 export function officeLockAt(entries: Entry[], employee: string, date: string): number {
   return viennaMs(date, dutyStartOf(entries, employee, date) || '00:00') - OFFICE_LOCK_HOURS * 3600000;
+}
+
+/** Ist die Bürotag-Sperre für diese Person eingeschaltet? (Administration → Team → Regeln; gilt, wenn eines ihrer Teams sie aktiviert hat) */
+export function officeLockEnabled(d: Pick<AppData, 'staff' | 'teams'>, employee: string): boolean {
+  const p = d.staff.find((x) => x.name === employee);
+  return !!p && d.teams.some((t) => t.memberIds.includes(p.id) && teamSettings(t).officeLock);
 }
 
 /** Ist dieser Eintrag ein Bürotag innerhalb der 24-Stunden-Sperre? */

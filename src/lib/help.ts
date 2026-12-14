@@ -124,12 +124,8 @@ export const HELP_SECTIONS: HelpSection[] = [
   {t:'Rechte lesen',when:c=>!c.rolesEdit,s:['Die Tabelle zeigt für jede Rolle, welche Bereiche sie lesen oder bearbeiten darf.']}
  ]},
  {id:'audit',page:'Audit Log',icon:'history',title:'Audit Log',intro:'Wer hat wann was geändert.',items:[
-  {t:'Änderungen nachvollziehen',s:['Filtere nach „Erstellt“, „Geändert“ oder „Gelöscht“ und suche nach Personen oder Aktionen.','Bei Änderungen zeigt jeder Eintrag den alten und den neuen Wert (Vorher → Nachher).','Rechts siehst du die Aktivität der letzten 7 Tage und die aktivsten Benutzer.']},
+  {t:'Änderungen nachvollziehen',s:['Filtere nach „Erstellt“, „Geändert“, „Gelöscht“ oder „Exportiert“ und suche nach Personen oder Aktionen.','Bei Änderungen zeigt jeder Eintrag den alten und den neuen Wert (Vorher → Nachher).','Rechts siehst du die Aktivität der letzten 7 Tage und die aktivsten Benutzer.']},
   {t:'Log exportieren',s:['Klicke auf „Log exportieren“ und wähle das Format – oder exportiere einzelne Einträge mit „Eintrag als CSV“.']}
- ]},
- {id:'exportaudit',page:'Export Audit',icon:'download',title:'Export Audit',intro:'Protokoll aller Exporte.',items:[
-  {t:'Exporte prüfen',s:['Die Kennzahlen zeigen Exporte und exportierte Zeilen der letzten 30 Tage, verweigerte Exporte und das häufigste Format.','Suche nach Bericht oder Person und filtere nach Format.']},
-  {t:'Protokoll exportieren',s:['Klicke auf „Protokoll exportieren“ und wähle das Format.']}
  ]},
  {id:'einstellungen',page:'Einstellungen',icon:'gear',title:'Einstellungen',intro:'Persönliche Ansicht und Datensicherung. Öffnen über den Avatar oben rechts oder das Menü.',items:[
   {t:'Kalender einstellen',s:['Unter „Kalender“ wählst du die Startansicht für Dienstplan und Bereitschaft.','Lege die Arbeitstage fest (Mo–Fr, Mo–Sa oder Mo–So).','„Kompakt“ zeigt in der Monatsansicht „+X weitere“, „Erweitert“ zeigt alle Einträge.']},

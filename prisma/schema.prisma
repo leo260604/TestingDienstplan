@@ -337,3 +337,12 @@ model UserPreference {
   data       Json     @default("{}")
   updatedAt  DateTime @updatedAt
 }
+
+/// Löschprotokoll: Verfasser gelöschter Einträge (per Datenbank-Trigger), damit „Rückgängig“ ihn nicht vom Browser übernimmt
+model EntryTombstone {
+  id        String   @id
+  authorId  String?
+  deletedAt DateTime @default(now())
+
+  @@index([deletedAt])
+}

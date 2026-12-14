@@ -315,7 +315,7 @@ export function Contacts() {
                                 <span key={t.id} className="st-team" style={{ '--c': teamColor(t) } as CSSProperties}>
                                   <i />
                                   {t.name}
-                                  {t.leaderId === s.id ? <small> TL</small> : t.deputyId === s.id ? <small> STV</small> : null}
+                                  {t.deputyId === s.id && t.leaderId !== s.id ? <small> STV</small> : null}
                                 </span>
                               ))
                             ) : (
@@ -375,8 +375,10 @@ export function Contacts() {
   );
 }
 
-function EmployeeDialog({ person, onClose }: { person: Person | null; onClose: () => void }) {
-  const { data, run, toast, teamColor } = useApp();
+/** Mitarbeiter anlegen/bearbeiten. Die Rolle teilt nur ein Admin in der Administration zu (showRole). */
+export function EmployeeDialog({ person, onClose, onSaved, presetTeams = [], showRole = false }: { person: Person | null; onClose: () => void; onSaved?: (id: string, teamNames: string[]) => void; presetTeams?: string[]; showRole?: boolean }) {
+  const { data, user, run, toast, teamColor } = useApp();
+  const roleEditable = showRole && user.role === 'Admin';
   const [v, setV] = useState({
     name: person?.name || '',
     role: person?.role || 'Mitarbeiter',
@@ -384,7 +386,7 @@ function EmployeeDialog({ person, onClose }: { person: Person | null; onClose: (
     phone: person?.phone || '',
     teamsPhone: person?.teamsPhone || '',
     photo: person?.photo || '',
-    teamNames: person ? data.teams.filter((t) => t.memberIds.includes(person.id)).map((t) => t.name) : [],
+    teamNames: [...new Set([...(person ? data.teams.filter((t) => t.memberIds.includes(person.id)).map((t) => t.name) : []), ...presetTeams])],
   });
   return (
     <Modal
@@ -395,16 +397,21 @@ function EmployeeDialog({ person, onClose }: { person: Person | null; onClose: (
       onSubmit={async () => {
         if (!v.name.trim()) return toast('Bitte einen Mitarbeiternamen eingeben.');
         const r = await run(saveEmployee({ id: person?.id, ...v }));
-        if (r.ok) onClose();
+        if (r.ok) {
+          if (r.data?.id) onSaved?.(r.data.id, v.teamNames);
+          onClose();
+        }
       }}
       footer={<ModalActions onCancel={onClose} />}
     >
       <Field label="Vor- und Nachname">
         <input required placeholder="Max Mustermann" value={v.name} autoFocus onChange={(e) => setV({ ...v, name: e.target.value })} />
       </Field>
-      <Field label="Benutzerrolle">
-        <Picker value={v.role} onChange={(role) => setV({ ...v, role })} options={data.roles.map((r) => ({ value: r, label: roleLabel(r), pic: 'icon', icon: 'shield' }))} />
-      </Field>
+      {roleEditable && (
+        <Field label="Benutzerrolle">
+          <Picker value={v.role} onChange={(role) => setV({ ...v, role })} options={data.roles.map((r) => ({ value: r, label: roleLabel(r), pic: 'icon', icon: 'shield' }))} />
+        </Field>
+      )}
       <div className="photo-row">
         <div className="employee-photo-preview">{v.photo ? <img src={v.photo} alt="Profilbild-Vorschau" /> : <span>Foto</span>}</div>
         <label className="btn">

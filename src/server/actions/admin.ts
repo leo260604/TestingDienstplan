@@ -131,7 +131,7 @@ export async function setTeamStandbyColor(teamId: string, color: string): Promis
 }
 
 /* ======================= Kontakte / Mitarbeiter ======================= */
-export async function saveEmployee(inp: { id?: string; name: string; role: string; email: string; phone: string; teamsPhone: string; photo: string; teamNames: string[] }): Promise<ActionResult> {
+export async function saveEmployee(inp: { id?: string; name: string; role: string; email: string; phone: string; teamsPhone: string; photo: string; teamNames: string[] }): Promise<ActionResult<{ id: string }>> {
   return withCtx(async (c) => {
     if (!canEditArea('Kontakte', c.user.role, c.data.permissions) && c.user.role !== 'Admin') return fail('Keine Berechtigung.');
     const name = inp.name.trim().slice(0, 80);
@@ -142,19 +142,22 @@ export async function saveEmployee(inp: { id?: string; name: string; role: strin
     if (email && c.data.staff.some((s) => s.email.toLowerCase() === email && s.id !== inp.id)) return fail('Diese E-Mail-Adresse wird bereits verwendet.');
     if (inp.photo && !/^data:image\/(png|jpe?g|gif|webp);base64,/.test(inp.photo)) return fail('Bitte ein Bild im Format JPG, PNG, GIF oder WebP auswählen.');
     const old = inp.id ? c.data.staff.find((s) => s.id === inp.id) : undefined;
+    /* Rollen teilt nur ein Admin zu (in der Administration) */
+    if (c.user.role !== 'Admin' && inp.role !== (old ? old.role : 'Mitarbeiter')) return fail('Rollen kann nur ein Admin in der Administration zuteilen.');
     const data = { name, roleName: inp.role, email: email || null, phone: inp.phone.trim() || null, teamsPhone: inp.teamsPhone.trim() || null, photo: inp.photo || null };
     const selected = c.data.teams.filter((t) => inp.teamNames.includes(t.name));
-    await prisma.$transaction(async (tx) => {
+    const savedId = await prisma.$transaction(async (tx) => {
       const emp = old ? await tx.employee.update({ where: { id: old.id }, data }) : await tx.employee.create({ data });
       await tx.teamMember.deleteMany({ where: { employeeId: emp.id, teamId: { notIn: selected.map((t) => t.id) } } });
       for (const t of selected) await tx.teamMember.upsert({ where: { teamId_employeeId: { teamId: t.id, employeeId: emp.id } }, create: { teamId: t.id, employeeId: emp.id, sortOrder: t.memberIds.length }, update: {} });
       // Teamleitung/Stellvertretung entfernen, wenn nicht mehr Mitglied
       await tx.team.updateMany({ where: { leaderId: emp.id, id: { notIn: selected.map((t) => t.id) } }, data: { leaderId: null } });
       await tx.team.updateMany({ where: { deputyId: emp.id, id: { notIn: selected.map((t) => t.id) } }, data: { deputyId: null } });
+      return emp.id;
     });
     await syncLeaders();
-    await audit(c, old ? 'Geändert' : 'Erstellt', 'Kontakte', `${name} · ${inp.role}${selected.length ? ' · ' + selected.map((t) => t.name).join(', ') : ''}`);
-    return ok('Mitarbeiter gespeichert.');
+    await audit(c, old ? 'Geändert' : 'Erstellt', 'Kontakte', `${name} · ${inp.role}${selected.length ? ' · ' + selected.map((t) => t.name).join(', ') : ''}`, old && old.role !== inp.role ? { title: 'Rolle geändert', object: name, before: old.role, after: inp.role } : {});
+    return ok('Mitarbeiter gespeichert.', { id: savedId });
   });
 }
 
@@ -243,7 +246,7 @@ export async function saveTeam(inp: SaveTeamInput): Promise<ActionResult> {
     const before = teamSettings(t);
     if (JSON.stringify(st) !== JSON.stringify(before)) {
       data.settings = st;
-      changes.push(`Tausch ${st.swap ? 'an' : 'aus'} · Dienste selbst: ${st.selfDuty} · Bereitschaft selbst: ${st.selfStandby}`);
+      changes.push(`Tausch ${st.swap ? 'an' : 'aus'} · Bürotag-Sperre ${st.officeLock ? 'an' : 'aus'} · Dienste selbst: ${st.selfDuty} · Bereitschaft selbst: ${st.selfStandby}`);
       if (st.minStaff.join() !== before.minStaff.join()) changes.push(`Mindestbesetzung: ${st.minStaff.some((n) => n > 0) ? st.minStaff.map((n, i) => ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'][i] + ' ' + n).join(', ') : 'keine'}`);
     }
     if (!changes.length) return ok('Keine Änderungen.');

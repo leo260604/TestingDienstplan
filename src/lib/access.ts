@@ -17,6 +17,7 @@ export function teamSettings(t?: Team | null): TeamSettings {
   const mode = (x: unknown) => (x === 'all' || x === 'selected' ? x : 'none');
   return {
     swap: v.swap !== false,
+    officeLock: v.officeLock !== false,
     selfDuty: mode(v.selfDuty),
     selfDutyIds: ids(v.selfDutyIds),
     selfStandby: mode(v.selfStandby),
