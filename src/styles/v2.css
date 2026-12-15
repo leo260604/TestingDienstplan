@@ -1117,3 +1117,23 @@ body.focus-mode:not(.settings-mode) .top-tools{display:none!important}
 .swap-person{padding:8px 6px 7px!important;gap:2px!important}
 .swap-modal .scal-legend{margin-top:6px!important;padding-top:8px!important}
 .swap-modal .swap-center-link{display:inline-flex!important;margin:0 0 0 6px!important}
+/* Dein Tausch: eine kompakte Zeile pro Tag – auch mehrere Tage ohne Scrollen */
+.swap-right .swap-dates.swap-compact{max-height:none!important;overflow:visible!important;gap:0!important;border:1px solid var(--line);border-radius:14px;background:var(--surface-2);padding:4px 0}
+.swap-crow{display:grid;grid-template-columns:62px minmax(0,1fr) 14px minmax(0,1fr) 26px;align-items:center;gap:6px;padding:5px 6px 5px 12px;border-top:1px solid var(--line)}
+.swap-crow:nth-child(2){border-top:0}
+.swap-chead{padding-top:4px;padding-bottom:4px;border-top:0;font-size:calc((10.5px) * var(--fs,1));font-weight:750;color:var(--muted)}
+.swap-chead .c-give{color:color-mix(in srgb,var(--red) 55%,var(--ink))}
+.swap-chead .c-take{color:color-mix(in srgb,var(--green) 55%,var(--ink))}
+.swap-crow .c-date{display:flex;align-items:center;gap:4px;font-size:calc((12.5px) * var(--fs,1));white-space:nowrap}
+.swap-crow .c-date .ic{width:13px;height:13px;color:var(--amber)}
+.swap-crow.is-busy{background:color-mix(in srgb,var(--amber) 10%,transparent)}
+.swap-crow .c-cell{display:flex;flex-direction:column;gap:2px;min-width:0}
+.swap-crow .c-cell em{font-style:normal;font-size:calc((11.5px) * var(--fs,1));color:var(--muted)}
+.swap-crow .c-arrow{color:var(--muted);font-size:calc((12px) * var(--fs,1));text-align:center}
+.swap-mini{display:flex;align-items:center;gap:5px;min-width:0}
+.swap-mini .swap-code{min-width:24px;height:18px;padding:0 4px;font-size:calc((10px) * var(--fs,1))}
+.swap-mini small{font-size:calc((11px) * var(--fs,1));color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.swap-crow .swap-x{width:26px;height:26px;display:grid;place-items:center;border:0;border-radius:8px;background:none;color:var(--muted);font-size:calc((16px) * var(--fs,1));cursor:pointer}
+.swap-crow .swap-x:hover{background:var(--surface-3);color:var(--ink)}
+.swap-compact.is-many .swap-crow{padding-top:3px;padding-bottom:3px}
+.swap-compact.is-many .swap-mini small{display:none}

@@ -177,51 +177,51 @@ export function SwapRequestDialog({ entryId, onClose, onOpenCenter }: { entryId?
             </div>
           </Field>
           <Field label={<span className="swap-step-h swap-step-h2">Dein Tausch {dates.length ? <small className="muted">· {dates.length} {dates.length === 1 ? 'Tag' : 'Tage'}</small> : null}</span>} className="swap-right">
-            <div className="swap-dates">
+            <div className={`swap-dates swap-compact${dates.length > 7 ? ' is-many' : ''}`}>
               {dates.length ? (
-                dates.map((d) => {
-                  const mm = d >= today ? mineOn(d) : [],
-                    tt = d >= today ? theirsOn(d) : [];
-                  const dayBusy = [...mm, ...tt].some((x) => swapOpenFor(data.swaps, x.id));
-                  const one = (l: Entry[]) =>
-                    l.map((x) => (
-                      <span key={x.id} className="swap-shift">
-                        <i className="swap-code" style={{ '--c': shiftHexColor(assignmentColor(x, data.teams)) } as CSSProperties}>
-                          {shiftCode(x.shift)}
-                        </i>
-                        <b>{x.shift}</b>
-                        <small>{tRange(x)}</small>
-                      </span>
-                    ));
-                  return (
-                    <div className={`swap-day${dayBusy ? ' is-busy' : ''}`} key={d}>
-                      <div className="swap-day-top">
-                        <span className="swap-day-date">
-                          <b>{f.fmtShortWd(day(d))}</b>
+                <>
+                  <div className="swap-crow swap-chead" aria-hidden="true">
+                    <span>Tag</span>
+                    <span className="c-give">Du gibst ab</span>
+                    <span />
+                    <span className="c-take">Du übernimmst</span>
+                    <span />
+                  </div>
+                  {dates.map((d) => {
+                    const mm = d >= today ? mineOn(d) : [],
+                      tt = d >= today ? theirsOn(d) : [];
+                    const dayBusy = [...mm, ...tt].some((x) => swapOpenFor(data.swaps, x.id));
+                    const one = (l: Entry[], none: string) =>
+                      l.length ? (
+                        l.map((x) => (
+                          <span key={x.id} className="swap-mini" title={`${x.shift} ${tRange(x)}`}>
+                            <i className="swap-code" style={{ '--c': shiftHexColor(assignmentColor(x, data.teams)) } as CSSProperties}>
+                              {shiftCode(x.shift)}
+                            </i>
+                            <small>{tRange(x)}</small>
+                          </span>
+                        ))
+                      ) : (
+                        <em>{none}</em>
+                      );
+                    return (
+                      <div className={`swap-crow${dayBusy ? ' is-busy' : ''}`} key={d} title={dayBusy ? 'Für diesen Tag läuft bereits eine Anfrage' : undefined}>
+                        <b className="c-date">
+                          {dayBusy && <Icon name="alert" />}
+                          {f.fmtShortWd(day(d))}
+                        </b>
+                        <span className="c-cell">{one(mm, 'kein Dienst')}</span>
+                        <span className="c-arrow" aria-hidden="true">
+                          ⇄
                         </span>
-                        <button type="button" className="swap-x" aria-label="Tag entfernen" onClick={() => setDates(dates.filter((x) => x !== d))}>
+                        <span className="c-cell">{one(tt, 'frei')}</span>
+                        <button type="button" className="swap-x" aria-label={`${f.fmtShortWd(day(d))} entfernen`} onClick={() => setDates(dates.filter((x) => x !== d))}>
                           ×
                         </button>
                       </div>
-                      <div className="swap-rows">
-                        <div className="swap-row">
-                          <span className="swap-lbl">Du gibst ab</span>
-                          <span className="swap-give">{mm.length ? one(mm) : <em>Kein Dienst</em>}</span>
-                        </div>
-                        <div className="swap-row">
-                          <span className="swap-lbl">Du übernimmst</span>
-                          <span className="swap-take">{tt.length ? one(tt) : <em>Nichts – {to.split(' ')[0]} hat frei</em>}</span>
-                        </div>
-                      </div>
-                      {dayBusy && (
-                        <small className="swap-opt-why">
-                          <Icon name="alert" />
-                          Bereits angefragt
-                        </small>
-                      )}
-                    </div>
-                  );
-                })
+                    );
+                  })}
+                </>
               ) : (
                 <div className="swap-empty">
                   <Icon name="cal" />
