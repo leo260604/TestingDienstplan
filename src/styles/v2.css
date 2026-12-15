@@ -1194,8 +1194,9 @@ body.focus-mode:not(.settings-mode) .top-tools{display:none!important}
 .dd-name b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dd-name small{display:flex;align-items:center;gap:4px;color:var(--muted);font-size:calc((12px) * var(--fs,1))}
 .dd-name small .ic{width:13px;height:13px}
-.dd-who .ca-note-ic{margin-left:auto;flex:none;align-self:center;position:static;min-width:22px;height:20px;border-radius:6px;background:var(--shift-color);color:var(--shift-fg,#fff);border:0}
-.dd-who .ca-note-ic:hover{background:var(--shift-color);filter:brightness(1.08)}
+.dd-who .ca-note-ic{margin-left:auto;flex:none;align-self:center;position:static;width:22px;height:22px;border-radius:7px;background:color-mix(in srgb,#e0a800 16%,transparent);color:#b98a00;border:0}
+.dd-who .ca-note-ic:hover{background:color-mix(in srgb,#e0a800 26%,transparent)}
+body.dark-mode .dd-who .ca-note-ic{color:#f0c419}
 .dd-time{display:flex;align-items:center;gap:7px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .dd-code{display:inline-grid;place-items:center;min-width:24px;height:20px;padding:0 5px;border-radius:6px;background:var(--shift-color);color:var(--shift-fg,#fff);font-size:calc((11px) * var(--fs,1));font-weight:800}
 .dd-tl{position:relative;height:6px;border-radius:99px;background:var(--surface-2)}
@@ -1216,3 +1217,6 @@ body.focus-mode:not(.settings-mode) .top-tools{display:none!important}
 .dd-sb{font-size:calc((12.5px) * var(--fs,1));font-weight:600}
 @media (max-width:1100px){.dd-wrap{grid-template-columns:minmax(0,1fr)}.dd-side{position:static;flex-direction:row;flex-wrap:wrap}.dd-side>div{flex:1 1 160px}}
 .dd-axis+.dd-row{border-top:0}
+.dd-abs{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:6px;background:color-mix(in srgb,var(--shift-color) 22%,transparent);color:var(--ink);font-size:calc((12px) * var(--fs,1));font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.dd-tl.is-absent{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--shift-color) 30%,transparent) 0 6px,transparent 6px 12px)}
+.dd-row.is-absent .dd-name b{color:var(--muted)}
