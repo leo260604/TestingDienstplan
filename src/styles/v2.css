@@ -886,6 +886,7 @@ body.dark-mode :is(.week-day-cell,.month-cell,.tm-cell,.day-head,.tm-head>div).i
 /* ===================== PC: Werkzeuge oben rechts statt unten in der Seitenleiste; Dienstplan ohne grauen Rahmen ===================== */
 .top-tools{display:none}
 @media (min-width:701px){
+  .topbar{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
   .topbar .top-actions{display:contents!important}
   .topbar .top-date{display:none!important}
   .top-tools{position:fixed;top:10px;right:20px;z-index:60;display:flex;align-items:center;gap:6px;pointer-events:auto}
