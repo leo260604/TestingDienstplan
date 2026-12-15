@@ -61,8 +61,8 @@
 @media (max-width:700px){
   .sb-toggle{display:none!important}
   .top-mobile-only{display:inline-flex;align-items:center;gap:8px}
-  /* Handy: Benachrichtigungen rechts oben, Profil wie am PC ganz unten in der Seitenleiste */
-  .side-tools .notification-wrap,.top-mobile-only .account-wrap{display:none}
+  /* Handy: Profil und Benachrichtigungen oben rechts; in der Seitenleiste statt Lupe eine Suchleiste */
+  .side-tools .notification-wrap,.side-tools .account-wrap,.side-tools .side-tool[aria-label="Suche"]{display:none!important}
   .side-kbd{display:none}
   .top-date{display:none}
 }
@@ -901,3 +901,27 @@ body.dark-mode :is(.week-day-cell,.month-cell,.tm-cell,.day-head,.tm-head>div).i
   .calendar-shell.panel{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;backdrop-filter:none}
 }
 body.focus-mode:not(.settings-mode) .top-tools{display:none!important}
+
+/* ---------- Handy: Menü (Seitenleiste) ---------- */
+.side-search{display:none}
+@media (max-width:700px){
+  /* Hintergrund steht still, solange das Menü offen ist */
+  html.nav-locked,html.nav-locked body{overflow:hidden;overscroll-behavior:none}
+  .sidebar{overscroll-behavior:contain}
+  /* Profil und Benachrichtigungen oben rechts */
+  .top-mobile-only .account-wrap{display:block}
+  .top-mobile-only .top-avatar{display:grid!important;width:36px;height:36px}
+  /* Werkzeuge (Hilfe, Neuigkeiten, Hell/Dunkel) als Symbolzeile, darunter die Suchleiste */
+  .sidebar .side-tools{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px}
+  .sidebar .side-tools>.nav-item.side-tool{flex:1 1 0;justify-content:center;min-height:40px;padding:0}
+  .sidebar .side-tools>.nav-item.side-tool em{display:none}
+  .side-search{display:flex;align-items:center;gap:9px;flex:1 0 100%;height:42px;padding:0 13px;border:1px solid var(--line);border-radius:11px;background:var(--surface-2);color:var(--muted);font:inherit;font-size:14px;text-align:left;cursor:text}
+  .side-search .ic{width:17px;height:17px;flex:none}
+  .side-search:active{border-color:var(--accent-color)}
+  /* Alles ohne Scrollen: Abstände wachsen/schrumpfen mit der Bildschirmhöhe */
+  .sidebar .nav-item{min-height:clamp(36px,5.1dvh,44px)}
+  .sidebar #main-nav .nav-item{padding-top:0;padding-bottom:0}
+  .sidebar .workspace-label{margin-top:clamp(4px,1dvh,10px);margin-bottom:clamp(2px,.5dvh,6px)}
+  .sidebar .brand{padding-top:clamp(6px,1.4dvh,14px);padding-bottom:clamp(6px,1.4dvh,14px)}
+  .sidebar .side-info{padding-top:clamp(2px,.6dvh,6px);padding-bottom:max(6px,env(safe-area-inset-bottom))}
+}

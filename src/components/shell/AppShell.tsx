@@ -49,6 +49,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   const allowed = pagesFor(ctx);
   const [openOn, setOpenOn] = useState<string | null>(null);
   const mobileOpen = openOn === pathname;
+  /* Handy: Hintergrund nicht scrollbar, solange das Menü offen ist */
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const html = document.documentElement;
+    html.classList.add('nav-locked');
+    return () => html.classList.remove('nav-locked');
+  }, [mobileOpen]);
   const setMobileOpen = (fn: (o: boolean) => boolean) => setOpenOn(fn(mobileOpen) ? pathname : null);
   const [collapsed, setCollapsed] = useState(() => prefs.sidebarCollapsed || (typeof window !== 'undefined' && window.innerWidth > 700 && window.innerWidth <= 1180));
   /* Seitenleiste ganz ausblenden (am PC); optional erscheint sie wieder, wenn die Maus den linken Rand erreicht */
@@ -244,6 +251,18 @@ export function AppShell({ children }: { children: ReactNode }) {
               <em>{prefs.theme === 'dark' ? 'Heller Modus' : 'Dunkler Modus'}</em>
             </button>
             <AccountMenu place="side" />
+            {/* Handy: Suchleiste statt Lupe – dort, wo am PC das Profil steht (Profil + Benachrichtigungen sind oben rechts) */}
+            <button
+              type="button"
+              className="side-search"
+              onClick={() => {
+                setMobileOpen(() => false);
+                setSearch(true);
+              }}
+            >
+              <Icon name="search" />
+              <span>Suchen …</span>
+            </button>
           </div>
           <div className="sidebar-bottom side-info">
             <span className="side-ver">Version {APP_VERSION}</span>
