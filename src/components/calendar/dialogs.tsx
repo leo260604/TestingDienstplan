@@ -71,7 +71,7 @@ export function DutyDialog({ area, preset, onClose, head, modalClass = '' }: { a
     if (!edit) return null;
     const svc = services.find((s) => s.name === edit.shift);
     return entrySeries(data.entries, edit, (iso) =>
-      sb ? !!svc && 'days' in svc && standbyRestricted(svc as never) && !standbyDayOk(svc as never, iso) : (day(iso).getDay() + 6) % 7 >= prefs.dutyDays || isHoliday(iso),
+      sb ? !!svc && 'days' in svc && standbyRestricted(svc as never) && !standbyDayOk(svc as never, iso) : (day(iso).getDay() + 6) % 7 >= 5 || isHoliday(iso),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -125,7 +125,7 @@ export function DutyDialog({ area, preset, onClose, head, modalClass = '' }: { a
     const multi = to !== from;
     for (const d of eachDay(from, to, 367)) {
       const wd = (day(d).getDay() + 6) % 7;
-      if ((multi && !sb && wd >= prefs.dutyDays) || (!sb && isHoliday(d)) || (sb && 'days' in service && !standbyDayOk(service, d))) skip++;
+      if ((multi && !sb && wd >= 5) || (!sb && isHoliday(d)) || (sb && 'days' in service && !standbyDayOk(service, d))) skip++;
       else n++;
     }
     const st = start || service.start,
@@ -176,7 +176,7 @@ export function DutyDialog({ area, preset, onClose, head, modalClass = '' }: { a
   return (
     <Modal
       title={edit ? 'Eintrag bearbeiten' : sb ? 'Bereitschaft einteilen' : 'Neuen Dienst einteilen'}
-      sub={sb ? 'Wird an jedem Tag im Zeitraum eingetragen.' : 'Wird an jedem Arbeitstag im Zeitraum eingetragen.'}
+      sub={sb ? 'Wird an jedem Tag im Zeitraum eingetragen.' : 'Wird an jedem Arbeitstag (Mo–Fr, ohne Feiertage) im Zeitraum eingetragen.'}
       icon={sb ? 'moon' : 'cal'}
       className={`duty-modal ${modalClass}`}
       onClose={onClose}

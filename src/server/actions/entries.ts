@@ -97,7 +97,8 @@ export async function saveDuty(inp: SaveDutyInput): Promise<ActionResult<{ count
     let dates: string[] = [];
     let skipped = 0;
     for (let cur = day(inp.from); isoDate(cur) <= inp.to; cur = addDays(cur, 1)) {
-      if (multiDay && !sb && (cur.getDay() + 6) % 7 >= inp.dutyDays) {
+      /* Zeitraum: Dienste nie an Wochenenden (Sa/So) – Feiertage werden unten ausgelassen */
+      if (multiDay && !sb && (cur.getDay() + 6) % 7 >= 5) {
         skipped++;
         continue;
       }
