@@ -1246,13 +1246,17 @@ export function Calendar({ area }: { area: Area }) {
         <span className="kw-pill">KW {isoWeek(ws)}</span>
       </>
     ) : view === 'Monat' ? (
-      f.monthName(cur)
+      <>
+        <span className="rl-long">{f.monthName(cur)}</span>
+        {/* Handy: zuerst die KW, dann Monat und Jahr */}
+        <span className="rl-short">
+          KW {isoWeek(cur)} · {f.monthName(cur)}
+        </span>
+      </>
     ) : (
       <>
         <span className="rl-long">{f.fmtWithWeekday(cur)}</span>
-        <span className="rl-short">
-          KW {isoWeek(cur)} · {cur.toLocaleDateString(f.locale, { month: 'long' })}
-        </span>{' '}
+        <span className="rl-short">KW {isoWeek(cur)}</span>{' '}
         <span className="kw-pill">KW {isoWeek(cur)}</span>
       </>
     );
