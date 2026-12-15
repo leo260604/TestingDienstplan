@@ -149,7 +149,7 @@ export function SwapRequestDialog({ entryId, onClose, onOpenCenter }: { entryId?
                       title={`${f.fmtWithWeekday(day(iso))}${mine ? ` · ${mine.shift} ${tRange(mine)}` : ' · kein Dienst'}${busy ? ' · bereits angefragt' : ''}`}
                       onClick={() => {
                         if (sel) setDates(dates.filter((d) => d !== iso));
-                        else if (dates.length >= 14) toast('Höchstens 14 Tage pro Anfrage.');
+                        else if (dates.length >= 8) toast('Höchstens 8 Tage pro Anfrage.');
                         else setDates([...dates, iso].sort());
                       }}
                     >
