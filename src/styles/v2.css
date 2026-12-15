@@ -1215,3 +1215,4 @@ body.dark-mode .dd-who .ca-note-ic{color:#f0c419}
 .dd-kv b{font-variant-numeric:tabular-nums}
 .dd-sb{font-size:calc((12.5px) * var(--fs,1));font-weight:600}
 @media (max-width:1100px){.dd-wrap{grid-template-columns:minmax(0,1fr)}.dd-side{position:static;flex-direction:row;flex-wrap:wrap}.dd-side>div{flex:1 1 160px}}
+.dd-axis+.dd-row{border-top:0}

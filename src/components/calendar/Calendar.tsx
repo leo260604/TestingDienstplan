@@ -999,7 +999,6 @@ export function Calendar({ area }: { area: Area }) {
             )}
             {groups.map((g) => (
               <Fragment key={g.name}>
-                <div className="dd-grp">{g.name}</div>
                 {g.items.map((a) => {
                   const w = wp.wpFor(a);
                   const [s, e] = span(a);
