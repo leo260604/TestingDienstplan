@@ -13,6 +13,8 @@ export async function requestSwap(inp: { to: string; giveIds: string[]; takeIds:
     const find = (id: string) => c.data.entries.find((e) => e.id === id);
     const G = inp.giveIds.map(find).filter((e): e is Entry => !!e).map(swapSnap);
     const T = inp.takeIds.map(find).filter((e): e is Entry => !!e).map(swapSnap);
+    /* Höchstens 8 Tage pro Anfrage */
+    if (new Set([...G, ...T].map((d) => d.date)).size > 8) return fail('Höchstens 8 Tage pro Anfrage.');
     const pr = swapProblems(c, G, T, c.user.name, inp.to);
     if (pr.length) return fail(pr[0]);
     if ([...G, ...T].some((d) => swapOpenFor(c.data.swaps, d.id))) return fail('Für einen der Dienste läuft bereits eine Tauschanfrage.');
