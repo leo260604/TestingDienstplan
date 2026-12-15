@@ -862,3 +862,7 @@ body.dark-mode :is(.week-day-cell,.month-cell,.tm-cell,.day-head,.tm-head>div).i
 .week-day-cell.today::after,.month-cell.today::after{content:"";position:absolute;inset:0;border:2px solid var(--accent-color);border-radius:inherit;pointer-events:none;z-index:3}
 /* Feiertag am Wochenende: Wochentag (z. B. „SA“) ebenfalls rot statt türkis */
 :is(.tm-head>div,.day-head,.mt-day).is-holiday,:is(.tm-head>div,.day-head,.mt-day).is-holiday :is(b,small){color:var(--hol)!important}
+/* Notiz im Dienst (Handy): kompakter und nur so breit wie der Text – Abstand zu den ⋯ */
+.ma-notes{width:auto;max-width:calc(100% - 8px);align-self:flex-start;gap:3px;margin-top:5px;padding:3px 8px;border-radius:7px}
+.ma-note{font-size:11.5px;line-height:1.3;gap:5px}
+.ma-note .ic{width:11px;height:11px;margin-top:1.5px}
