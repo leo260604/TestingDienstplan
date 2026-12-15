@@ -1793,14 +1793,23 @@ function TeamMatrix(props: {
   const isWork = (a: Item) => (isDuty ? a.kind === 'Dienstplan' && !(a as Entry).isAbsence : a.kind === 'Bereitschaft');
   const sbOn = (team: string, date: string) => data.entries.find((a) => a.kind === 'Bereitschaft' && a.team === team && a.date === date);
   const W = f.weekdays;
-  const [dragMember, setDragMember] = useState<string | null>(null);
-  const reorder = (teamId: string, fromId: string, toId: string) => {
+  const [dragMember, setDragMember] = useState<{ team: string; id: string } | null>(null);
+  /* Ziel beim Umsortieren: vor oder nach welcher Person die gezogene Person landet (wird als Linie angezeigt) */
+  const [dropAt, setDropAt] = useState<{ id: string; after: boolean } | null>(null);
+  const endMemberDrag = () => {
+    setDragMember(null);
+    setDropAt(null);
+  };
+  const reorder = (teamId: string, fromId: string, toId: string, after = false) => {
     const t = data.teams.find((x) => x.id === teamId);
     if (!t || fromId === toId) return;
     const ids = orderedMembers(t, data.staff, prefs.memberOrder[teamId]).map((p) => p.id);
     const i = ids.indexOf(fromId);
+    if (i < 0) return;
     ids.splice(i, 1);
-    ids.splice(ids.indexOf(toId), 0, fromId);
+    const j = ids.indexOf(toId);
+    if (j < 0) return;
+    ids.splice(after ? j + 1 : j, 0, fromId);
     setPrefs({ memberOrder: { ...prefs.memberOrder, [teamId]: ids } });
   };
   const rows: ReactNode[] = [];
@@ -1863,25 +1872,37 @@ function TeamMatrix(props: {
       const sbDays = dates.filter((dt) => data.entries.some((a) => a.kind === 'Bereitschaft' && a.employee === p.name && a.date === dt)).length;
       const ord = props.sortable && all.length > 1;
       rows.push(
-        <div className="tm-row" key={t.id + p.id}>
+        <div
+          className={`tm-row${dragMember?.id === p.id ? ' tm-dragging' : ''}${dropAt?.id === p.id && dragMember && dragMember.id !== p.id ? (dropAt.after ? ' tm-drop-after' : ' tm-drop-before') : ''}`}
+          key={t.id + p.id}
+          onDragOver={(e) => {
+            if (!ord || !dragMember || dragMember.team !== t.id) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            const r = e.currentTarget.getBoundingClientRect();
+            const after = e.clientY > r.top + r.height / 2;
+            if (dropAt?.id !== p.id || dropAt.after !== after) setDropAt({ id: p.id, after });
+          }}
+          onDrop={(e) => {
+            const v = e.dataTransfer.getData('application/x-member');
+            if (!v) return;
+            e.preventDefault();
+            const [tid, pid] = v.split('|');
+            if (tid === t.id) reorder(t.id, pid, p.id, dropAt?.id === p.id ? dropAt.after : false);
+            endMemberDrag();
+          }}
+        >
           <div
             className={`tm-name tm-person ${ord ? 'tm-draggable' : ''}`}
             draggable={ord}
             title={ord ? 'Ziehen, um die Reihenfolge zu ändern' : undefined}
             onDragStart={(e) => {
               if (!ord) return;
-              setDragMember(p.id);
+              setDragMember({ team: t.id, id: p.id });
+              e.dataTransfer.effectAllowed = 'move';
               e.dataTransfer.setData('application/x-member', t.id + '|' + p.id);
             }}
-            onDragOver={(e) => ord && dragMember && e.preventDefault()}
-            onDrop={(e) => {
-              const v = e.dataTransfer.getData('application/x-member');
-              if (!v) return;
-              e.preventDefault();
-              const [tid, pid] = v.split('|');
-              if (tid === t.id) reorder(t.id, pid, p.id);
-              setDragMember(null);
-            }}
+            onDragEnd={endMemberDrag}
           >
             {ord && (
               <span className="tm-grip" aria-hidden="true">

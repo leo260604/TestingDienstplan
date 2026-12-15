@@ -949,3 +949,14 @@ body.focus-mode:not(.settings-mode) .top-tools{display:none!important}
 .calendar-scroll>.team-matrix-scroll .tm-cell .calendar-assignment>.ca-shift-row{flex:none!important;height:auto!important;min-height:0!important;flex-direction:row!important;align-self:center!important;margin:0!important;overflow:visible!important}
 .calendar-scroll>.team-matrix-scroll .tm-cell .calendar-assignment>.ca-wp{flex:none;align-self:center;margin:0}
 .calendar-scroll>.team-matrix-scroll .tm-cell .calendar-assignment>.ca-note-ic,.calendar-scroll>.team-matrix-scroll .tm-cell .calendar-assignment>[data-notes-open]{margin-left:auto}
+/* Team-Ansicht: Mitarbeiter umsortieren – gezogene Zeile blass, Ziel als türkise Linie mit Punkt */
+.tm-row{position:relative}
+.tm-row.tm-dragging{opacity:.4}
+.tm-row.tm-dragging .tm-name{outline:2px dashed var(--accent-color);outline-offset:-3px}
+.tm-row.tm-drop-before::before,.tm-row.tm-drop-after::after{content:"";position:absolute;left:6px;right:0;height:4px;border-radius:3px;background:var(--accent-color);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent-color) 25%,transparent);z-index:8;pointer-events:none}
+.tm-row.tm-drop-before::before{top:-2px}
+.tm-row.tm-drop-after::after{bottom:-2px}
+.tm-row.tm-drop-before>.tm-name::before,.tm-row.tm-drop-after>.tm-name::after{content:"";position:absolute;left:0;width:12px;height:12px;border-radius:50%;background:var(--accent-color);border:2px solid var(--surface);z-index:9;pointer-events:none}
+.tm-row.tm-drop-before>.tm-name::before{top:-7px}
+.tm-row.tm-drop-after>.tm-name::after{bottom:-7px}
+.tm-row.tm-drop-before>.tm-name,.tm-row.tm-drop-after>.tm-name{background:color-mix(in srgb,var(--accent-color) 10%,var(--surface))}

@@ -13,6 +13,7 @@ export const CHANGELOG: Release[] = [
     date: '15.12.2026',
     title: 'Dienstplan am Handy neu gestaltet',
     items: [
+      ['verbessert', 'Kalender', 'Umsortieren mit Vorschau', 'Beim Verschieben von Mitarbeitern in der Team-Ansicht (Woche und Monat) zeigt eine türkise Linie, wo die Person landet; die gezogene Zeile wird blass. In der Team-Woche stehen Dienstkürzel und Homeoffice/Büro nebeneinander.'],
       ['verbessert', 'Oberfläche', 'Werkzeuge oben rechts', 'Suche, Benachrichtigungen, Hilfe, Neuigkeiten, Hell/Dunkel und das Profil sitzen am PC jetzt oben rechts im Fenster statt unten in der Seitenleiste. Dienstplan und Bereitschaft haben keinen grauen Kasten mehr um Leiste und Kalender.'],
       ['neu', 'Kalender', 'Monat als Team-Ansicht', 'Unter Einstellungen → Kalender → „Monatsansicht im Dienstplan“ lässt sich der Monat wie die Team-Ansicht anzeigen: alle Mitarbeiter als Zeilen, jeder Tag des Monats als Spalte, mit Besetzung pro Tag und Wochentrennern. Alle Tage passen immer ins Fenster; der Dienst steht mittig, auf großen Bildschirmen zusätzlich das Homeoffice/Büro-Symbol.'],
       ['verbessert', 'Kalender', 'Feiertage und Heute', 'Feiertage sind wie Wochenenden hinterlegt und kräftig rot gestreift; der heutige Tag ist mit Rahmen, Hinterlegung und gefülltem Datum deutlich hervorgehoben.'],
