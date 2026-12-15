@@ -203,17 +203,14 @@ export function AppProvider({ data, user, prefs: initialPrefs, demoLogin, childr
       b.style.setProperty('--accent-soft', dark ? `rgba(${rgb},.18)` : `color-mix(in srgb,${c} 11%,#fff)`);
       b.style.setProperty('--accent-ring', `rgba(${rgb},.2)`);
       b.classList.toggle('navy-accent', prefs.accent === 'navy');
-      /* Schriftgröße: skaliert nur den Text (alle Schriftgrößen rechnen mit --fs), das Layout bleibt gleich */
       document.documentElement.style.removeProperty('zoom');
-      document.documentElement.style.setProperty('--fs', ({ small: '0.9', normal: '1', large: '1.15', xl: '1.3' } as Record<string, string>)[prefs.fontScale] || '1');
-      document.documentElement.dataset.fs = prefs.fontScale;
       document.documentElement.lang = prefs.lang;
     };
     apply();
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     mq.addEventListener('change', apply);
     return () => mq.removeEventListener('change', apply);
-  }, [prefs.theme, prefs.accent, prefs.fontScale, prefs.lang]);
+  }, [prefs.theme, prefs.accent, prefs.lang]);
 
   const value: AppContextValue = { data, user, ctx, prefs, setPrefs, f, toast, ask, askText, run, undo, refresh, busy, teamColor, cal, setCal, demoLogin };
 

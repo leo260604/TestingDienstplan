@@ -1571,19 +1571,6 @@ export function Calendar({ area }: { area: Area }) {
                 </button>
               ))}
             </div>
-            <button
-              type="button"
-              className="btn icon-only cal-size-btn"
-              data-tip={`Zeilengröße: ${prefs.calSize === 'xl' ? 'sehr groß' : prefs.calSize === 'large' ? 'groß' : 'normal'} – klicken zum Ändern`}
-              aria-label="Zeilengröße ändern"
-              onClick={() => {
-                setPrefs({ calSize: prefs.calSize === 'normal' ? 'large' : prefs.calSize === 'large' ? 'xl' : 'normal' });
-                setTimeout(() => setFitTick((x) => x + 1), 50);
-              }}
-            >
-              <Icon name="size" />
-              <span className="cal-size-lbl">{prefs.calSize === 'xl' ? 'XL' : prefs.calSize === 'large' ? 'L' : 'M'}</span>
-            </button>
             {actions.length > 0 && (
               <>
                 {(
