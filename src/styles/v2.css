@@ -1110,3 +1110,10 @@ body.focus-mode:not(.settings-mode) .top-tools{display:none!important}
   .swap-person{width:84px}
   .swap-modal .scal-day{height:44px}
 }
+/* Diensttausch anfragen: kompakter, passt ohne Scrollen ins Fenster */
+.swap-modal .swap-req{gap:14px!important}
+.swap-modal .scal-day{height:40px!important}
+.swap-modal .scal{padding:10px!important}
+.swap-person{padding:8px 6px 7px!important;gap:2px!important}
+.swap-modal .scal-legend{margin-top:6px!important;padding-top:8px!important}
+.swap-modal .swap-center-link{display:inline-flex!important;margin:0 0 0 6px!important}
