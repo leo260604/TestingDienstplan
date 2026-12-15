@@ -2481,7 +2481,11 @@ function MemberOrderDialog({ teamIds, onClose }: { teamIds: string[]; onClose: (
                   /* Am Handy nur über den Griff, damit die Liste scrollbar bleibt */
                   if (e.pointerType === 'touch' && !(e.target as HTMLElement).closest('.order-grip')) return;
                   e.preventDefault();
-                  (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+                  try {
+                    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+                  } catch {
+                    /* ohne Zeiger-Erfassung funktioniert das Ziehen trotzdem */
+                  }
                   setDrag({ id, y0: e.clientY, dy: 0 });
                   setDropIdx(i);
                 }}
