@@ -62,6 +62,7 @@ export function FocusButton({ className = '', top = false }: { className?: strin
       onClick={() => window.dispatchEvent(new CustomEvent('dp-focus', { detail: !on }))}
     >
       <Icon name={on ? 'compress' : 'expand'} />
+      {top && <span className="top-focus-lbl">{on ? 'Fokus beenden' : 'Fokus'}</span>}
     </button>
   );
 }

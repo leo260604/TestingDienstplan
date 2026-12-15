@@ -1247,12 +1247,15 @@ body.dark-mode .dd-nc .ca-note-ic{color:#f0c419}
   .dd-side{padding:16px 16px 0 4px}
 }
 
-/* Fokusmodus-Knopf oben in der Werkzeugleiste (statt beim Dienstplan); im Fokusmodus bleibt nur er oben rechts sichtbar */
+/* Fokusmodus: Werkzeugleiste oben bleibt sichtbar; der Fokus-Knopf steht auf jeder Seite an derselben Stelle –
+   ganz links in der Gruppe, mit Beschriftung und durch eine Trennlinie von den übrigen Symbolen abgesetzt */
 @media (min-width:701px){
-  body.focus-mode:not(.settings-mode) .main>.top-tools{display:flex!important;position:fixed!important;top:10px;right:20px;height:auto;padding:0;background:none;border:0}
-  body.focus-mode:not(.settings-mode) .main>.top-tools>:not(.top-focus){display:none!important}
-  /* im Dienstplan/Bereitschaft sitzt er im Fokusmodus links neben Tag/Woche/Monat */
-  body.focus-mode:not(.settings-mode):has(.focus-in-cal) .main>.top-tools{display:none!important}
+  body.focus-mode:not(.settings-mode) .main>.top-tools{display:flex!important}
+  .top-tools .top-icon-btn.top-focus{width:auto;display:inline-flex;align-items:center;gap:7px;padding:0 12px 0 10px;margin-right:9px;font:inherit;font-size:calc((13px) * var(--fs,1));font-weight:650;cursor:pointer}
+  .top-tools .top-focus .ic{width:16px;height:16px;flex:none}
+  .top-tools .top-focus::after{content:"";position:absolute;right:-10px;top:8px;bottom:8px;width:1px;background:var(--line);pointer-events:none}
+  .top-tools .top-icon-btn.top-focus.active{background:var(--accent-soft);border-color:var(--accent-color);color:var(--accent-color)}
+  .top-tools .top-icon-btn.top-focus:focus-visible{outline:2px solid var(--accent-color);outline-offset:2px}
 }
-.focus-btn.focus-in-cal{display:none}
-@media (min-width:701px){body.focus-mode .focus-btn.focus-in-cal{display:inline-flex}body.focus-mode .focus-btn.focus-in-cal::after{content:none}}
+@media (max-width:1100px) and (min-width:701px){.top-tools .top-focus .top-focus-lbl{display:none}.top-tools .top-icon-btn.top-focus{width:36px;padding:0;justify-content:center}}
+
