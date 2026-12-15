@@ -966,3 +966,7 @@ body.focus-mode:not(.settings-mode) .top-tools{display:none!important}
 .tm-row.tm-drop-before>.tm-name::before{top:-7px}
 .tm-row.tm-drop-after>.tm-name::after{bottom:-7px}
 .tm-row.tm-drop-before>.tm-name,.tm-row.tm-drop-after>.tm-name{background:color-mix(in srgb,var(--accent-color) 10%,var(--surface))}
+/* Team-Ansichten (Woche und Monat): keine Glas-Optik mehr – Dienstkürzel, Homeoffice/Büro und Notiz nur als Text bzw. Symbol */
+.team-matrix .tm-cell .calendar-assignment .ca-code{background:none!important;box-shadow:none!important;padding:0!important;min-width:0!important;height:auto!important;font-weight:800;letter-spacing:.02em;color:var(--shift-fg,#fff)!important}
+.team-matrix .tm-cell .calendar-assignment :is(.ca-wp,.ca-note-ic){background:none!important;box-shadow:none!important;border:0!important;padding:0!important;color:var(--shift-fg,#fff)!important}
+.team-matrix .tm-cell .calendar-assignment{box-shadow:none!important;background-image:none!important;backdrop-filter:none!important}
