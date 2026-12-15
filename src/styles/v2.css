@@ -1227,3 +1227,13 @@ body.dark-mode .dd-nc .ca-note-ic{color:#f0c419}
   .calendar-card:has(.dd-desk)>.calendar-scroll{flex:none}
   .dd-desk{padding-bottom:14px}
 }
+
+/* PC-Tagesansicht: Dienst ausgeschrieben, wenn die Liste breit genug ist – sonst Kürzel mit Dienst beim Darüberfahren */
+.dd-list{container:ddlist/inline-size}
+.dd-code .dd-full{display:none}
+@container ddlist (min-width:1150px){
+  .dd-axis,.dd-row{grid-template-columns:150px 44px 250px minmax(120px,1fr) 136px 28px}
+  .dd-code{max-width:140px}
+  .dd-code .dd-full{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dd-code .dd-short{display:none}
+}

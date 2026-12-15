@@ -1024,7 +1024,11 @@ export function Calendar({ area }: { area: Area }) {
                       </span>
                       <span className="dd-nc">{cardNotes(a, 'dd-note')}</span>
                       <span className="dd-time">
-                        <span className="dd-code">{shiftCode(a.shift)}</span>
+                        {/* Bei genug Platz ausgeschrieben, sonst Kürzel (Dienst beim Darüberfahren) */}
+                        <span className="dd-code" data-tip={a.shift}>
+                          <span className="dd-full">{a.shift}</span>
+                          <span className="dd-short">{shiftCode(a.shift)}</span>
+                        </span>
                         {a.start}–{a.end}
                       </span>
                       <span className="dd-tl">
