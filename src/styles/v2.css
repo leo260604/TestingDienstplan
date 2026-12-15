@@ -783,3 +783,25 @@ body.dark-mode .ma-note .ic{color:#f0c419}
 .ma-note span{min-width:0;word-break:break-word}
 /* im Dienst wird der Text jetzt angezeigt – das zusätzliche Symbol daneben entfällt in den Listen */
 .mobile-agenda-card:has(.ma-notes) .ca-note-agenda{display:none}
+
+/* ===================== Monat als Team-Ansicht (Mitarbeiter × Tage) ===================== */
+.month-team-wrap .tm-row,body.cal-size-large .month-team-wrap .tm-row,body.cal-size-xl .month-team-wrap .tm-row{grid-template-columns:200px repeat(var(--cols),minmax(42px,1fr))}
+.month-team-wrap .team-matrix,body.cal-size-large .month-team-wrap .team-matrix,body.cal-size-xl .month-team-wrap .team-matrix{min-width:calc(200px + var(--cols) * 42px)}
+.month-team-wrap .tm-head>div{padding:6px 2px;text-align:center;font-size:10.5px;font-weight:750;color:var(--muted)}
+.month-team-wrap .tm-head>.tm-name{text-align:left;padding:6px 12px;font-size:12px}
+.month-team-wrap .tm-head b{font-size:14px}
+.month-team-wrap .tm-head .is-holiday b{color:var(--red)}
+.month-team-wrap .tm-head .hol-tm,.month-team-wrap .tm-head .day-notes{display:none}
+.month-team-wrap .tm-name{padding:6px 10px}
+.month-team-wrap .tm-name .avatar,.month-team-wrap .tm-name .av{width:26px!important;height:26px!important;font-size:10.5px}
+.month-team-wrap .tm-name b{font-size:13px}
+.month-team-wrap .tm-name small{font-size:11px}
+.month-team-wrap .tm-cell{padding:3px 2px;min-height:44px;justify-content:center;gap:2px}
+.month-team-wrap .tm-cell .calendar-assignment{min-height:0;padding:3px 2px;justify-content:center;align-items:center;text-align:center}
+.month-team-wrap .tm-cell .calendar-assignment :is(.ca-wp,.ca-note-ic,.duty-actions,.ca-foot,.wp-hint,small){display:none!important}
+.month-team-wrap .tm-cell .calendar-assignment .ca-code{margin:0;min-width:0;padding:0 3px;font-size:10.5px}
+.month-team-wrap .tm-cell .day-notes,.month-team-wrap .tm-cell .note-chip{display:none}
+.month-team-wrap .tm-cov{padding:4px 0;font-size:10.5px;gap:0;flex-direction:column}
+.month-team-wrap .tm-cov .cov-bar,.month-team-wrap .tm-cov .tm-min{display:none}
+.month-team-wrap .wk-start{border-left:2px solid var(--line)!important}
+.month-team-wrap .tm-legend{display:none}

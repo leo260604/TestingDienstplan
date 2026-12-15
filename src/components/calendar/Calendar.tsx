@@ -948,9 +948,41 @@ export function Calendar({ area }: { area: Area }) {
       if ((x.getDay() + 6) % 7 < n) monthDays.push(isoDate(x));
     }
     const monthKey = isoDate(first).slice(0, 7);
+    const teamMonth = isDuty && prefs.monthLayout === 'team';
     const selected = mobileDate && mobileDate.startsWith(monthKey) ? mobileDate : isoDate(cur);
     body = (
       <>
+        {teamMonth ? (
+          <div key="month-team" className="month-team-wrap mobile-hide-calendar">
+  <TeamMatrix
+            dates={monthDays}
+            ws={first}
+            shownTeams={shownTeams}
+            isDuty={isDuty}
+            today={today}
+            member={member}
+            onlyConflicts={onlyConflicts}
+            dayEntries={dayEntries}
+            dayCard={dayCard}
+            agendaCard={agendaCard}
+            notesStrip={notesStrip}
+            cellCtx={cellCtx}
+            colorOf={colorOf}
+            holTag={holTag}
+            holCls={holCls}
+            dropProps={dropProps}
+            dropCls={dropCls}
+            mobileDate={mobileDate}
+            onSelectDay={selectDay}
+            onQuickAdd={(team, emp, date) => setDlg({ t: 'duty', preset: { team, employee: emp, date } })}
+            conflicts={conflicts}
+            visible={visible}
+            wpFor={wp.wpFor}
+            sortable={isDuty}
+            monthMode
+          />
+          </div>
+        ) : (
         <div key="month-grid" className="month-grid cal-cols mobile-hide-calendar with-kw" style={{ '--cols': n } as CSSProperties}>
           <div className="month-head month-kw-head">KW</div>
           {W.slice(0, n).map((x, i) => (
@@ -991,6 +1023,7 @@ export function Calendar({ area }: { area: Area }) {
             return cells;
           })()}
         </div>
+        )}
         <div className="mobile-agenda-view mobile-month-view">
           <div className="mobile-month-overview">
             <div className="mobile-month-title">
@@ -1307,7 +1340,7 @@ export function Calendar({ area }: { area: Area }) {
       grid.style.gridTemplateRows = 'auto ' + weeks.map((w) => `minmax(${w.hdr + w.n * (rowH + 2)}px,1fr)`).join(' ');
       return;
     }
-    const fillView = (view === 'Woche' || view === 'Monat') && !prefs.expandedMonthView;
+    const fillView = (view === 'Woche' || (view === 'Monat' && !(isDuty && prefs.monthLayout === 'team'))) && !prefs.expandedMonthView;
     if (!card || !fillView || window.innerWidth < 901) {
       body.classList.remove('cal-fit', 'cal-one-team');
       fitRef.current = { key: '', guard: 0 };
@@ -1706,6 +1739,7 @@ function TeamMatrix(props: {
   visible: Entry[];
   wpFor: (a: Entry) => Entry | null;
   sortable: boolean;
+  monthMode?: boolean;
 }) {
   const { ctx, data, user, prefs, setPrefs, f, teamColor } = useApp();
   const { dates, ws, shownTeams, isDuty, today, member, onlyConflicts, dayEntries, dayCard, agendaCard, notesStrip, holTag, holCls, dropProps, dropCls } = props;
@@ -1764,7 +1798,7 @@ function TeamMatrix(props: {
             const need = minStaffOn(t, date);
             const under = !!need && !isHoliday(date) && staffedOn(data.entries, t, data.staff, date) < need;
             return (
-              <div key={date} className={`tm-cov ${date === today ? 'today' : ''}${under ? ' under' : ''}`} title={need ? `${under ? 'Unterbesetzt – ' : ''}${staffedOn(data.entries, t, data.staff, date)} im Dienst · Mindestbesetzung ${need}` : undefined}>
+              <div key={date} className={`tm-cov ${date === today ? 'today' : ''}${under ? ' under' : ''}${props.monthMode && day(date).getDay() === 1 ? ' wk-start' : ''}`} title={need ? `${under ? 'Unterbesetzt – ' : ''}${staffedOn(data.entries, t, data.staff, date)} im Dienst · Mindestbesetzung ${need}` : undefined}>
                 {under ? <Icon name="alert" /> : (
                   <span className="cov-bar">
                     <i style={{ width: `${pct}%` }} className={pct >= 80 ? 'ok' : pct >= 50 ? 'mid' : 'low'} />
@@ -1812,7 +1846,7 @@ function TeamMatrix(props: {
             <div>
               <b>{p.name}</b>
               <small>
-                {role} · {isDuty ? `${hrs.toLocaleString(f.locale, { maximumFractionDigits: 1 })} h/Woche` : `◷ ${sbDays} Tage`}
+                {role} · {props.monthMode ? `${dates.filter((dt) => dayEntries(dt).some((a) => a.employee === p.name && isWork(a))).length} Dienste` : isDuty ? `${hrs.toLocaleString(f.locale, { maximumFractionDigits: 1 })} h/Woche` : `◷ ${sbDays} Tage`}
               </small>
             </div>
           </div>
@@ -1824,7 +1858,7 @@ function TeamMatrix(props: {
             return (
               <div
                 key={date}
-                className={`tm-cell ${date === today ? 'today' : ''}${holCls(date)}${wkEnd ? ' is-weekend' : ''}${work ? ' has-work' : ''}${dropCls(date, p.name)}`}
+                className={`tm-cell ${date === today ? 'today' : ''}${holCls(date)}${wkEnd ? ' is-weekend' : ''}${props.monthMode && day(date).getDay() === 1 ? ' wk-start' : ''}${work ? ' has-work' : ''}${dropCls(date, p.name)}`}
                 style={work ? ({ '--cell-color': props.colorOf(work) } as CSSProperties) : undefined}
                 data-calendar-day={date}
                 data-emp={p.name}
@@ -1954,9 +1988,9 @@ function TeamMatrix(props: {
           <div className="tm-row tm-head">
             <div className="tm-name">Mitarbeiter</div>
             {dates.map((date, i) => (
-              <div key={date} className={`${date === today ? 'today' : ''}${[0, 6].includes(day(date).getDay()) ? ' is-weekend' : ''}`} data-calendar-day={date} onContextMenu={(e) => props.cellCtx(e, date)}>
-                {W[i]}
-                <b>{f.fmtShort(day(date))}</b>
+              <div key={date} className={`${date === today ? 'today' : ''}${[0, 6].includes(day(date).getDay()) ? ' is-weekend' : ''}${props.monthMode ? holCls(date) + (day(date).getDay() === 1 ? ' wk-start' : '') : ''}`} data-calendar-day={date} onContextMenu={(e) => props.cellCtx(e, date)} title={props.monthMode ? `${W[(day(date).getDay() + 6) % 7]} ${f.fmtShort(day(date))} · KW ${isoWeek(day(date))}` : undefined}>
+                {props.monthMode ? W[(day(date).getDay() + 6) % 7] : W[i]}
+                <b>{props.monthMode ? day(date).getDate() : f.fmtShort(day(date))}</b>
                 {holTag(date, 'hol-tm')}
                 {notesStrip(date, { team: true, personal: false, cls: 'dn-tm-head' })}
               </div>

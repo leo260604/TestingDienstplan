@@ -250,6 +250,8 @@ export interface UserPrefs {
   calSize: 'normal' | 'large' | 'xl';
   /** Fokusmodus beim Öffnen der App automatisch einschalten */
   focusDefault: boolean;
+  /** Monatsansicht im Dienstplan: Kalender (Wochen untereinander) oder Team (Mitarbeiter × Tage des Monats) */
+  monthLayout: 'calendar' | 'team';
   seenVersion: string;
 }
 
@@ -273,6 +275,7 @@ export const DEFAULT_PREFS: UserPrefs = {
   sidebarEdge: true,
   calSize: 'large',
   focusDefault: false,
+  monthLayout: 'calendar',
   seenVersion: '',
 };
 
