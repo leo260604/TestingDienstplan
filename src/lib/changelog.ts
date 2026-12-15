@@ -13,7 +13,7 @@ export const CHANGELOG: Release[] = [
     date: '15.12.2026',
     title: 'Dienstplan am Handy neu gestaltet',
     items: [
-      ['neu', 'Kalender', 'Ziehen über mehrere Tage auch in der Team-Ansicht', 'In der Team-Ansicht (Woche und Monat) in der Zeile einer Person mit der Maus über mehrere Tage ziehen – danach Büro/Homeoffice oder einen Dienst für genau diese Person eintragen, wie in der Monatsansicht.'],
+      ['neu', 'Kalender', 'Ziehen über mehrere Tage auch in der Team-Ansicht', 'In der Team-Ansicht (Woche und Monat) in der Zeile einer Person mit der Maus über mehrere Tage ziehen – danach Büro/Homeoffice oder einen Dienst für genau diese Person eintragen, wie in der Monatsansicht. Das Ziehen beginnt auch auf leeren Tagen (dem „+“-Feld).'],
       ['verbessert', 'Kalender', 'Reihenfolge nur noch über „Aktionen“', 'Mitarbeiter lassen sich in der Team-Ansicht nicht mehr direkt verschieben – nur noch unter Aktionen → „Reihenfolge der Mitarbeiter“. Dort zieht man die Person (am Handy am Griff ⋮⋮), eine Linie zeigt, wo sie eingefügt wird; die Pfeile sind weg.'],
       ['verbessert', 'Kalender', 'Höchstens 8 Tage pro Tauschanfrage', 'Eine Tauschanfrage umfasst jetzt höchstens 8 Tage (vorher 14).'],
       ['verbessert', 'Kalender', 'Diensttausch in drei Schritten', 'Das Fenster „Diensttausch anfragen“ führt in drei Schritten: Person per Antippen wählen (mit Hinweis „frei“ oder „hat Dienst“), Tage im Kalender antippen, optional Nachricht – rechts steht dein Tausch übersichtlich zusammengefasst.'],

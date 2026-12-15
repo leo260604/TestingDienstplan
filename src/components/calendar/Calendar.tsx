@@ -869,7 +869,7 @@ export function Calendar({ area }: { area: Area }) {
     isDuty && (view === 'Woche' || view === 'Monat' || view === 'Team')
       ? {
           onPointerDown: (e: React.PointerEvent) => {
-            if (e.button !== 0 || e.pointerType === 'touch' || (e.target as HTMLElement).closest('button,details,a,input,select,[draggable="true"]')) return;
+            if (e.button !== 0 || e.pointerType === 'touch' || (e.target as HTMLElement).closest('button:not(.tm-add),details,a,input,select,[draggable="true"]')) return;
             e.preventDefault();
             document.body.classList.add('dp-range-dragging');
             setRange({ a: date, b: date, emp, team });
