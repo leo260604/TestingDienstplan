@@ -882,3 +882,23 @@ body.dark-mode :is(.week-day-cell,.month-cell,.tm-cell,.day-head,.tm-head>div).i
 /* eigene Zeile im Dienst; das Kästchen selbst (je Notiz) ist nur so breit wie der Text */
 .ma-notes{flex:0 0 100%;display:flex;flex-direction:column;align-items:flex-start;width:auto;max-width:calc(100% - 10px);padding:0;border:0;background:none}
 .ma-note{width:fit-content;max-width:100%;box-sizing:border-box;padding:3px 8px;border:1px solid color-mix(in srgb,#e0a800 40%,transparent);border-radius:7px;background:color-mix(in srgb,#e0a800 12%,transparent)}
+
+/* ===================== PC: Werkzeuge oben rechts statt unten in der Seitenleiste; Dienstplan ohne grauen Rahmen ===================== */
+.top-tools{display:none}
+@media (min-width:701px){
+  .topbar .top-actions{display:contents!important}
+  .topbar .top-date{display:none!important}
+  .top-tools{position:fixed;top:10px;right:20px;z-index:60;display:flex;align-items:center;gap:6px;pointer-events:auto}
+  .top-tools .top-icon-btn{position:relative;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--ink-2);background:var(--surface);border:1px solid var(--line)}
+  .top-tools .top-icon-btn:hover,.top-tools .top-icon-btn.active{border-color:var(--accent-color);color:var(--accent-color)}
+  .top-tools .top-icon-btn .whatsnew-dot{top:5px;right:5px}
+  .top-tools .notification-trigger{width:36px;height:36px;border-radius:10px}
+  .top-tools .notification-wrap,.top-tools .account-wrap{position:relative;display:block}
+  .top-tools .top-avatar{display:grid!important;width:36px;height:36px;margin-left:4px}
+  .sidebar .side-tools{display:none!important}
+  .content{padding-top:58px}
+  body.settings-mode .content{padding-top:60px}
+  body.focus-mode:not(.settings-mode) .content{padding-top:14px}
+  /* Dienstplan/Bereitschaft: kein dunkelgrauer Kasten um Leiste und Kalender */
+  .calendar-shell.panel{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;backdrop-filter:none}
+}
