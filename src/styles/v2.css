@@ -901,3 +901,10 @@ body.dark-mode :is(.week-day-cell,.month-cell,.tm-cell,.day-head,.tm-head>div).i
   .calendar-shell.panel{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;backdrop-filter:none}
 }
 body.focus-mode:not(.settings-mode) .top-tools{display:none!important}
+/* Werkzeugleiste oben als durchgehendes Band in der Farbe der Seitenleiste */
+@media (min-width:701px){
+  .main>.top-tools{position:sticky!important;top:0;right:auto;z-index:55;flex:none;justify-content:flex-end;height:56px;padding:0 20px;background:var(--sidebar);border-bottom:1px solid var(--line)}
+  .content{padding-top:14px}
+  body.settings-mode .content{padding-top:14px}
+  body.settings-mode .topbar{z-index:61}
+}
