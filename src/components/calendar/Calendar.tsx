@@ -1846,7 +1846,7 @@ function TeamMatrix(props: {
             <div>
               <b>{p.name}</b>
               <small>
-                {role} · {props.monthMode ? `${dates.filter((dt) => dayEntries(dt).some((a) => a.employee === p.name && isWork(a))).length} Dienste` : isDuty ? `${hrs.toLocaleString(f.locale, { maximumFractionDigits: 1 })} h/Woche` : `◷ ${sbDays} Tage`}
+                {props.monthMode ? `${dates.filter((dt) => dayEntries(dt).some((a) => a.employee === p.name && isWork(a))).length} Dienste im Monat` : `${role} · `}{props.monthMode ? '' : isDuty ? `${hrs.toLocaleString(f.locale, { maximumFractionDigits: 1 })} h/Woche` : `◷ ${sbDays} Tage`}
               </small>
             </div>
           </div>
