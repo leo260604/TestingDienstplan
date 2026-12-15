@@ -1117,3 +1117,13 @@ body.focus-mode:not(.settings-mode) .top-tools{display:none!important}
 .swap-person{padding:8px 6px 7px!important;gap:2px!important}
 .swap-modal .scal-legend{margin-top:6px!important;padding-top:8px!important}
 .swap-modal .swap-center-link{display:inline-flex!important;margin:0 0 0 6px!important}
+
+/* PC, Tag: „+ Notiz“ wie in Woche/Monat rechts unten (beim Darüberfahren), Notizleiste mit etwas Abstand nach oben */
+@media (min-width:701px) and (hover:hover){
+  .day-desk{position:relative}
+  .day-notes.dn-day{margin-top:12px}
+  .day-desk>.day-notes.dn-day>.dn-add{position:absolute!important;right:12px;bottom:10px;z-index:3;margin:0;background:var(--surface);opacity:0!important}
+  .day-desk:hover>.day-notes.dn-day>.dn-add,.day-desk>.day-notes.dn-day>.dn-add:focus-visible{opacity:.9!important}
+  .day-desk>.day-notes.dn-day>.dn-add:hover{opacity:1!important;background:var(--accent-soft)}
+  .day-desk>.day-notes.dn-day.is-empty{margin:0}
+}
