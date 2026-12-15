@@ -88,9 +88,6 @@ export function Settings() {
             <Row title="Darstellung der Einträge" sub="Kompakt = Woche/Monat passen ins Fenster, Rest als „+ X weitere“ · Erweitert = alle Einträge anzeigen (Seite scrollt)">
               <Segmented value={prefs.expandedMonthView ? 'expanded' : 'compact'} options={[['compact', 'Kompakt'], ['expanded', 'Erweitert']]} onChange={(v) => { setPrefs({ expandedMonthView: v === 'expanded' }); saved(); }} />
             </Row>
-            <Row title="Zeilen- und Spaltengröße" sub="Größere Einträge, Zeilen und Spalten im Dienstplan">
-              <Segmented value={prefs.calSize} options={[['normal', 'Normal'], ['large', 'Groß'], ['xl', 'Sehr groß']]} onChange={(v) => { setPrefs({ calSize: v }); saved(); }} />
-            </Row>
           </section>
 
           <section className="settings-card" id="set-look">

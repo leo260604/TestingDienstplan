@@ -13,7 +13,7 @@ export const CHANGELOG: Release[] = [
     date: '15.12.2026',
     title: 'Dienstplan am Handy neu gestaltet',
     items: [
-      ['verbessert', 'Oberfläche', 'Weniger Schalter', 'Die Einstellung „Schriftgröße“ und der A-Knopf (Zeilengröße) oben im Dienstplan sind entfernt.'],
+      ['verbessert', 'Oberfläche', 'Weniger Schalter', 'Die Einstellungen „Schriftgröße“ und „Zeilen- und Spaltengröße“ sowie der A-Knopf oben im Dienstplan sind entfernt – der Dienstplan nutzt immer die Größe M.'],
       ['verbessert', 'Einstellungen', 'Daten & Sicherung', 'Der Bereich „Daten & Sicherung“ ist für Mitarbeiter ausgeblendet; Leitungsrollen und Admins sehen ihn weiterhin.'],
       ['verbessert', 'Kalender', 'Umsortieren mit Vorschau', 'Beim Verschieben von Mitarbeitern in der Team-Ansicht (Woche und Monat) zeigt eine türkise Linie, wo die Person landet; die gezogene Zeile wird blass. In der Team-Woche stehen Dienstkürzel und Homeoffice/Büro nebeneinander.'],
       ['verbessert', 'Oberfläche', 'Werkzeuge oben rechts', 'Suche, Benachrichtigungen, Hilfe, Neuigkeiten, Hell/Dunkel und das Profil sitzen am PC jetzt oben rechts im Fenster statt unten in der Seitenleiste. Dienstplan und Bereitschaft haben keinen grauen Kasten mehr um Leiste und Kalender.'],

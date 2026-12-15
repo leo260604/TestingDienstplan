@@ -146,9 +146,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => document.body.classList.remove('focus-mode');
   }, [focus]);
   useEffect(() => {
-    document.body.classList.toggle('cal-size-xl', prefs.calSize === 'xl');
-    document.body.classList.toggle('cal-size-large', prefs.calSize === 'large');
-  }, [prefs.calSize]);
+    /* Zeilen-/Spaltengröße ist fest auf „M“ (Normal) – keine Einstellung mehr */
+    document.body.classList.remove('cal-size-xl', 'cal-size-large');
+  }, []);
 
   const go = useCallback(
     (p: Page, query?: Record<string, string>) => {
