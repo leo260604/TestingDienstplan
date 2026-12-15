@@ -1172,7 +1172,7 @@ body.focus-mode:not(.settings-mode) .top-tools{display:none!important}
 
 /* ---------- PC-Tagesansicht: Liste mit schlanker Zeitleiste, Status und Zusammenfassung rechts ---------- */
 .dd-desk{padding:0}
-.dd-wrap{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:14px;align-items:start}
+.dd-wrap{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:32px;align-items:start}
 .dd-main{min-width:0;padding:2px 4px 0;border:0;border-radius:0;background:none}
 .dd-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .dd-head b{font-size:calc((17px) * var(--fs,1));font-weight:750}
@@ -1181,7 +1181,7 @@ body.focus-mode:not(.settings-mode) .top-tools{display:none!important}
 .dd-cov.low{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
 .dd-desk .day-notes.dn-day{margin:0 0 10px}
 .dd-list{display:block;padding:0;border:0;background:none;min-height:0}
-.dd-axis,.dd-row{display:grid;grid-template-columns:150px 44px 130px minmax(120px,1fr) 104px 28px;align-items:center;gap:14px}
+.dd-axis,.dd-row{display:grid;grid-template-columns:150px 44px 130px minmax(120px,1fr) 136px 28px;align-items:center;gap:14px}
 .dd-nc{display:flex;align-items:center;justify-content:center}
 .dd-axis{padding:0 0 4px;font-size:calc((11px) * var(--fs,1));color:var(--muted)}
 .dd-ticks{display:flex;justify-content:space-between}
@@ -1203,19 +1203,19 @@ body.dark-mode .dd-nc .ca-note-ic{color:#f0c419}
 .dd-tl{position:relative;height:6px;border-radius:99px;background:var(--surface-2)}
 .dd-tl>b{position:absolute;top:0;bottom:0;border-radius:99px;background:var(--shift-color)}
 .dd-now{position:absolute;top:-6px;bottom:-6px;width:2px;margin-left:-1px;border-radius:2px;background:var(--red)}
-.dd-st{justify-self:start;font-size:calc((11.5px) * var(--fs,1));font-weight:650;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.dd-st{justify-self:start;font-size:calc((13px) * var(--fs,1));font-weight:650;padding:4px 12px;border-radius:999px;white-space:nowrap}
 .dd-st.is-on{background:color-mix(in srgb,#1f9d63 14%,transparent);color:#1f9d63}
 .dd-st.is-soon{background:var(--accent-soft);color:var(--accent-color)}
 .dd-st.is-done,.dd-st.is-dur{background:var(--surface-2);color:var(--muted)}
 .dd-row .duty-actions{position:static;opacity:1}
 .dd-others{display:flex;flex-direction:column;gap:6px;margin-top:6px}
-.dd-side{position:static;align-self:start;display:flex;flex-direction:column;gap:10px;padding:2px 4px 0;border:0;border-radius:0;background:none}
-.dd-side h3{margin:0 0 3px;font-size:calc((12px) * var(--fs,1));font-weight:600;color:var(--muted)}
-.dd-kv{display:flex;justify-content:space-between;align-items:center;padding:1px 0;font-size:calc((13px) * var(--fs,1))}
+.dd-side{position:static;align-self:start;display:flex;flex-direction:column;gap:16px;padding:2px 4px 0;border:0;border-radius:0;background:none}
+.dd-side h3{margin:0 0 5px;font-size:calc((13px) * var(--fs,1));font-weight:600;color:var(--muted)}
+.dd-kv{display:flex;justify-content:space-between;align-items:center;padding:3px 0;font-size:calc((14px) * var(--fs,1))}
 .dd-kv span{display:flex;align-items:center;gap:6px}
 .dd-kv .ic{width:14px;height:14px}
 .dd-kv b{font-variant-numeric:tabular-nums}
-.dd-sb{font-size:calc((12.5px) * var(--fs,1));font-weight:600}
+.dd-sb{font-size:calc((14px) * var(--fs,1));font-weight:600}
 @media (max-width:1100px){.dd-wrap{grid-template-columns:minmax(0,1fr)}.dd-side{position:static;flex-direction:row;flex-wrap:wrap}.dd-side>div{flex:1 1 160px}}
 .dd-axis+.dd-row{border-top:0}
 .dd-abs{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:6px;background:color-mix(in srgb,var(--shift-color) 22%,transparent);color:var(--ink);font-size:calc((12px) * var(--fs,1));font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
