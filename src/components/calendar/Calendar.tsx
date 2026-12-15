@@ -888,6 +888,41 @@ export function Calendar({ area }: { area: Area }) {
   const mobileDate = st?.mobileDate || '';
   const selectDay = (date: string, focusEmp?: string) => set({ mobileDate: date, date, ...(focusEmp !== undefined ? {} : {}) });
   const W = f.weekdays;
+  /* Handy: Datumsleiste nach links/rechts wischen = Woche vor/zurück (gleicher Wochentag bleibt gewählt) */
+  const swipe = useRef<{ x: number; y: number; on: boolean } | null>(null);
+  const weekSwipe = {
+    onTouchStart: (e: React.TouchEvent<HTMLDivElement>) => {
+      const t = e.touches[0];
+      swipe.current = { x: t.clientX, y: t.clientY, on: false };
+    },
+    onTouchMove: (e: React.TouchEvent<HTMLDivElement>) => {
+      const s = swipe.current;
+      if (!s) return;
+      const dx = e.touches[0].clientX - s.x,
+        dy = e.touches[0].clientY - s.y;
+      if (!s.on && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) s.on = true;
+      if (s.on) {
+        e.currentTarget.style.transition = 'none';
+        e.currentTarget.style.transform = `translateX(${Math.max(-90, Math.min(90, dx * 0.6))}px)`;
+        e.currentTarget.style.opacity = String(1 - Math.min(0.45, Math.abs(dx) / 400));
+      }
+    },
+    onTouchEnd: (e: React.TouchEvent<HTMLDivElement>) => {
+      const s = swipe.current;
+      swipe.current = null;
+      const el = e.currentTarget;
+      el.style.transition = 'transform .2s ease, opacity .2s ease';
+      el.style.transform = '';
+      el.style.opacity = '';
+      if (!s?.on) return;
+      const dx = e.changedTouches[0].clientX - s.x;
+      if (Math.abs(dx) < 50) return;
+      const dir = dx < 0 ? 1 : -1;
+      const next = new Date(day(mobileDate || isoDate(cur)));
+      next.setDate(next.getDate() + dir * 7);
+      set({ date: isoDate(next), mobileDate: isoDate(next) });
+    },
+  };
   const entryCount = (k: number) => (k === 0 ? 'Keine Einträge' : k === 1 ? '1 Eintrag' : k + ' Einträge');
   let body: ReactNode = null;
 
@@ -914,7 +949,7 @@ export function Calendar({ area }: { area: Area }) {
           ))}
         </div>
         <div className="mobile-agenda-view mobile-week-view">
-          <div className="mobile-date-strip cal-cols" style={{ '--cols': n } as CSSProperties}>
+          <div className="mobile-date-strip cal-cols" style={{ '--cols': n } as CSSProperties} {...weekSwipe}>
             {dates.map((date, i) => (
               <button key={date} type="button" className={`mobile-date-button ${date === selected ? 'selected' : ''} ${date === today ? 'is-today' : ''}${holCls(date)}`} onClick={() => selectDay(date)}>
                 <small>{W[i]}</small>
@@ -1197,9 +1232,8 @@ export function Calendar({ area }: { area: Area }) {
         <span className="rl-long">
           {f.fmt(ws)} – {f.fmt(we)}
         </span>
-        <span className="rl-short">
-          {ws.getDate()}.{ws.getMonth() + 1}. – {we.getDate()}.{we.getMonth() + 1}.
-        </span>{' '}
+        {/* Handy: Kalenderwoche statt Datum */}
+        <span className="rl-short">KW {isoWeek(ws)}</span>{' '}
         <span className="kw-pill">KW {isoWeek(ws)}</span>
       </>
     ) : view === 'Monat' ? (
