@@ -847,3 +847,16 @@ body.dark-mode .day-head.is-holiday,body.dark-mode .tm-head>div.is-holiday{backg
 .tm-head>div.today b{display:flex;align-items:center;justify-content:center;width:fit-content;min-width:28px;height:26px;padding:0 8px;margin-top:3px;border-radius:999px;background:#0b7f86;color:#fff!important;box-shadow:0 3px 10px -3px rgba(11,127,134,.7)}
 .month-team-wrap .tm-head>div.today b{min-width:22px;height:22px;padding:0 3px;margin:2px auto 0;font-size:12px}
 .tm-row:last-child>.tm-cell.today{box-shadow:inset 2px 0 0 var(--accent-color),inset -2px 0 0 var(--accent-color),inset 0 -2px 0 var(--accent-color)!important}
+
+/* ===================== Feiertage: kräftige rote Streifen ===================== */
+.week-day-cell.is-holiday,.month-cell.is-holiday,.tm-cell.is-holiday,.day-head.is-holiday,.tm-head>div.is-holiday{background-image:repeating-linear-gradient(135deg,color-mix(in srgb,var(--hol) 26%,transparent) 0 6px,transparent 6px 14px)!important}
+body.dark-mode :is(.week-day-cell,.month-cell,.tm-cell,.day-head,.tm-head>div).is-holiday{background-image:repeating-linear-gradient(135deg,color-mix(in srgb,var(--hol) 32%,transparent) 0 6px,transparent 6px 14px)!important}
+
+/* ===================== Heute: Rahmen liegt über den Diensten (nichts ragt hinein) ===================== */
+.tm-cell.today,.tm-cov.today,.tm-head>div.today{position:relative;box-shadow:none!important}
+.tm-cell.today{padding-left:4px!important;padding-right:4px!important}
+.tm-cell.today::after,.tm-cov.today::after,.tm-head>div.today::after{content:"";position:absolute;inset:0;border-left:2px solid var(--accent-color);border-right:2px solid var(--accent-color);pointer-events:none;z-index:3}
+.tm-head>div.today::after{border-top:3px solid var(--accent-color)}
+.tm-row:last-child>.tm-cell.today::after{border-bottom:2px solid var(--accent-color)}
+.week-day-cell.today,.month-cell.today{position:relative;box-shadow:none!important}
+.week-day-cell.today::after,.month-cell.today::after{content:"";position:absolute;inset:0;border:2px solid var(--accent-color);border-radius:inherit;pointer-events:none;z-index:3}
