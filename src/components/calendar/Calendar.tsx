@@ -899,12 +899,14 @@ export function Calendar({ area }: { area: Area }) {
               </button>
             ))}
           </div>
-          <div className="mobile-agenda-heading">
-            <b>{f.fmtWithWeekday(day(selected))}</b>
-            <span>{entryCount(dayEntries(selected).length)}</span>
+          <div className="mobile-day-head">
+            <div className="mobile-agenda-heading">
+              <b>{f.fmtWithWeekday(day(selected))}</b>
+              <span>{entryCount(dayEntries(selected).length)}</span>
+            </div>
+            {notesStrip(selected, { team: true, cls: 'dn-mobile' })}
           </div>
           {holTag(selected, 'hol-mobile')}
-          {notesStrip(selected, { team: true, cls: 'dn-mobile' })}
           {bdays(selected)}
           {underBanner(selected)}
           <div className="mobile-agenda-list">
@@ -995,12 +997,14 @@ export function Calendar({ area }: { area: Area }) {
             </div>
           </div>
           <div className="mobile-month-selected-day">
-            <div className="mobile-agenda-heading">
-              <b>{f.fmtWithWeekday(day(selected))}</b>
-              <span className="mobile-month-entry-count">{entryCount(dayEntries(selected).length)}</span>
+            <div className="mobile-day-head">
+              <div className="mobile-agenda-heading">
+                <b>{f.fmtWithWeekday(day(selected))}</b>
+                <span>{entryCount(dayEntries(selected).length)}</span>
+              </div>
+              {notesStrip(selected, { team: true, cls: 'dn-mobile' })}
             </div>
             {holTag(selected, 'hol-mobile')}
-            {notesStrip(selected, { team: true, cls: 'dn-mobile' })}
             {bdays(selected)}
             {underBanner(selected)}
             <div className="mobile-agenda-list">
@@ -1045,12 +1049,14 @@ export function Calendar({ area }: { area: Area }) {
     body = (
       <>
         <div className="mobile-agenda-view mobile-day-view">
-          <div className="mobile-agenda-heading">
-            <b>{f.fmtWithWeekday(day(date))}</b>
-            <span>{entryCount(entries.length)}</span>
+          <div className="mobile-day-head">
+            <div className="mobile-agenda-heading">
+              <b>{f.fmtWithWeekday(day(date))}</b>
+              <span>{entryCount(entries.length)}</span>
+            </div>
+            {notesStrip(date, { team: true, cls: 'dn-mobile' })}
           </div>
           {holTag(date, 'hol-mobile')}
-          {notesStrip(date, { team: true, cls: 'dn-mobile' })}
           {bdays(date)}
           {underBanner(date)}
           <div className="mobile-agenda-list">
