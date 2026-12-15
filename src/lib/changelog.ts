@@ -14,6 +14,7 @@ export const CHANGELOG: Release[] = [
     title: 'Dienstplan am Handy neu gestaltet',
     items: [
       ['verbessert', 'Kalender', 'Reihenfolge nur noch über „Aktionen“', 'Mitarbeiter lassen sich in der Team-Ansicht nicht mehr direkt verschieben – nur noch unter Aktionen → „Reihenfolge der Mitarbeiter“. Dort zieht man die Person (am Handy am Griff ⋮⋮), eine Linie zeigt, wo sie eingefügt wird; die Pfeile sind weg.'],
+      ['verbessert', 'Kalender', 'Diensttausch-Übersicht neu', 'Die Übersicht „Diensttausch“ hat Reiter „Offen“ und „Verlauf“, Karten mit „Du gibst ab“ / „Du übernimmst“ samt Kürzel, einen klaren Status und einen leeren Zustand mit „Tausch anfragen“. Das Reihenfolge-Fenster ist so hoch wie die Liste, Personen lassen sich nicht über das Listenende hinaus ziehen.'],
       ['verbessert', 'Kalender', 'Diensttausch übersichtlicher', 'Im Fenster „Diensttausch anfragen“ steht pro Tag klar „Du gibst ab“ und „Du übernimmst“ mit Kürzel und Zeit; der Kalender zeigt die echten Kürzel (FD, SD …), Hinweis und Zusammenfassung sind zusammengelegt.'],
       ['verbessert', 'Kalender', 'Schlichte Dienste in der Team-Ansicht', 'In der Team-Ansicht (Woche und Monat) stehen Dienstkürzel, Homeoffice/Büro und Notiz nur noch als Text bzw. Symbol – ohne durchsichtige Glas-Kästchen.'],
       ['verbessert', 'Oberfläche', 'Weniger Schalter', 'Die Einstellungen „Schriftgröße“ und „Zeilen- und Spaltengröße“ sowie der A-Knopf oben im Dienstplan sind entfernt – der Dienstplan nutzt immer die Größe M.'],

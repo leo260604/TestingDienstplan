@@ -2,7 +2,7 @@
 /* Diensttausch: Anfrage-Dialog mit Kalender und Übersicht (offene Anfragen & Verlauf) */
 import { useMemo, useState, type CSSProperties } from 'react';
 import { useApp } from '../AppProvider';
-import { Avatar, Dot, Field, Icon, InfoDialog, Modal, ModalActions, Picker } from '../ui';
+import { Avatar, Field, Icon, InfoDialog, Modal, ModalActions, Picker } from '../ui';
 import { addDays, day, isoDate } from '@/lib/dates';
 import { assignmentColor, shiftCode, shiftHexColor, tRange } from '@/lib/entries';
 import { canRequestSwap, swapColleagues, swapOpenFor, swapProblems, swapRange, swapSnap, swapsIncoming, swapsOutgoing, swapTeamsOf } from '@/lib/swaps';
@@ -244,37 +244,6 @@ export function SwapRequestDialog({ entryId, onClose, onOpenCenter }: { entryId?
   );
 }
 
-function SwapList({ list, label, empty }: { list: SwapSnap[]; label: string; empty: string }) {
-  const { data, f } = useApp();
-  return (
-    <div className={`swap-duty ${list.length ? '' : 'is-none'}`}>
-      <span className="swap-duty-label">
-        {label}
-        {list.length > 1 ? ` · ${list.length}` : ''}
-      </span>
-      {list.length ? (
-        list.map((x) => {
-          const c = data.shiftTypes.find((st) => st.team === x.team && st.name === x.shift);
-          return (
-            <div className="swap-line" key={x.id} style={{ '--c': shiftHexColor(c?.color || 'blue') } as CSSProperties}>
-              <b>{x.shift}</b>
-              <small>
-                {f.fmtShortWd(day(x.date))}
-                {x.start ? ` · ${x.start}–${x.end}` : ''}
-              </small>
-            </div>
-          );
-        })
-      ) : (
-        <>
-          <b>{empty}</b>
-          <small>Dienst wird nur übernommen</small>
-        </>
-      )}
-    </div>
-  );
-}
-
 export function SwapCenter({ focusId, onClose, onNew }: { focusId?: string; onClose: () => void; onNew: () => void }) {
   const { ctx, data, user, f, run, ask, teamColor } = useApp();
   const me = user.name;
@@ -283,28 +252,62 @@ export function SwapCenter({ focusId, onClose, onNew }: { focusId?: string; onCl
   const inc = swapsIncoming(ctx),
     out = swapsOutgoing(ctx);
   const hist = data.swaps.filter((x) => x.status !== 'offen' && (x.from === me || x.to === me)).sort((a, b) => (b.decidedAt || b.createdAt) - (a.decidedAt || a.createdAt));
+  const first = (n: string) => n.split(' ')[0];
+  /* Dienste einer Seite: Kürzel in Dienstfarbe, Name, Tag und Uhrzeit */
+  const shifts = (list: SwapSnap[], none: string) =>
+    list.length ? (
+      list.map((x) => {
+        const c = data.shiftTypes.find((st) => st.team === x.team && st.name === x.shift);
+        return (
+          <span key={x.id} className="swap-shift">
+            <i className="swap-code" style={{ '--c': shiftHexColor(c?.color || 'blue') } as CSSProperties}>
+              {shiftCode(x.shift)}
+            </i>
+            <b>{x.shift}</b>
+            <small>
+              {f.fmtShortWd(day(x.date))}
+              {x.start ? ` · ${x.start}–${x.end}` : ''}
+            </small>
+          </span>
+        );
+      })
+    ) : (
+      <em>{none}</em>
+    );
+  const rows = (giveList: SwapSnap[], takeList: SwapSnap[], giveLbl: string, takeLbl: string, other: string) => (
+    <div className="swap-rows">
+      <div className="swap-row">
+        <span className="swap-lbl">{giveLbl}</span>
+        <span className="swap-give">{shifts(giveList, '—')}</span>
+      </div>
+      <div className="swap-row">
+        <span className="swap-lbl">{takeLbl}</span>
+        <span className="swap-take">{shifts(takeList, `Nichts – ${first(other)} gibt nur ab`)}</span>
+      </div>
+    </div>
+  );
   const card = (sw: SwapRequest, mode: 'in' | 'out') => {
     const other = mode === 'in' ? sw.from : sw.to;
-    const left = mode === 'in' ? sw.take : sw.give,
-      right = mode === 'in' ? sw.give : sw.take;
+    const giveList = mode === 'in' ? sw.take : sw.give,
+      takeList = mode === 'in' ? sw.give : sw.take;
     return (
-      <div className={`swap-card ${sw.id === focusId ? 'is-focus' : ''}`} key={sw.id}>
-        <div className="swap-card-head">
+      <article className={`swap-card ${sw.id === focusId ? 'is-focus' : ''}`} key={sw.id}>
+        <header className="swap-card-head">
           <Avatar name={other} color={teamColor(sw.give[0]?.team)} size={34} />
           <div>
-            <b>{mode === 'in' ? `${other} fragt dich an` : `Anfrage an ${other}`}</b>
-            <small>{f.fmtDateTime(sw.createdAt)}</small>
+            <b>{mode === 'in' ? `${other} möchte mit dir tauschen` : `Deine Anfrage an ${other}`}</b>
+            <small>Gesendet {f.fmtDateTime(sw.createdAt)}</small>
           </div>
-        </div>
-        <div className="swap-pair">
-          <SwapList list={left} label="Du gibst ab" empty="Kein Gegendienst" />
-          <span className="swap-arrow">
-            <Icon name="refresh" />
-          </span>
-          <SwapList list={right} label="Du übernimmst" empty="—" />
-        </div>
-        {sw.note && <p className="swap-note">„{sw.note}“</p>}
-        <div className="btn-row swap-actions">
+          <span className={`swap-status ${mode === 'in' ? 's-open' : 's-wait'}`}>{mode === 'in' ? 'Wartet auf dich' : `Wartet auf ${first(other)}`}</span>
+        </header>
+        {rows(giveList, takeList, 'Du gibst ab', 'Du übernimmst', other)}
+        {sw.note && (
+          <p className="swap-note">
+            <Icon name="chat" />
+            {sw.note}
+          </p>
+        )}
+        <div className="swap-actions">
           {mode === 'in' ? (
             <>
               <button type="button" className="btn" onClick={async () => (await ask('Anfrage wirklich ablehnen?', 'Ablehnen')) && run(decideSwap(sw.id, false))}>
@@ -316,32 +319,52 @@ export function SwapCenter({ focusId, onClose, onNew }: { focusId?: string; onCl
               </button>
             </>
           ) : (
-            <>
-              <span className="small muted">Wartet auf Bestätigung durch {other}</span>
-              <button type="button" className="btn ghost" onClick={async () => (await ask('Anfrage zurückziehen?', 'Zurückziehen')) && run(withdrawSwap(sw.id))}>
-                Zurückziehen
-              </button>
-            </>
+            <button type="button" className="btn ghost" onClick={async () => (await ask('Anfrage zurückziehen?', 'Zurückziehen')) && run(withdrawSwap(sw.id))}>
+              Anfrage zurückziehen
+            </button>
           )}
         </div>
-      </div>
+      </article>
     );
   };
   const STATUS: Record<string, string> = { angenommen: 'Getauscht', abgelehnt: 'Abgelehnt', zurückgezogen: 'Zurückgezogen', ungültig: 'Nicht mehr möglich' };
+  const empty = (title: string, text: string, action?: boolean) => (
+    <div className="swap-empty-state">
+      <span className="swap-empty-ic">
+        <Icon name="refresh" />
+      </span>
+      <b>{title}</b>
+      <p>{text}</p>
+      {action && canRequestSwap(ctx) && (
+        <button type="button" className="btn primary" onClick={onNew}>
+          <Icon name="plus" />
+          Tausch anfragen
+        </button>
+      )}
+    </div>
+  );
   return (
-    <InfoDialog title="Diensttausch" sub="Anfragen bestätigen, ablehnen oder zurückziehen. Getauscht wird erst nach Bestätigung." onClose={onClose} className="swap-center">
-      <div className="te-tabs swap-tabs" role="tablist">
-        <button type="button" role="tab" className={tab === 'open' ? 'active' : ''} onClick={() => setTab('open')}>
-          Offene Anfragen <span className="te-n">{inc.length + out.length}</span>
-        </button>
-        <button type="button" role="tab" className={tab === 'hist' ? 'active' : ''} onClick={() => setTab('hist')}>
-          Verlauf <span className="te-n">{hist.length}</span>
-        </button>
+    <InfoDialog title="Diensttausch" sub="Getauscht wird erst, wenn die andere Person zustimmt." onClose={onClose} className="swap-center">
+      <div className="swap-toolbar">
+        <div className="segmented swap-seg" role="tablist">
+          <button type="button" role="tab" aria-selected={tab === 'open'} className={tab === 'open' ? 'active' : ''} onClick={() => setTab('open')}>
+            Offen <span className="te-n">{inc.length + out.length}</span>
+          </button>
+          <button type="button" role="tab" aria-selected={tab === 'hist'} className={tab === 'hist' ? 'active' : ''} onClick={() => setTab('hist')}>
+            Verlauf <span className="te-n">{hist.length}</span>
+          </button>
+        </div>
+        {canRequestSwap(ctx) && (inc.length + out.length > 0 || tab === 'hist') && (
+          <button type="button" className="btn primary small swap-new-btn" onClick={onNew}>
+            <Icon name="plus" />
+            Neue Anfrage
+          </button>
+        )}
       </div>
       {tab === 'hist' ? (
-        <div className="swap-hist">
-          {hist.length ? (
-            hist.slice(0, 40).map((sw) => {
+        hist.length ? (
+          <div className="swap-hist">
+            {hist.slice(0, 40).map((sw) => {
               const mineOut = sw.from === me,
                 other = mineOut ? sw.to : sw.from;
               return (
@@ -349,52 +372,51 @@ export function SwapCenter({ focusId, onClose, onNew }: { focusId?: string; onCl
                   <summary>
                     <Avatar name={other} color={teamColor(sw.give[0]?.team)} size={30} />
                     <span className="swap-hmain">
-                      <b>
-                        {mineOut ? 'Du → ' : ''}
-                        {other}
-                        {mineOut ? '' : ' → dich'}
-                      </b>
+                      <b>{mineOut ? `Du → ${other}` : `${other} → dich`}</b>
                       <small>
                         {sw.take.length ? `${sw.give.length} ⇄ ${sw.take.length} Dienste` : `${sw.give.length} ${sw.give.length === 1 ? 'Dienst' : 'Dienste'} übernommen`} · {swapRange([...sw.give, ...sw.take])}
                       </small>
                     </span>
-                    <span className={`swap-status ${sw.status === 'angenommen' ? 'ok' : 'no'}`}>{STATUS[sw.status]}</span>
+                    <span className={`swap-status ${sw.status === 'angenommen' ? 's-ok' : 's-no'}`}>{STATUS[sw.status]}</span>
                   </summary>
                   <div className="swap-hdetail">
-                    <SwapList list={sw.give} label={`${sw.from} gibt ab`} empty="—" />
-                    <SwapList list={sw.take} label={`${sw.to} gibt ab`} empty="Kein Gegendienst" />
-                    {sw.note && <p className="swap-note">„{sw.note}“</p>}
+                    {rows(mineOut ? sw.give : sw.take, mineOut ? sw.take : sw.give, 'Du gabst ab', 'Du bekamst', other)}
+                    {sw.note && (
+                      <p className="swap-note">
+                        <Icon name="chat" />
+                        {sw.note}
+                      </p>
+                    )}
                   </div>
                 </details>
               );
-            })
-          ) : (
-            <div className="empty-note">Noch keine abgeschlossenen Tauschanfragen.</div>
-          )}
-        </div>
+            })}
+          </div>
+        ) : (
+          empty('Noch kein Verlauf', 'Angenommene, abgelehnte und zurückgezogene Tauschanfragen erscheinen hier.')
+        )
+      ) : inc.length + out.length === 0 ? (
+        empty('Keine offenen Tauschanfragen', 'Wenn dich jemand um einen Tausch bittet, siehst du es hier – und kannst es direkt annehmen.', true)
       ) : (
         <>
-          {canRequestSwap(ctx) && (
-            <button type="button" className="btn primary swap-new" onClick={onNew}>
-              <Icon name="plus" />
-              Neue Tauschanfrage
-            </button>
+          {inc.length > 0 && (
+            <section className="swap-sec">
+              <h3>
+                Warten auf deine Antwort <span className="te-n">{inc.length}</span>
+              </h3>
+              {inc.map((x) => card(x, 'in'))}
+            </section>
           )}
-          <section className="swap-sec">
-            <h3>
-              Anfragen an dich <span className="pill">{inc.length}</span>
-            </h3>
-            {inc.length ? inc.map((x) => card(x, 'in')) : <div className="empty-note">Keine offenen Anfragen an dich.</div>}
-          </section>
-          <section className="swap-sec">
-            <h3>
-              Deine Anfragen <span className="pill">{out.length}</span>
-            </h3>
-            {out.length ? out.map((x) => card(x, 'out')) : <div className="empty-note">Du hast keine offenen Anfragen.</div>}
-          </section>
+          {out.length > 0 && (
+            <section className="swap-sec">
+              <h3>
+                Von dir gesendet <span className="te-n">{out.length}</span>
+              </h3>
+              {out.map((x) => card(x, 'out'))}
+            </section>
+          )}
         </>
       )}
-      <Dot color="transparent" />
     </InfoDialog>
   );
 }

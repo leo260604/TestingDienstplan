@@ -1036,3 +1036,42 @@ body.focus-mode:not(.settings-mode) .top-tools{display:none!important}
 .swap-shift small{grid-column:2;margin:0!important}
 .swap-give,.swap-take{text-align:left!important;align-items:stretch!important;justify-content:flex-start!important}
 .swap-take .swap-shift b,.swap-take .swap-shift small{text-align:left!important;justify-self:start}
+/* Reihenfolge-Fenster: so hoch wie der Inhalt, Liste ohne eigenen Scrollbereich */
+.modal.order-modal{height:auto!important;min-height:0!important;max-height:calc(100dvh - 32px)}
+.order-modal .order-list{max-height:none;overflow:visible}
+
+/* ===================== Diensttausch-Übersicht ===================== */
+.app-dialog .modal.swap-center,.modal.swap-center{width:min(600px,100%)}
+.swap-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px}
+.swap-seg{display:inline-flex;padding:3px;border-radius:11px;background:var(--surface-3);gap:2px}
+.swap-seg button{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 14px;border:0;border-radius:8px;background:none;color:var(--ink-2);font:inherit;font-weight:700;font-size:calc((13px) * var(--fs,1));cursor:pointer}
+.swap-seg button.active{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.swap-seg .te-n{min-width:20px;height:18px;padding:0 6px;border-radius:9px;display:inline-grid;place-items:center;font-size:calc((11px) * var(--fs,1));background:var(--surface-2);color:var(--muted)}
+.swap-seg button.active .te-n{background:color-mix(in srgb,var(--accent-color) 22%,transparent);color:var(--ink)}
+.swap-new-btn,.swap-empty-state .btn.primary,.swap-center .swap-actions .btn.primary{background:#0b7f86!important;border-color:#0b7f86!important;color:#fff!important}
+.swap-empty-state{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:30px 18px 26px;border:1px dashed var(--line);border-radius:16px;background:var(--surface-2)}
+.swap-empty-ic{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;margin-bottom:6px;background:color-mix(in srgb,var(--accent-color) 16%,transparent);color:var(--accent-color)}
+.swap-empty-ic .ic{width:24px;height:24px}
+.swap-empty-state b{font-size:calc((15px) * var(--fs,1))}
+.swap-empty-state p{margin:0 0 8px;max-width:340px;font-size:calc((13px) * var(--fs,1));color:var(--muted);line-height:1.45}
+.swap-center .swap-sec{margin:0 0 16px}
+.swap-center .swap-sec h3{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:calc((12px) * var(--fs,1));font-weight:750;letter-spacing:.02em;text-transform:none;color:var(--muted)}
+.swap-center .swap-sec h3 .te-n{min-width:20px;height:18px;padding:0 6px;border-radius:9px;display:inline-grid;place-items:center;font-size:calc((11px) * var(--fs,1));background:var(--surface-3);color:var(--ink-2)}
+.swap-center .swap-card{padding:14px;border-radius:14px;background:var(--surface-2);display:flex;flex-direction:column;gap:12px;margin-bottom:10px}
+.swap-center .swap-card-head{margin:0;display:flex;align-items:center;gap:10px}
+.swap-center .swap-card-head>div{min-width:0;flex:1}
+.swap-center .swap-card-head b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.swap-status.s-wait{background:var(--surface-3);color:var(--ink-2)}
+.swap-center .swap-rows{padding:10px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--line);gap:10px}
+.swap-note{display:flex;align-items:flex-start;gap:8px;margin:0;padding:8px 10px;border-radius:10px;background:var(--surface);font-size:calc((13px) * var(--fs,1));color:var(--ink-2)}
+.swap-note .ic{width:15px;height:15px;flex:none;margin-top:2px;color:var(--muted)}
+.swap-center .swap-actions{display:flex;justify-content:flex-end;gap:8px;margin:0}
+.swap-center .swap-actions .btn{min-height:40px}
+.swap-center .swap-hist{display:flex;flex-direction:column;gap:6px}
+.swap-center .swap-hrow{border:1px solid var(--line);border-radius:12px;background:var(--surface-2);overflow:hidden}
+.swap-center .swap-hrow summary{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;list-style:none}
+.swap-center .swap-hrow summary::-webkit-details-marker{display:none}
+.swap-center .swap-hmain{flex:1;min-width:0;display:flex;flex-direction:column}
+.swap-center .swap-hmain small{color:var(--muted)}
+.swap-center .swap-hdetail{padding:0 12px 12px;display:flex;flex-direction:column;gap:8px}
+@media (max-width:560px){.swap-toolbar{flex-wrap:wrap}.swap-center .swap-actions .btn{flex:1}}

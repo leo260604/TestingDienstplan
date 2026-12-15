@@ -2384,7 +2384,7 @@ function MemberOrderDialog({ teamIds, onClose }: { teamIds: string[]; onClose: (
   const [teamId, setTeamId] = useState(teams[0]?.id || '');
   const [orders, setOrders] = useState<Record<string, string[]>>(() => Object.fromEntries(teams.map((t) => [t.id, orderedMembers(t, data.staff, prefs.memberOrder[t.id]).map((p) => p.id)])));
   /* Ziehen per Maus oder Finger: gezogene Person folgt dem Zeiger, eine Linie zeigt, wo sie eingefügt wird */
-  const [drag, setDrag] = useState<{ id: string; y0: number; dy: number } | null>(null);
+  const [drag, setDrag] = useState<{ id: string; y0: number; dy: number; min: number; max: number } | null>(null);
   const [dropIdx, setDropIdx] = useState<number | null>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const t = teams.find((x) => x.id === teamId);
@@ -2486,12 +2486,17 @@ function MemberOrderDialog({ teamIds, onClose }: { teamIds: string[]; onClose: (
                   } catch {
                     /* ohne Zeiger-Erfassung funktioniert das Ziehen trotzdem */
                   }
-                  setDrag({ id, y0: e.clientY, dy: 0 });
+                  /* Nur innerhalb der Liste ziehen: nicht über die erste bzw. letzte Person hinaus */
+                  const items = [...(listRef.current?.querySelectorAll<HTMLElement>('.order-item') || [])];
+                  const me = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                  const firstR = items[0]?.getBoundingClientRect(),
+                    lastR = items[items.length - 1]?.getBoundingClientRect();
+                  setDrag({ id, y0: e.clientY, dy: 0, min: firstR ? firstR.top - me.top : 0, max: lastR ? lastR.bottom - me.bottom : 0 });
                   setDropIdx(i);
                 }}
                 onPointerMove={(e) => {
                   if (drag?.id !== id) return;
-                  setDrag({ ...drag, dy: e.clientY - drag.y0 });
+                  setDrag({ ...drag, dy: Math.max(drag.min, Math.min(drag.max, e.clientY - drag.y0)) });
                   setDropIdx(indexAt(id, e.clientY));
                 }}
                 onPointerUp={() => drag?.id === id && finish()}
