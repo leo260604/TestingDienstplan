@@ -1181,7 +1181,8 @@ body.focus-mode:not(.settings-mode) .top-tools{display:none!important}
 .dd-cov.low{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
 .dd-desk .day-notes.dn-day{margin:0 0 10px}
 .dd-list{display:block;padding:0;border:0;background:none;min-height:0}
-.dd-axis,.dd-row{display:grid;grid-template-columns:minmax(150px,230px) 130px minmax(120px,1fr) 104px 28px;align-items:center;gap:14px}
+.dd-axis,.dd-row{display:grid;grid-template-columns:minmax(140px,170px) 22px 130px minmax(120px,1fr) 104px 28px;align-items:center;gap:14px}
+.dd-nc{display:flex;align-items:center;justify-content:center}
 .dd-axis{padding:0 0 4px;font-size:calc((11px) * var(--fs,1));color:var(--muted)}
 .dd-ticks{display:flex;justify-content:space-between}
 .dd-grp{margin:12px 0 2px;font-size:calc((12px) * var(--fs,1));font-weight:650;color:var(--muted)}
@@ -1194,9 +1195,9 @@ body.focus-mode:not(.settings-mode) .top-tools{display:none!important}
 .dd-name b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dd-name small{display:flex;align-items:center;gap:4px;color:var(--muted);font-size:calc((12px) * var(--fs,1))}
 .dd-name small .ic{width:13px;height:13px}
-.dd-who .ca-note-ic{margin-left:auto;flex:none;align-self:center;position:static;width:22px;height:22px;border-radius:7px;background:color-mix(in srgb,#e0a800 16%,transparent);color:#b98a00;border:0}
-.dd-who .ca-note-ic:hover{background:color-mix(in srgb,#e0a800 26%,transparent)}
-body.dark-mode .dd-who .ca-note-ic{color:#f0c419}
+.dd-nc .ca-note-ic{flex:none;align-self:center;position:static;width:22px;height:22px;border-radius:7px;background:color-mix(in srgb,#e0a800 16%,transparent);color:#b98a00;border:0}
+.dd-nc .ca-note-ic:hover{background:color-mix(in srgb,#e0a800 26%,transparent)}
+body.dark-mode .dd-nc .ca-note-ic{color:#f0c419}
 .dd-time{display:flex;align-items:center;gap:7px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .dd-code{display:inline-grid;place-items:center;min-width:24px;height:20px;padding:0 5px;border-radius:6px;background:var(--shift-color);color:var(--shift-fg,#fff);font-size:calc((11px) * var(--fs,1));font-weight:800}
 .dd-tl{position:relative;height:6px;border-radius:99px;background:var(--surface-2)}

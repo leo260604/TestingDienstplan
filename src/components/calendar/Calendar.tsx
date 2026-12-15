@@ -941,7 +941,9 @@ export function Calendar({ area }: { area: Area }) {
   const fmtLeft = (min: number) => (min < 60 ? `${min} Min.` : `${Math.floor(min / 60)} Std.${min % 60 ? ' ' + String(min % 60).padStart(2, '0') : ''}`);
   const dayDesk = (date: string, entries: Item[]) => {
     const duties = entries.filter((a): a is Entry => a.kind === 'Dienstplan' && !(a as Entry).isAbsence && !!a.start && !!a.end);
-    const others = entries.filter((a) => !duties.includes(a as Entry));
+    /* Abwesende stehen auch in der Liste – statt dem Dienst steht die Abwesenheit */
+    const absents = entries.filter((a): a is Entry => !!(a as Entry).isAbsence && a.kind !== 'NotizGruppe');
+    const others = entries.filter((a) => !duties.includes(a as Entry) && !absents.includes(a as Entry));
     const span = (a: Entry) => {
       const s = toMin(a.start);
       let e = toMin(a.end);
@@ -984,8 +986,9 @@ export function Calendar({ area }: { area: Area }) {
           {notesStrip(date, { team: true, cls: 'dn-day' })}
           {bdays(date)}
           <div className={`day-assignment-list dd-list${dropCls(date)}`} data-calendar-day={date} {...dropProps(date)} onContextMenu={(e) => cellCtx(e, date)}>
-            {duties.length > 0 && (
+            {duties.length + absents.length > 0 && (
               <div className="dd-axis">
+                <span />
                 <span />
                 <span />
                 <span className="dd-ticks">
@@ -1018,8 +1021,8 @@ export function Calendar({ area }: { area: Area }) {
                             )}
                           </small>
                         </span>
-                        {cardNotes(a, 'dd-note')}
                       </span>
+                      <span className="dd-nc">{cardNotes(a, 'dd-note')}</span>
                       <span className="dd-time">
                         <span className="dd-code">{shiftCode(a.shift)}</span>
                         {a.start}–{a.end}
@@ -1034,6 +1037,23 @@ export function Calendar({ area }: { area: Area }) {
                   );
                 })}
               </Fragment>
+            ))}
+            {absents.map((a) => (
+              <div key={a.id} data-entry-id={a.id} className={`dd-row is-absent${selected === a.id ? ' is-selected' : ''}`} style={shiftVars(a)} onClick={() => setSelected(a.id)} onContextMenu={(ev) => entryCtx(ev, a)}>
+                <span className="dd-who">
+                  <span className="dd-name">
+                    <b>{a.employee}</b>
+                    <small>Abwesend</small>
+                  </span>
+                </span>
+                <span className="dd-nc" />
+                <span className="dd-time">
+                  <span className="dd-abs">{a.shift}</span>
+                </span>
+                <span className="dd-tl is-absent" />
+                <span className="dd-st is-done">abwesend</span>
+                <EntryMenu items={menuItems(a)} />
+              </div>
             ))}
             {others.length > 0 && (
               <>
