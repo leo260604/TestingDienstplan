@@ -1027,3 +1027,12 @@ body.focus-mode:not(.settings-mode) .top-tools{display:none!important}
   .week-day-cell>.day-notes>.dn-add:hover{opacity:1;background:var(--accent-soft)}
   .week-day-cell>.day-notes.is-empty{margin:0}
 }
+
+.swap-modal .swap-center-link{display:flex!important;width:fit-content}
+.swap-row{grid-template-columns:1fr!important;gap:3px!important}
+.swap-lbl{text-transform:none!important;letter-spacing:0!important;font-size:calc((11.5px) * var(--fs,1))!important}
+.swap-shift{display:grid!important;grid-template-columns:auto minmax(0,1fr);column-gap:8px;row-gap:1px;align-items:center}
+.swap-shift .swap-code{grid-row:span 2}
+.swap-shift small{grid-column:2;margin:0!important}
+.swap-give,.swap-take{text-align:left!important;align-items:stretch!important;justify-content:flex-start!important}
+.swap-take .swap-shift b,.swap-take .swap-shift small{text-align:left!important;justify-self:start}
