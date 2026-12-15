@@ -970,3 +970,10 @@ body.focus-mode:not(.settings-mode) .top-tools{display:none!important}
 .team-matrix .tm-cell .calendar-assignment .ca-code{background:none!important;box-shadow:none!important;padding:0!important;min-width:0!important;height:auto!important;font-weight:800;letter-spacing:.02em;color:var(--shift-fg,#fff)!important}
 .team-matrix .tm-cell .calendar-assignment :is(.ca-wp,.ca-note-ic){background:none!important;box-shadow:none!important;border:0!important;padding:0!important;color:var(--shift-fg,#fff)!important}
 .team-matrix .tm-cell .calendar-assignment{box-shadow:none!important;background-image:none!important;backdrop-filter:none!important}
+
+/* Handy: Auswahllisten in Fenstern (Team, Mitarbeiter, Dienst …) nicht abschneiden –
+   die Liste klappt im Fenster auf und schiebt den Inhalt nach unten; das Fenster scrollt bei Bedarf */
+@media (max-width:700px){
+  .modal .pp-panel.pp-panel-inline{position:static;margin-top:6px;min-width:0;box-shadow:none}
+  .modal .pp-panel-inline .pp-list{max-height:min(300px,42dvh)}
+}

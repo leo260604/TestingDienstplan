@@ -5,7 +5,7 @@ import { useState, type CSSProperties, type DragEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'next/navigation';
 import { useApp } from '../AppProvider';
-import { Avatar, ColorChoice, Field, Heading, Icon, Meter, Modal, ModalActions, Picker, Segmented, TeamColorChoice, Toggle } from '../ui';
+import { Avatar, ColorChoice, Field, finePointer, Heading, Icon, Meter, Modal, ModalActions, Picker, Segmented, TeamColorChoice, Toggle } from '../ui';
 import { adminCaps, adminTeams, canEdit, canView, hoModelTeams, teamSettings } from '@/lib/access';
 import { EmployeeDialog } from './Contacts';
 import { setHoModel } from '@/server/actions/account';
@@ -730,7 +730,7 @@ function AddMembersDialog({ team, color, memberIds, onAdd, onCreate, onClose }: 
     >
       <label className="team-dd-search am-search">
         <Icon name="search" />
-        <input type="search" autoFocus placeholder="Name, Rolle oder Team suchen …" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input type="search" autoFocus={finePointer()} placeholder="Name, Rolle oder Team suchen …" value={q} onChange={(e) => setQ(e.target.value)} />
       </label>
       <div className="ts-list am-list" style={{ '--team': color } as CSSProperties}>
         {list.map((p) => {

@@ -7,6 +7,9 @@ import { ColorField, DateField } from './pickers';
 
 export { ColorField, DateField, DayPickerPop, MonthPickerPop, PickerPop } from './pickers';
 
+/** Maus/Trackpad vorhanden? Auf Touch-Geräten kein automatisches Fokussieren von Suchfeldern (sonst springt die Tastatur auf) */
+export const finePointer = () => typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
 export function Icon({ name, className = '' }: { name: string; className?: string }) {
   return (
     <svg className={`ic ${className}`} aria-hidden="true">
@@ -374,7 +377,7 @@ export function Picker({ value, options, onChange, placeholder = 'Bitte auswähl
           {!few && (
             <label className="team-dd-search">
               <Icon name="search" />
-              <input type="search" className="pp-q" placeholder={search} autoComplete="off" autoFocus value={q} onChange={(e) => setQ(e.target.value)} />
+              <input type="search" className="pp-q" placeholder={search} autoComplete="off" autoFocus={finePointer()} value={q} onChange={(e) => setQ(e.target.value)} />
             </label>
           )}
           <div className="pp-list" role="listbox">
@@ -430,7 +433,7 @@ export function MultiPick({ label, items, selected, onChange, allLabel = 'Alle',
           {vis.length > 5 && (
             <label className="team-dd-search">
               <Icon name="search" />
-              <input type="search" className="dlg-dd-q" placeholder="Suchen …" autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
+              <input type="search" className="dlg-dd-q" placeholder="Suchen …" autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} autoFocus={finePointer()} />
             </label>
           )}
           {vis.length > 1 && !q && (
@@ -486,7 +489,7 @@ export function TeamFilter({ teams, selected, onChange, count }: { teams: { name
         <div className="team-dd-panel">
           <label className="team-dd-search">
             <Icon name="search" />
-            <input type="search" placeholder="Team suchen …" autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
+            <input type="search" placeholder="Team suchen …" autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} autoFocus={finePointer()} />
           </label>
           <div className="team-dd-list" role="listbox" aria-multiselectable="true">
             {!q && (
