@@ -703,15 +703,21 @@ export function Calendar({ area }: { area: Area }) {
         style={shiftVars(a)}
         onClick={a.kind === 'Bereitschaft' ? () => setDlg({ t: 'contact', id: a.id }) : undefined}
       >
-        <div className="mobile-agenda-time">
-          {a.start || (isVariableStandby(a) ? 'Var.' : '—')}
-          <small>{a.end || ''}</small>
+        <div className={`mobile-agenda-time${a.kind === 'Arbeitsort' ? ' is-wp' : ''}`}>
+          {a.kind === 'Arbeitsort' ? (
+            <Icon name={a.shift === 'Homeoffice' ? 'home' : 'work'} />
+          ) : (
+            <>
+              {a.start || (isVariableStandby(a) ? 'Var.' : '—')}
+              <small>{a.end || ''}</small>
+            </>
+          )}
         </div>
         <div className="mobile-agenda-content">
           {a.kind === 'Bereitschaft' && isDuty && <span className="standby-indicator">◷ Bereitschaft</span>}
           <b>
             {!a.isAbsence && a.kind !== 'Arbeitsort' && <span className="ca-code">{shiftCode(a.shift)}</span>}
-            {a.kind === 'Arbeitsort' ? a.shift + ' (Arbeitsort)' : a.shift}
+            {a.shift}
           </b>
           <span>
             {cardNotes(a, 'ca-note-agenda')}
@@ -858,6 +864,7 @@ export function Calendar({ area }: { area: Area }) {
   const mobileDate = st?.mobileDate || '';
   const selectDay = (date: string, focusEmp?: string) => set({ mobileDate: date, date, ...(focusEmp !== undefined ? {} : {}) });
   const W = f.weekdays;
+  const entryCount = (k: number) => (k === 0 ? 'Keine Einträge' : k === 1 ? '1 Eintrag' : k + ' Einträge');
   let body: ReactNode = null;
 
   if (view === 'Woche') {
@@ -894,7 +901,7 @@ export function Calendar({ area }: { area: Area }) {
           </div>
           <div className="mobile-agenda-heading">
             <b>{f.fmtWithWeekday(day(selected))}</b>
-            <span>{dayEntries(selected).length} Einträge</span>
+            <span>{entryCount(dayEntries(selected).length)}</span>
           </div>
           {holTag(selected, 'hol-mobile')}
           {notesStrip(selected, { team: true, cls: 'dn-mobile' })}
@@ -989,13 +996,8 @@ export function Calendar({ area }: { area: Area }) {
           </div>
           <div className="mobile-month-selected-day">
             <div className="mobile-agenda-heading">
-              <div>
-                <span>GEWÄHLTER TAG</span>
-                <b>{f.fmtWithWeekday(day(selected))}</b>
-              </div>
-              <span className="mobile-month-entry-count">
-                {dayEntries(selected).length} {dayEntries(selected).length === 1 ? 'Eintrag' : 'Einträge'}
-              </span>
+              <b>{f.fmtWithWeekday(day(selected))}</b>
+              <span className="mobile-month-entry-count">{entryCount(dayEntries(selected).length)}</span>
             </div>
             {holTag(selected, 'hol-mobile')}
             {notesStrip(selected, { team: true, cls: 'dn-mobile' })}
@@ -1042,6 +1044,20 @@ export function Calendar({ area }: { area: Area }) {
       entries = dayEntries(date);
     body = (
       <>
+        <div className="mobile-agenda-view mobile-day-view">
+          <div className="mobile-agenda-heading">
+            <b>{f.fmtWithWeekday(day(date))}</b>
+            <span>{entryCount(entries.length)}</span>
+          </div>
+          {holTag(date, 'hol-mobile')}
+          {notesStrip(date, { team: true, cls: 'dn-mobile' })}
+          {bdays(date)}
+          {underBanner(date)}
+          <div className="mobile-agenda-list">
+            {entries.length ? entries.map((a) => agendaCard(a)) : <div className="mobile-agenda-empty">Für diesen Tag sind noch keine Dienste eingetragen.</div>}
+          </div>
+        </div>
+        <div className="mobile-hide-calendar day-desk">
         {holTag(date, 'hol-day')}
         {notesStrip(date, { team: true, cls: 'dn-day' })}
         {bdays(date)}
@@ -1055,6 +1071,7 @@ export function Calendar({ area }: { area: Area }) {
           ) : (
             <div className="empty-note">Für diesen Tag sind noch keine Dienste eingetragen.</div>
           )}
+        </div>
         </div>
       </>
     );
@@ -1461,6 +1478,7 @@ export function Calendar({ area }: { area: Area }) {
                     ref={actToggle}
                     type="button"
                     className="btn dp-actions-toggle tb-actions"
+                    aria-label={filtersActive ? 'Aktionen (Filter aktiv)' : 'Aktionen'}
                     aria-haspopup="menu"
                     aria-expanded={actionsOpen}
                     onClick={() => (actionsOpen ? setDlg(null) : openActions())}
@@ -1474,7 +1492,7 @@ export function Calendar({ area }: { area: Area }) {
                 {actions
                   .filter((x) => x.primary)
                   .map((x) => (
-                    <button key={x.id} id={x.id} type="button" className="btn primary tb-primary" onClick={x.run}>
+                    <button key={x.id} id={x.id} type="button" className="btn primary tb-primary" aria-label={x.label} onClick={x.run}>
                       <Icon name={x.icon} />
                       <span>{x.label}</span>
                     </button>

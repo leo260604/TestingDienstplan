@@ -9,6 +9,17 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    v: '2026.12.15',
+    date: '15.12.2026',
+    title: 'Dienstplan am Handy neu gestaltet',
+    items: [
+      ['verbessert', 'Handy', 'Mehr Platz für den Plan', 'Die Leiste oben ist kompakter: Datum in einer Zeile, darunter Tag/Woche/Monat/Team mit dem Aktionen-Knopf. Kein Rahmen-in-Rahmen mehr.'],
+      ['neu', 'Handy', 'Runder Knopf zum Eintragen', '„Eintrag erstellen“ sitzt als runder Plus-Knopf unten rechts – immer mit dem Daumen erreichbar.'],
+      ['verbessert', 'Handy', 'Tagesansicht als Liste', 'Die Tagesansicht zeigt am Handy dieselbe übersichtliche Liste wie die Woche: Zeit, Dienst, Name und ⋯.'],
+      ['verbessert', 'Handy', 'Besser lesbar und treffbar', 'Höherer Kontrast bei Knöpfen, Kürzeln und Besetzungszahlen; ⋯, Notiz und Tage im Monat sind groß genug zum Tippen. Homeoffice/Büro ohne Dienst zeigt das Symbol statt eines Strichs.'],
+    ],
+  },
+  {
     v: '2026.12.14',
     date: '14.12.2026',
     title: 'Bürotag-Sperre, einzeilige Dienste und aufgeräumte Administration',

@@ -622,3 +622,71 @@ html:hover,body:hover{scrollbar-color:var(--sb-thumb) transparent}
 @media (max-width:400px){
   .wp-range{grid-template-columns:minmax(0,1fr)}
 }
+
+/* ===================== Handy 2 (≤700px): Dienstplan neu ===================== */
+@media (max-width:700px){
+  /* Kopfzeile: Menü & Glocke 44 px */
+  .mobile-menu,.topbar .notification-trigger{width:44px;height:44px;border-radius:12px}
+  /* Werkzeugleiste kompakt: Datum | Ansicht + Aktionen, „Eintrag erstellen“ als runder Knopf unten rechts */
+  .calendar-toolbar{gap:8px;margin-bottom:12px}
+  .calendar-nav{gap:6px}
+  .calendar-nav>.btn{min-width:44px;height:44px;border-radius:12px}
+  .calendar-nav .cal-pick{height:44px;border-radius:12px}
+  .cal-tools{flex-wrap:nowrap;gap:8px;width:100%}
+  .cal-tools .view-switch{flex:1;min-width:0;padding:3px;border-radius:12px}
+  .cal-tools .view-switch button{min-height:38px;border-radius:9px;font-size:13.5px}
+  .cal-tools .dp-actions-toggle{flex:none;width:44px;min-height:44px;height:44px;padding:0;border-radius:12px;justify-content:center;position:relative}
+  .cal-tools .dp-actions-toggle>span,.cal-tools .dp-actions-toggle .dp-act-caret{display:none}
+  .cal-tools .dp-actions-toggle .dp-act-ic{margin:0;width:19px;height:19px}
+  .cal-tools .dp-actions-toggle .dp-filter-dot{position:absolute;top:6px;right:6px}
+  .cal-tools .tb-primary{position:fixed;z-index:40;right:max(16px,env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));flex:none;width:58px;height:58px;min-height:58px;padding:0;border-radius:18px;justify-content:center;background:var(--accent-dark);border-color:var(--accent-dark);color:#fff;box-shadow:0 10px 24px rgba(0,0,0,.32),0 2px 6px rgba(0,0,0,.2)}
+  .cal-tools .tb-primary>span{display:none}
+  .cal-tools .tb-primary .ic{width:24px;height:24px;margin:0}
+  .cal-tools .tb-primary:active{transform:scale(.96)}
+  /* Inhalt ohne Rahmen-in-Rahmen; unten Platz für den runden Knopf */
+  .calendar-card{border:0;background:transparent;box-shadow:none;border-radius:0;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  .mobile-agenda-view{padding:0}
+  /* Tagesleiste (Woche) */
+  .mobile-date-strip{gap:4px;padding-bottom:12px}
+  .mobile-date-button{min-height:54px;justify-content:center;border-radius:12px}
+  .mobile-date-button.selected{background:var(--accent-dark);border-color:var(--accent-dark)}
+  .mobile-date-button.selected small{color:#fff}
+  /* Monat: ein ruhiges Raster, keine doppelten Überschriften */
+  .mobile-month-title{display:none}
+  .mobile-month-overview{padding:8px;border:0;border-radius:16px;background:var(--surface)}
+  .mobile-month-grid{gap:4px}
+  .mobile-month-day,.mobile-month-blank{height:46px}
+  .mobile-month-day{border-radius:11px;font-size:14px}
+  .mobile-month-day i{font-size:10px;min-width:17px;line-height:14px;background:color-mix(in srgb,var(--accent-color) 22%,transparent);color:var(--ink)}
+  .mobile-month-day.selected{background:var(--accent-dark);border-color:var(--accent-dark)}
+  .mobile-month-day.selected i{background:rgba(255,255,255,.28)}
+  .mobile-month-selected-day{margin-top:6px;padding:0;border:0;background:transparent}
+  /* Überschrift des gewählten Tages */
+  .mobile-agenda-heading{align-items:center;padding:14px 2px 10px}
+  .mobile-agenda-heading b{font-size:16px;font-weight:800}
+  .mobile-agenda-heading>span,.mobile-month-entry-count{padding:4px 10px;border-radius:20px;background:var(--surface-3);font-size:12px;color:var(--ink-2)}
+  .dn-mobile{margin-bottom:8px}
+  .dn-mobile .dn-add{min-height:34px;padding:0 12px;font-size:12.5px;opacity:1;color:var(--ink-2)}
+  .day-notes.is-empty .dn-add{opacity:1}
+  /* Dienst-Karten: klare Zeile Zeit | Dienst + Name | ⋯ (44 px) */
+  .mobile-agenda-list{gap:8px}
+  .mobile-agenda-card{grid-template-columns:48px minmax(0,1fr) 44px;gap:10px;align-items:center;min-height:64px;padding:10px 4px 10px 12px;border-radius:14px;border-left-width:4px}
+  .mobile-agenda-time{font-size:14px;line-height:1.25}
+  .mobile-agenda-time small{font-size:12px;color:var(--muted)}
+  .mobile-agenda-time.is-wp{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:color-mix(in srgb,var(--shift-color) 18%,transparent);color:var(--ink)}
+  .mobile-agenda-time.is-wp .ic{width:18px;height:18px}
+  .mobile-agenda-content{gap:3px}
+  .mobile-agenda-content b{display:flex;align-items:center;gap:0;font-size:15px;line-height:1.25;min-width:0}
+  .mobile-agenda-content>span{font-size:13.5px;color:var(--ink-2)}
+  .mobile-agenda-card .ca-code{height:20px;min-width:28px;padding:0 6px;border-radius:6px;font-size:11.5px;background:color-mix(in srgb,var(--shift-color) 26%,var(--surface));color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--shift-color) 65%,transparent)}
+  .mobile-agenda-card .wp-hint{align-self:flex-start;margin-top:2px}
+  .mobile-agenda-card .duty-actions{align-self:center;justify-self:end}
+  .mobile-agenda-card .duty-actions-sum{width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:12px;background:transparent;color:var(--ink-2);font-size:20px;line-height:1}
+  .mobile-agenda-card .duty-actions-sum:active{background:var(--surface-3)}
+  .mobile-agenda-empty{padding:28px 16px;border-radius:14px;font-size:13.5px}
+  /* Team-Ansicht: Besetzungszahlen besser lesbar */
+  .mt-cov{font-weight:800}
+  .mt-cov.ok{color:color-mix(in srgb,var(--green) 60%,var(--ink))}
+  .mt-cov.low{color:color-mix(in srgb,var(--red) 55%,var(--ink))}
+  .mt-day.sel{background:var(--accent-dark)}
+}
