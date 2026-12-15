@@ -890,7 +890,7 @@ export function Calendar({ area }: { area: Area }) {
   const W = f.weekdays;
   /* Handy: Datumsleiste nach links/rechts wischen – Woche: eine Woche weiter (gleicher Wochentag bleibt gewählt), Tag: einen Tag weiter */
   const swipe = useRef<{ x: number; y: number; on: boolean } | null>(null);
-  const swipeBy = (days: number) => ({
+  const swipeBy = (days: number | 'month') => ({
     onTouchStart: (e: React.TouchEvent<HTMLDivElement>) => {
       const t = e.touches[0];
       swipe.current = { x: t.clientX, y: t.clientY, on: false };
@@ -918,6 +918,11 @@ export function Calendar({ area }: { area: Area }) {
       const dx = e.changedTouches[0].clientX - s.x;
       if (Math.abs(dx) < 50) return;
       const dir = dx < 0 ? 1 : -1;
+      if (days === 'month') {
+        /* Monat: ganzer Kalender wischbar – erster des nächsten/vorigen Monats */
+        const m = new Date(cur.getFullYear(), cur.getMonth() + dir, 1);
+        return set({ date: isoDate(m), mobileDate: '' });
+      }
       const next = new Date(day(days === 7 ? mobileDate || isoDate(cur) : isoDate(cur)));
       next.setDate(next.getDate() + dir * days);
       set({ date: isoDate(next), mobileDate: isoDate(next) });
@@ -1061,7 +1066,7 @@ export function Calendar({ area }: { area: Area }) {
         </div>
         )}
         <div className="mobile-agenda-view mobile-month-view">
-          <div className="mobile-month-overview">
+          <div className="mobile-month-overview" {...swipeBy('month')}>
             <div className="mobile-month-title">
               <div>
                 <span>MONATSÜBERSICHT</span>
