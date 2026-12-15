@@ -1718,6 +1718,21 @@ export function Calendar({ area }: { area: Area }) {
           const over = Math.max(0, ...cells.map((c) => c.scrollHeight - c.clientHeight));
           grow(over);
         }
+      } else {
+        /* Alles passt: Kalender nur so hoch wie die Einträge (wie in der Tagesansicht), keine leere Fläche darunter */
+        const wg = card.querySelector<HTMLElement>('.calendar-scroll > .week-grid');
+        const sc = wg?.parentElement as HTMLElement | null;
+        if (wg && sc) {
+          wg.style.flex = 'none';
+          wg.style.gridTemplateRows = 'auto auto';
+          const natural = Math.max(wg.offsetHeight, 160);
+          const h = card.offsetHeight - sc.clientHeight + natural + 2;
+          if (h < card.offsetHeight) card.style.height = h + 'px';
+          else {
+            wg.style.flex = '';
+            wg.style.gridTemplateRows = '';
+          }
+        }
       }
     }
   });
