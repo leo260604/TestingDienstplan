@@ -860,3 +860,5 @@ body.dark-mode :is(.week-day-cell,.month-cell,.tm-cell,.day-head,.tm-head>div).i
 .tm-row:last-child>.tm-cell.today::after{border-bottom:2px solid var(--accent-color)}
 .week-day-cell.today,.month-cell.today{position:relative;box-shadow:none!important}
 .week-day-cell.today::after,.month-cell.today::after{content:"";position:absolute;inset:0;border:2px solid var(--accent-color);border-radius:inherit;pointer-events:none;z-index:3}
+/* Feiertag am Wochenende: Wochentag (z. B. „SA“) ebenfalls rot statt türkis */
+:is(.tm-head>div,.day-head,.mt-day).is-holiday,:is(.tm-head>div,.day-head,.mt-day).is-holiday :is(b,small){color:var(--hol)!important}
