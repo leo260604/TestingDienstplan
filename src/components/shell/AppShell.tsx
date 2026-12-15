@@ -251,6 +251,32 @@ export function AppShell({ children }: { children: ReactNode }) {
         </aside>
 
         <main className="main">
+          {/* Am PC: Suche, Benachrichtigungen, Hilfe, Neuigkeiten, Hell/Dunkel und Profil oben rechts */}
+          <span className="top-tools">
+            <button type="button" className="top-icon-btn" title="Suche (Strg K)" aria-label="Suche" onClick={() => setSearch(true)}>
+              <Icon name="search" />
+            </button>
+            <Notifications place="top" />
+            {allowed.includes('Hilfe') && (
+              <Link href={PAGE_ROUTES['Hilfe']} className={`top-icon-btn ${page === 'Hilfe' ? 'active' : ''}`} title="Hilfe" aria-label="Hilfe">
+                <Icon name="help" />
+              </Link>
+            )}
+            <button type="button" className="top-icon-btn" title="Neuigkeiten" aria-label="Neuigkeiten der aktuellen Version" onClick={openWhatsNew}>
+              <Icon name="news" />
+              {prefs.seenVersion !== APP_VERSION && <span className="whatsnew-dot" />}
+            </button>
+            <button
+              type="button"
+              className="top-icon-btn"
+              title={prefs.theme === 'dark' ? 'Heller Modus' : 'Dunkler Modus'}
+              aria-label="Hell/Dunkel umschalten"
+              onClick={() => setPrefs({ theme: document.body.classList.contains('dark-mode') ? 'light' : 'dark' })}
+            >
+              <Icon name={prefs.theme === 'dark' ? 'sun' : 'moon'} />
+            </button>
+            <AccountMenu place="top" />
+          </span>
           <header className="topbar" data-page={page}>
             <Link className="btn back-dashboard" href="/dashboard" aria-label="Zurück zum Dashboard">
               <Icon name="chev" />
@@ -277,32 +303,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Notifications place="top" />
                 <AccountMenu place="top" />
               </span>
-              {/* Am PC: Suche, Benachrichtigungen, Hilfe, Neuigkeiten, Hell/Dunkel und Profil oben rechts */}
-              <span className="top-tools">
-                <button type="button" className="top-icon-btn" title="Suche (Strg K)" aria-label="Suche" onClick={() => setSearch(true)}>
-                  <Icon name="search" />
-                </button>
-                <Notifications place="top" />
-                {allowed.includes('Hilfe') && (
-                  <Link href={PAGE_ROUTES['Hilfe']} className={`top-icon-btn ${page === 'Hilfe' ? 'active' : ''}`} title="Hilfe" aria-label="Hilfe">
-                    <Icon name="help" />
-                  </Link>
-                )}
-                <button type="button" className="top-icon-btn" title="Neuigkeiten" aria-label="Neuigkeiten der aktuellen Version" onClick={openWhatsNew}>
-                  <Icon name="news" />
-                  {prefs.seenVersion !== APP_VERSION && <span className="whatsnew-dot" />}
-                </button>
-                <button
-                  type="button"
-                  className="top-icon-btn"
-                  title={prefs.theme === 'dark' ? 'Heller Modus' : 'Dunkler Modus'}
-                  aria-label="Hell/Dunkel umschalten"
-                  onClick={() => setPrefs({ theme: document.body.classList.contains('dark-mode') ? 'light' : 'dark' })}
-                >
-                  <Icon name={prefs.theme === 'dark' ? 'sun' : 'moon'} />
-                </button>
-                <AccountMenu place="top" />
-              </span>
+
             </div>
           </header>
           <div className="content" id="content">
