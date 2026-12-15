@@ -1208,9 +1208,9 @@ body.dark-mode .dd-who .ca-note-ic{color:#f0c419}
 .dd-st.is-done,.dd-st.is-dur{background:var(--surface-2);color:var(--muted)}
 .dd-row .duty-actions{position:static;opacity:1}
 .dd-others{display:flex;flex-direction:column;gap:6px;margin-top:6px}
-.dd-side{position:sticky;top:70px;display:flex;flex-direction:column;gap:16px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
-.dd-side h3{margin:0 0 6px;font-size:calc((12px) * var(--fs,1));font-weight:600;color:var(--muted)}
-.dd-kv{display:flex;justify-content:space-between;align-items:center;padding:3px 0}
+.dd-side{position:static;align-self:start;display:flex;flex-direction:column;gap:10px;padding:2px 4px 0;border:0;border-radius:0;background:none}
+.dd-side h3{margin:0 0 3px;font-size:calc((12px) * var(--fs,1));font-weight:600;color:var(--muted)}
+.dd-kv{display:flex;justify-content:space-between;align-items:center;padding:1px 0;font-size:calc((13px) * var(--fs,1))}
 .dd-kv span{display:flex;align-items:center;gap:6px}
 .dd-kv .ic{width:14px;height:14px}
 .dd-kv b{font-variant-numeric:tabular-nums}
