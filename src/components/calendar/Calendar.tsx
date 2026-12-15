@@ -1250,9 +1250,7 @@ export function Calendar({ area }: { area: Area }) {
     ) : (
       <>
         <span className="rl-long">{f.fmtWithWeekday(cur)}</span>
-        <span className="rl-short">
-          {f.fmtShortWd(cur)} · KW {isoWeek(cur)}
-        </span>{' '}
+        <span className="rl-short">KW {isoWeek(cur)}</span>{' '}
         <span className="kw-pill">KW {isoWeek(cur)}</span>
       </>
     );
