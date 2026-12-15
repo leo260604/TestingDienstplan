@@ -180,7 +180,7 @@ export function SwapRequestDialog({ entryId, onClose, onOpenCenter }: { entryId?
             </div>
           </Field>
           <Field label={<span className="swap-step-h swap-step-h2">Dein Tausch {dates.length ? <small className="muted">· {dates.length} {dates.length === 1 ? 'Tag' : 'Tage'}</small> : null}</span>} className="swap-right">
-            <div className={`swap-dates swap-compact${dates.length > 7 ? ' is-many' : ''}`}>
+            <div className={`swap-dates swap-compact${dates.length > 4 ? ' is-two' : ''}`}>
               {dates.length ? (
                 <>
                   <div className="swap-crow swap-chead" aria-hidden="true">
@@ -213,11 +213,11 @@ export function SwapRequestDialog({ entryId, onClose, onOpenCenter }: { entryId?
                           {dayBusy && <Icon name="alert" />}
                           {f.fmtShortWd(day(d))}
                         </b>
-                        <span className="c-cell">{one(mm, 'kein Dienst')}</span>
+                        <span className="c-cell c-give">{one(mm, 'kein Dienst')}</span>
                         <span className="c-arrow" aria-hidden="true">
                           ⇄
                         </span>
-                        <span className="c-cell">{one(tt, 'frei')}</span>
+                        <span className="c-cell c-take">{one(tt, 'frei')}</span>
                         <button type="button" className="swap-x" aria-label={`${f.fmtShortWd(day(d))} entfernen`} onClick={() => setDates(dates.filter((x) => x !== d))}>
                           ×
                         </button>

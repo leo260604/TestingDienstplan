@@ -1141,3 +1141,20 @@ body.focus-mode:not(.settings-mode) .top-tools{display:none!important}
 .swap-crow .c-cell{align-items:flex-start!important}
 .swap-crow{min-height:0!important;padding-top:6px!important;padding-bottom:6px!important}
 .swap-mini small{font-size:calc((11.5px) * var(--fs,1))!important}
+/* Diensttausch: Personen umbrechen statt seitlich scrollen */
+.swap-people{flex-wrap:wrap!important;overflow:visible!important;padding:2px!important;display:grid!important;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px!important}
+.swap-person{width:auto!important;min-width:0}
+/* Dein Tausch: ab 5 Tagen zweispaltig, das Fenster wird nicht höher */
+.swap-compact.is-two{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px!important;padding:0!important;border:0!important;background:none!important}
+.swap-compact.is-two .swap-chead{grid-column:1/-1;display:flex;gap:10px;padding:0 2px 2px}
+.swap-compact.is-two .swap-chead>span:first-child,.swap-compact.is-two .swap-chead>span:empty{display:none}
+.swap-compact.is-two .swap-chead .c-give::after{content:" ⇄";color:var(--muted)}
+.swap-compact.is-two .swap-crow{grid-template-columns:minmax(0,1fr) 10px minmax(0,1fr) 22px;grid-template-areas:"d d d x" "g a t t";row-gap:2px;column-gap:4px;border:1px solid var(--line)!important;border-radius:10px;background:var(--surface-2);padding:5px 4px 6px 8px!important}
+.swap-compact.is-two .c-date{grid-area:d;font-size:calc((12px) * var(--fs,1))}
+.swap-compact.is-two .swap-x{grid-area:x;width:22px;height:22px;font-size:calc((14px) * var(--fs,1))}
+.swap-compact.is-two .c-give{grid-area:g}
+.swap-compact.is-two .c-arrow{grid-area:a;font-size:calc((10px) * var(--fs,1))}
+.swap-compact.is-two .c-take{grid-area:t}
+.swap-compact.is-two .swap-mini{gap:3px}
+.swap-compact.is-two .swap-mini .swap-code{min-width:20px;height:16px;padding:0 3px;font-size:calc((9px) * var(--fs,1))}
+.swap-compact.is-two .swap-mini small{display:inline!important;font-size:calc((10.5px) * var(--fs,1))!important}
