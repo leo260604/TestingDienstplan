@@ -83,7 +83,7 @@ type Dlg =
   | { t: 'duty'; preset: DutyPreset }
   | { t: 'absence' }
   | { t: 'workplace'; preset: { from?: string; to?: string; type?: 'Homeoffice' | 'Büro'; employee?: string } }
-  | { t: 'range'; from: string; to: string }
+  | { t: 'range'; from: string; to: string; emp?: string; team?: string }
   | { t: 'order' }
   | { t: 'rotStandby' }
   | { t: 'rotDuty' }
@@ -853,31 +853,32 @@ export function Calendar({ area }: { area: Area }) {
   const dropCls = (date: string, emp?: string) => (dropOn === date + '|' + (emp || '') ? ' drop-target' : '');
 
   /* Arbeitsort-Zeitraum per Ziehen über mehrere Tage markieren (Woche/Monat, Dienstplan) */
-  const [range, setRange] = useState<{ a: string; b: string } | null>(null);
+  const [range, setRange] = useState<{ a: string; b: string; emp?: string; team?: string } | null>(null);
   useEffect(() => {
     if (!range) return;
     const up = () => {
       const [from, to] = range.a < range.b ? [range.a, range.b] : [range.b, range.a];
       setRange(null);
       document.body.classList.remove('dp-range-dragging');
-      if (from !== to) setDlg({ t: 'range', from, to });
+      if (from !== to) setDlg({ t: 'range', from, to, emp: range.emp, team: range.team });
     };
     document.addEventListener('pointerup', up);
     return () => document.removeEventListener('pointerup', up);
   }, [range]);
-  const rangeProps = (date: string) =>
-    isDuty && (view === 'Woche' || view === 'Monat')
+  const rangeProps = (date: string, emp?: string, team?: string) =>
+    isDuty && (view === 'Woche' || view === 'Monat' || view === 'Team')
       ? {
           onPointerDown: (e: React.PointerEvent) => {
             if (e.button !== 0 || e.pointerType === 'touch' || (e.target as HTMLElement).closest('button,details,a,input,select,[draggable="true"]')) return;
             e.preventDefault();
             document.body.classList.add('dp-range-dragging');
-            setRange({ a: date, b: date });
+            setRange({ a: date, b: date, emp, team });
           },
-          onPointerEnter: () => range && setRange({ ...range, b: date }),
+          /* in der Team-Ansicht bleibt die Auswahl in der Zeile der Person */
+          onPointerEnter: () => range && range.emp === emp && setRange({ ...range, b: date }),
         }
       : {};
-  const inRange = (date: string) => !!range && date >= (range.a < range.b ? range.a : range.b) && date <= (range.a < range.b ? range.b : range.a);
+  const inRange = (date: string, emp?: string) => !!range && range.emp === emp && date >= (range.a < range.b ? range.a : range.b) && date <= (range.a < range.b ? range.b : range.a);
 
   /* ---------- Ansichten ---------- */
   const ws = weekStart(cur),
@@ -1184,6 +1185,8 @@ export function Calendar({ area }: { area: Area }) {
             holCls={holCls}
             dropProps={dropProps}
             dropCls={dropCls}
+            rangeProps={rangeProps}
+            inRange={inRange}
             mobileDate={mobileDate}
             onSelectDay={selectDay}
             onQuickAdd={(team, emp, date) => setDlg({ t: 'duty', preset: { team, employee: emp, date } })}
@@ -1320,6 +1323,8 @@ export function Calendar({ area }: { area: Area }) {
         holCls={holCls}
         dropProps={dropProps}
         dropCls={dropCls}
+        rangeProps={rangeProps}
+        inRange={inRange}
         mobileDate={mobileDate}
         onSelectDay={selectDay}
         onQuickAdd={(team, emp, date) => setDlg({ t: 'duty', preset: { team, employee: emp, date } })}
@@ -1806,7 +1811,7 @@ export function Calendar({ area }: { area: Area }) {
       {dlg?.t === 'absence' && <AbsenceDialog onClose={() => setDlg(null)} />}
       <HoverTip />
       {dlg?.t === 'workplace' && <WorkplaceDialog preset={dlg.preset} onClose={() => setDlg(null)} />}
-      {dlg?.t === 'range' && <RangeDialog area={area} from={dlg.from} to={dlg.to} onClose={() => setDlg(null)} />}
+      {dlg?.t === 'range' && <RangeDialog area={area} from={dlg.from} to={dlg.to} emp={dlg.emp} team={dlg.team} onClose={() => setDlg(null)} />}
       {dlg?.t === 'rotStandby' && <StandbyRotationDialog current={cur} preTeams={calTeams} onClose={() => setDlg(null)} />}
       {dlg?.t === 'rotDuty' && <DutyRotationDialog current={cur} preTeams={calTeams} onClose={() => setDlg(null)} />}
       {dlg?.t === 'order' && <MemberOrderDialog teamIds={shownTeams.map((t) => t.id)} onClose={() => setDlg(null)} />}
@@ -1964,6 +1969,8 @@ function TeamMatrix(props: {
   holCls: (d: string) => string;
   dropProps: (date: string, emp?: string) => object;
   dropCls: (date: string, emp?: string) => string;
+  rangeProps?: (date: string, emp?: string, team?: string) => object;
+  inRange?: (date: string, emp?: string) => boolean;
   mobileDate: string;
   onSelectDay: (d: string) => void;
   onQuickAdd: (team: string, emp: string, date: string) => void;
@@ -2111,12 +2118,13 @@ function TeamMatrix(props: {
             return (
               <div
                 key={date}
-                className={`tm-cell ${date === today ? 'today' : ''}${holCls(date)}${wkEnd ? ' is-weekend' : ''}${props.monthMode && day(date).getDay() === 1 ? ' wk-start' : ''}${work ? ' has-work' : ''}${dropCls(date, p.name)}`}
+                className={`tm-cell ${date === today ? 'today' : ''}${holCls(date)}${wkEnd ? ' is-weekend' : ''}${props.monthMode && day(date).getDay() === 1 ? ' wk-start' : ''}${work ? ' has-work' : ''}${dropCls(date, p.name)}${props.inRange?.(date, p.name) ? ' workplace-range-selected' : ''}`}
                 style={work ? ({ '--cell-color': props.colorOf(work) } as CSSProperties) : undefined}
                 data-calendar-day={date}
                 data-emp={p.name}
                 data-team={t.name}
                 {...dropProps(date, p.name)}
+                {...(props.rangeProps && (manage || (p.id === user.id && selfEditAllowed(ctx, t.name, editArea))) ? props.rangeProps(date, p.name, t.name) : {})}
                 onContextMenu={(e) => props.cellCtx(e, date, p.name, t.name)}
               >
                 {notesStrip(date, { emp: p.name, cls: 'dn-tm' })}
@@ -2556,7 +2564,7 @@ function CtxMenu({ x, y, title, items, onClose }: { x: number; y: number; title:
 }
 
 /* Popup nach dem Ziehen über mehrere Tage: Arbeitsort (Büro/Homeoffice) – wer den Dienstplan bearbeiten darf, kann oben auf „Dienst“ wechseln */
-function RangeDialog({ area, from, to, onClose }: { area: 'Dienstplan' | 'Bereitschaft'; from: string; to: string; onClose: () => void }) {
+function RangeDialog({ area, from, to, emp, team, onClose }: { area: 'Dienstplan' | 'Bereitschaft'; from: string; to: string; emp?: string; team?: string; onClose: () => void }) {
   const { ctx } = useApp();
   const canDuty = entryTeams(ctx, 'Dienstplan').length > 0;
   const [tab, setTab] = useState<'wp' | 'duty'>('wp');
@@ -2566,9 +2574,9 @@ function RangeDialog({ area, from, to, onClose }: { area: 'Dienstplan' | 'Bereit
     </div>
   ) : undefined;
   return tab === 'duty' && canDuty ? (
-    <DutyDialog area={area} head={head} modalClass={canDuty ? 'range-modal' : ''} preset={{ date: from, dateTo: to }} onClose={onClose} />
+    <DutyDialog area={area} head={head} modalClass={canDuty ? 'range-modal' : ''} preset={{ date: from, dateTo: to, ...(emp ? { employee: emp, team } : {}) }} onClose={onClose} />
   ) : (
-    <WorkplaceDialog head={head} modalClass={canDuty ? 'range-modal' : ''} preset={{ from, to, type: 'Homeoffice' }} onClose={onClose} />
+    <WorkplaceDialog head={head} modalClass={canDuty ? 'range-modal' : ''} preset={{ from, to, type: 'Homeoffice', ...(emp ? { employee: emp } : {}) }} onClose={onClose} />
   );
 }
 
