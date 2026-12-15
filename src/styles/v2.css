@@ -785,8 +785,13 @@ body.dark-mode .ma-note .ic{color:#f0c419}
 .mobile-agenda-card:has(.ma-notes) .ca-note-agenda{display:none}
 
 /* ===================== Monat als Team-Ansicht (Mitarbeiter × Tage) ===================== */
-.month-team-wrap .tm-row,body.cal-size-large .month-team-wrap .tm-row,body.cal-size-xl .month-team-wrap .tm-row{grid-template-columns:168px repeat(var(--cols),minmax(28px,1fr))}
-.month-team-wrap .team-matrix,body.cal-size-large .month-team-wrap .team-matrix,body.cal-size-xl .month-team-wrap .team-matrix{min-width:calc(168px + var(--cols) * 28px)}
+/* Alle Tage des Monats immer sichtbar: Spalten teilen sich die verfügbare Breite, Schrift wächst/schrumpft mit (Container-Einheiten) */
+.month-team-wrap .team-matrix,body.cal-size-large .month-team-wrap .team-matrix,body.cal-size-xl .month-team-wrap .team-matrix{min-width:0;container-type:inline-size}
+.month-team-wrap .tm-row,body.cal-size-large .month-team-wrap .tm-row,body.cal-size-xl .month-team-wrap .tm-row{grid-template-columns:clamp(104px,14%,168px) repeat(var(--cols),minmax(0,1fr))}
+.month-team-wrap .tm-row>*{min-width:0}
+.month-team-wrap .tm-name>div{min-width:0}
+.month-team-wrap .tm-name b,.month-team-wrap .tm-name small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.month-team-wrap .tm-grip{display:none}
 .month-team-wrap .tm-add{opacity:0}
 .month-team-wrap .tm-cell:hover .tm-add,.month-team-wrap .tm-add:focus-visible{opacity:1}
 .month-team-wrap .tm-head>div{padding:6px 2px;text-align:center;font-size:10.5px;font-weight:750;color:var(--muted)}
@@ -807,3 +812,10 @@ body.dark-mode .ma-note .ic{color:#f0c419}
 .month-team-wrap .tm-cov .cov-bar,.month-team-wrap .tm-cov .tm-min{display:none}
 .month-team-wrap .wk-start{border-left:2px solid var(--line)!important}
 .month-team-wrap .tm-legend{display:none}
+/* Monat als Team: Feinheiten für schmale Spalten */
+.month-team-wrap .tm-head>div:not(.tm-name){padding:5px 0;overflow:hidden;font-size:clamp(8.5px,.95cqi,10.5px)}
+.month-team-wrap .tm-head b{font-size:clamp(11px,1.3cqi,14px)}
+.month-team-wrap .tm-cell{padding:3px 1px;overflow:hidden}
+.month-team-wrap .tm-cell .calendar-assignment{padding:2px 0;overflow:hidden}
+.month-team-wrap .tm-cell .calendar-assignment .ca-code{padding:0 2px;font-size:clamp(8px,1.05cqi,10.5px);letter-spacing:0}
+.month-team-wrap .tm-cov{font-size:clamp(8.5px,.95cqi,10.5px)}
