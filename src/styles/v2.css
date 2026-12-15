@@ -559,17 +559,15 @@ body:has(.help-top-btn.show) .main{padding-bottom:76px}
 }
 @media (prefers-reduced-motion:reduce){.help-top-btn{transition:none}}
 
-/* ---------- Bildlaufleisten: schmal, abgerundet, Spur unsichtbar, beim Darüberfahren in der Akzentfarbe ----------
+/* ---------- Bildlaufleisten: schmal, abgerundet, Spur unsichtbar, immer in der Akzentfarbe ----------
    Nur das Aussehen – welche Bereiche scrollen, bleibt unverändert (keine zusätzlichen oder doppelten Leisten). */
-:root{--sb-thumb:color-mix(in srgb,var(--ink,#1d2b31) 24%,transparent);--sb-thumb-hover:color-mix(in srgb,var(--accent-color) 65%,transparent)}
-body.dark-mode{--sb-thumb:color-mix(in srgb,#fff 22%,transparent)}
+/* überall die eigene Leiste in der Akzentfarbe – sichtbar auch ohne Darüberfahren, kräftiger beim Darüberfahren */
+:root,body{--sb-thumb:color-mix(in srgb,var(--accent-color,#14A1A9) 55%,transparent);--sb-thumb-hover:color-mix(in srgb,var(--accent-color,#14A1A9) 80%,transparent)}
 *{scrollbar-width:thin;scrollbar-color:var(--sb-thumb) transparent}
 *:hover{scrollbar-color:var(--sb-thumb-hover) transparent}
 /* Bildlaufleiste der ganzen Seite (z. B. Dienstzeiten): gleiches Design, in der Akzentfarbe, auch im Dunkelmodus sichtbar */
-html{scrollbar-color:color-mix(in srgb,var(--accent-color,#14A1A9) 55%,transparent) transparent}
-html:hover{scrollbar-color:color-mix(in srgb,var(--accent-color,#14A1A9) 75%,transparent) transparent}
-body:hover{scrollbar-color:var(--sb-thumb) transparent}
-html.dark-mode{--sb-thumb:color-mix(in srgb,#fff 22%,transparent)}
+html{scrollbar-color:var(--sb-thumb) transparent}
+html:hover{scrollbar-color:var(--sb-thumb-hover) transparent}
 @supports not (scrollbar-color:auto){
   html::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--accent-color,#14A1A9) 55%,transparent)}
 }
