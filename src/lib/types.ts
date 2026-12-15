@@ -273,7 +273,7 @@ export const DEFAULT_PREFS: UserPrefs = {
   sidebarCollapsed: false,
   sidebarHidden: false,
   sidebarEdge: true,
-  calSize: 'large',
+  calSize: 'normal',
   focusDefault: false,
   monthLayout: 'calendar',
   seenVersion: '',
