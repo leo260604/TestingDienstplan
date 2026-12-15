@@ -19,6 +19,8 @@ export function Settings() {
   const { data, user, prefs, setPrefs, f, toast, run, ask } = useApp();
   const [cockpit, setCockpit] = useState(false);
   const admin = user.role === 'Admin';
+  /* „Daten & Sicherung“ nur für Leitungsrollen, nicht für normale Mitarbeiter */
+  const showData = user.role !== 'Mitarbeiter';
   const saved = () => toast('Einstellungen gespeichert.');
   const sections: [string, string, string][] = [
     ['set-cal', 'cal', 'Kalender'],
@@ -33,7 +35,7 @@ export function Settings() {
           ['link-admin', 'external', 'Links'],
         ] as [string, string, string][])
       : []),
-    ['set-data', 'download', 'Daten & Sicherung'],
+    ...(showData ? ([['set-data', 'download', 'Daten & Sicherung']] as [string, string, string][]) : []),
   ];
   const preview = (k: ThemeMode, label: string) => (
     <button type="button" className={`theme-card ${prefs.theme === k ? 'active' : ''}`} onClick={() => setPrefs({ theme: k })}>
@@ -213,46 +215,48 @@ export function Settings() {
             </section>
           )}
 
-          <section className="settings-card" id="set-data">
-            <h2>Daten &amp; Sicherung</h2>
-            <div className="info-box">
-              <Icon name="download" />
-              Alle Daten liegen zentral in der Datenbank. Exporte für die Ablage erstellst du unter „Berichte / Export“.
-            </div>
-            <div className="btn-row">
-              <button
-                className="btn primary"
-                onClick={() => {
-                  const text = JSON.stringify({ app: 'DienstPlan Pro', exportedAt: new Date().toISOString(), data: { staff: data.staff, teams: data.teams, entries: data.entries, shiftTypes: data.shiftTypes, standbyTimes: data.standbyTimes } }, null, 1);
-                  const size = saveFile(`dienstplan-sicherung-${isoDate(new Date())}.json`, text, 'application/json');
-                  void logExport({ report: 'Datensicherung', format: 'JSON', rows: data.entries.length, status: 'Erfolgreich', size });
-                  toast('Sicherung heruntergeladen.');
-                }}
-              >
-                Daten herunterladen (.json)
-              </button>
-            </div>
-            {admin && (
-              <Row title="Alte Einträge archivieren" sub="Einträge, die älter als 12 Monate sind, werden als CSV-Datei gespeichert und danach aus der Datenbank entfernt.">
+          {showData && (
+            <section className="settings-card" id="set-data">
+              <h2>Daten &amp; Sicherung</h2>
+              <div className="info-box">
+                <Icon name="download" />
+                Alle Daten liegen zentral in der Datenbank. Exporte für die Ablage erstellst du unter „Berichte / Export“.
+              </div>
+              <div className="btn-row">
                 <button
-                  className="btn"
-                  onClick={async () => {
-                    const cut = new Date();
-                    cut.setFullYear(cut.getFullYear() - 1);
-                    const cutIso = isoDate(cut);
-                    const old = data.entries.filter((a) => a.date < cutIso).sort((a, b) => a.date.localeCompare(b.date));
-                    if (!old.length) return toast('Keine Einträge älter als 12 Monate.');
-                    if (!(await ask(`${old.length} Einträge vor dem ${f.fmt(cut)} werden als CSV-Datei gespeichert und danach entfernt. Fortfahren?`, 'Archivieren'))) return;
-                    downloadCsv([ENTRY_HEAD, ...old.map((a) => entryRow(a, f))], `dienstplan-archiv-bis-${cutIso}.csv`);
-                    void logExport({ report: 'Archiv', format: 'CSV', rows: old.length, status: 'Erfolgreich', range: 'bis ' + f.fmt(cut) });
-                    await run(archiveOldEntries());
+                  className="btn primary"
+                  onClick={() => {
+                    const text = JSON.stringify({ app: 'DienstPlan Pro', exportedAt: new Date().toISOString(), data: { staff: data.staff, teams: data.teams, entries: data.entries, shiftTypes: data.shiftTypes, standbyTimes: data.standbyTimes } }, null, 1);
+                    const size = saveFile(`dienstplan-sicherung-${isoDate(new Date())}.json`, text, 'application/json');
+                    void logExport({ report: 'Datensicherung', format: 'JSON', rows: data.entries.length, status: 'Erfolgreich', size });
+                    toast('Sicherung heruntergeladen.');
                   }}
                 >
-                  Archivieren …
+                  Daten herunterladen (.json)
                 </button>
-              </Row>
-            )}
-          </section>
+              </div>
+              {admin && (
+                <Row title="Alte Einträge archivieren" sub="Einträge, die älter als 12 Monate sind, werden als CSV-Datei gespeichert und danach aus der Datenbank entfernt.">
+                  <button
+                    className="btn"
+                    onClick={async () => {
+                      const cut = new Date();
+                      cut.setFullYear(cut.getFullYear() - 1);
+                      const cutIso = isoDate(cut);
+                      const old = data.entries.filter((a) => a.date < cutIso).sort((a, b) => a.date.localeCompare(b.date));
+                      if (!old.length) return toast('Keine Einträge älter als 12 Monate.');
+                      if (!(await ask(`${old.length} Einträge vor dem ${f.fmt(cut)} werden als CSV-Datei gespeichert und danach entfernt. Fortfahren?`, 'Archivieren'))) return;
+                      downloadCsv([ENTRY_HEAD, ...old.map((a) => entryRow(a, f))], `dienstplan-archiv-bis-${cutIso}.csv`);
+                      void logExport({ report: 'Archiv', format: 'CSV', rows: old.length, status: 'Erfolgreich', range: 'bis ' + f.fmt(cut) });
+                      await run(archiveOldEntries());
+                    }}
+                  >
+                    Archivieren …
+                  </button>
+                </Row>
+              )}
+            </section>
+          )}
         </div>
       </div>
       {cockpit && <CockpitDialog onClose={() => setCockpit(false)} onSave={(u) => run(setCockpitLink(u))} />}
