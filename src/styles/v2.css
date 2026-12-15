@@ -1270,3 +1270,6 @@ body.dark-mode .dd-nc .ca-note-ic{color:#f0c419}
 .team-matrix .tm-cell .calendar-assignment>.ca-note-ic{transition:right .12s}
 .team-matrix .tm-cell .calendar-assignment:is(:hover,:focus-within)>.ca-note-ic,.team-matrix .tm-cell .calendar-assignment:has(.duty-actions[open])>.ca-note-ic{right:30px}
 @media(hover:none){.team-matrix .tm-cell .calendar-assignment>.ca-note-ic{right:30px}}
+/* letzte Zeile: alte Innenschatten-Markierung (saß 1px versetzt) aus, unten mit dem Rahmen abschließen */
+.tm-row:last-child>.tm-cell.today{box-shadow:none!important}
+.tm-row:last-child>.tm-cell.today::after{bottom:0;border-bottom:2px solid var(--accent-color)}
