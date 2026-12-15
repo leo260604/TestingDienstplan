@@ -339,7 +339,7 @@ export function DateField({
         }}
       >
         {!compact && <Icon name="cal" />}
-        <span className={value ? '' : 'ph'}>{d ? (compact ? `${WD_SHORT[(d.getDay() + 6) % 7]}, ${f.fmt(d)}` : f.fmtWithWeekday(d)) : 'Datum wählen'}</span>
+        <span className={value ? '' : 'ph'}>{d ? (compact ? `${WD_SHORT[(d.getDay() + 6) % 7]}, ${f.fmt(d)}` : <><span className="dpk-long">{f.fmtWithWeekday(d)}</span><span className="dpk-short">{`${WD_SHORT[(d.getDay() + 6) % 7]}, ${f.fmt(d)}`}</span></>) : 'Datum wählen'}</span>
         {!compact && hol && <em className="dpk-btn-hol">{hol}</em>}
       </button>
       {open && <DayPickerPop anchor={btn.current} value={value} onPick={onChange} onClose={close} min={min} max={max} allowed={allowed} rangeFrom={rangeFrom} rangeTo={rangeTo} clearable={!required} />}

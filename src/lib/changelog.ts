@@ -16,6 +16,7 @@ export const CHANGELOG: Release[] = [
       ['verbessert', 'Handy', 'Mehr Platz für den Plan', 'Die Leiste oben ist kompakter: Datum in einer Zeile, darunter Tag/Woche/Monat/Team mit dem Aktionen-Knopf. Kein Rahmen-in-Rahmen mehr.'],
       ['neu', 'Handy', 'Runder Knopf zum Eintragen', '„Eintrag erstellen“ sitzt als runder Plus-Knopf unten rechts – immer mit dem Daumen erreichbar.'],
       ['verbessert', 'Handy', 'Tagesansicht als Liste', 'Die Tagesansicht zeigt am Handy dieselbe übersichtliche Liste wie die Woche: Zeit, Dienst, Name und ⋯.'],
+      ['verbessert', 'Handy', 'Dienst einteilen ohne Scrollen', 'Das Fenster nach dem Plus-Knopf passt ganz auf den Bildschirm: Beginn/Ende und Von/Bis stehen nebeneinander, das Datum ist kurz (z. B. „Di, 15.12.2026“).'],
       ['verbessert', 'Handy', 'Ruhiger Monat', 'Das Monatsraster zeigt nur noch Zahlen statt Kästchen: der gewählte Tag ist gefüllt, heute hat einen Ring, darunter steht die Zahl der Einträge. Datum, Anzahl und „+ Notiz“ stehen in einer Zeile, der Arbeitsort direkt neben dem Namen.'],
       ['verbessert', 'Handy', 'Besser lesbar und treffbar', 'Höherer Kontrast bei Knöpfen, Kürzeln und Besetzungszahlen; ⋯, Notiz und Tage im Monat sind groß genug zum Tippen. Homeoffice/Büro ohne Dienst zeigt das Symbol statt eines Strichs.'],
     ],
