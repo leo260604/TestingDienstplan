@@ -762,3 +762,24 @@ html:hover,body:hover{scrollbar-color:var(--sb-thumb) transparent}
   .modal .wp-summary small{display:none}
   .modal .pp-btn{min-height:44px;padding-top:4px;padding-bottom:4px}
 }
+
+/* ---------- Handy: Wochenübersicht – Arbeitsort und Notiz als kleine Abzeichen in den Ecken des Feldes ----------
+   Arbeitsort oben links (Haus = Homeoffice, Aktentasche = Büro), Notiz unten rechts, Bereitschaft weiterhin oben rechts */
+.mt-wp,.mt-note{position:absolute;z-index:1;display:grid;place-items:center;width:17px;height:17px;border-radius:50%;border:2px solid var(--surface);font-style:normal;line-height:1;pointer-events:none}
+.mt-wp{top:-5px;left:-5px;background:var(--surface-2);color:var(--ink-2)}
+.mt-wp.is-home{background:color-mix(in srgb,var(--accent-color) 22%,var(--surface));color:var(--accent-dark,var(--accent-color))}
+.mt-wp.is-office{background:color-mix(in srgb,#8a6d3b 20%,var(--surface));color:#8a6d3b}
+body.dark-mode .mt-wp.is-office{color:#d9b77a}
+body.dark-mode .mt-wp.is-home{color:var(--accent-color)}
+.mt-note{bottom:-5px;right:-5px;margin:0;background:#f2c94c;color:#5c4400}
+.mt-wp .ic,.mt-note .ic{width:10px;height:10px;stroke-width:2.4}
+.mt-cell{overflow:visible}
+
+/* Handy-Listen (Tagesansicht, Details der Wochenübersicht): Notiztext direkt im Dienst */
+.ma-notes{display:flex;flex-direction:column;gap:4px;width:100%;margin-top:6px;padding:6px 8px;border:1px solid color-mix(in srgb,#e0a800 40%,transparent);border-radius:8px;background:color-mix(in srgb,#e0a800 12%,transparent);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.ma-note{display:flex;align-items:flex-start;gap:6px;font-size:12.5px;line-height:1.35;font-weight:500}
+.ma-note .ic{flex:none;width:13px;height:13px;margin-top:2px;color:#b98a00}
+body.dark-mode .ma-note .ic{color:#f0c419}
+.ma-note span{min-width:0;word-break:break-word}
+/* im Dienst wird der Text jetzt angezeigt – das zusätzliche Symbol daneben entfällt in den Listen */
+.mobile-agenda-card:has(.ma-notes) .ca-note-agenda{display:none}

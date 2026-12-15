@@ -694,6 +694,29 @@ export function Calendar({ area }: { area: Area }) {
     );
   };
 
+  /* Handy-Listen: Notiztext direkt im Dienst lesbar (nicht nur das Symbol); Tippen öffnet die Notizen */
+  const agendaNoteText = (a: Entry) => {
+    if (!isDuty || onlyConflicts || a.kind !== 'Dienstplan' || a.isAbsence || noteHostOf(a.employee, a.date)?.id !== a.id) return null;
+    const ns = notesOf(a.employee, a.date);
+    if (!ns.length) return null;
+    return (
+      <button
+        type="button"
+        className="ma-notes"
+        onClick={(e) => {
+          e.stopPropagation();
+          setDlg({ t: 'notes', k: noteKey(a) });
+        }}
+      >
+        {ns.map((n) => (
+          <span key={n.id} className="ma-note">
+            <Icon name="chat" />
+            <span>{n.note}</span>
+          </span>
+        ))}
+      </button>
+    );
+  };
   const agendaCard = (a: Item) => {
     if (a.kind === 'NotizGruppe') return noteStub(a, true);
     return (
@@ -724,6 +747,7 @@ export function Calendar({ area }: { area: Area }) {
             {a.employee}
           </span>
           {wpHint(a)}
+          {agendaNoteText(a)}
           {swapPill(a)}
           {multiTeam && foot(<small>{a.team}</small>, null)}
         </div>
@@ -1851,8 +1875,18 @@ function TeamMatrix(props: {
       );
     } else out.push(<span key="e" className="mt-empty" />);
     if (sb) out.push(<i key="sb" className="mt-sb" style={{ '--c': props.colorOf(sb) } as CSSProperties} title="Bereitschaft" />);
-    if (wp && wp.shift === 'Homeoffice') out.push(<i key="ho" className="mt-ho" title="Homeoffice">⌂</i>);
-    if (nt) out.push(<i key="nt" className="mt-note" title="Notizen anzeigen" data-notes-open={noteKey(nt)}>✎</i>);
+    if (wp)
+      out.push(
+        <i key="wp" className={`mt-wp ${wp.shift === 'Homeoffice' ? 'is-home' : 'is-office'}`} title={wp.shift} aria-label={`Arbeitsort: ${wp.shift}`}>
+          <Icon name={wp.shift === 'Homeoffice' ? 'home' : 'work'} />
+        </i>,
+      );
+    if (nt)
+      out.push(
+        <i key="nt" className="mt-note" title="Notiz – antippen zeigt sie unten" aria-label="Notiz vorhanden">
+          <Icon name="chat" />
+        </i>,
+      );
     return out;
   };
   const [focusEmp, setFocusEmp] = useState('');
