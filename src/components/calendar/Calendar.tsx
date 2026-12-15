@@ -888,9 +888,9 @@ export function Calendar({ area }: { area: Area }) {
   const mobileDate = st?.mobileDate || '';
   const selectDay = (date: string, focusEmp?: string) => set({ mobileDate: date, date, ...(focusEmp !== undefined ? {} : {}) });
   const W = f.weekdays;
-  /* Handy: Datumsleiste nach links/rechts wischen = Woche vor/zurück (gleicher Wochentag bleibt gewählt) */
+  /* Handy: Datumsleiste nach links/rechts wischen – Woche: eine Woche weiter (gleicher Wochentag bleibt gewählt), Tag: einen Tag weiter */
   const swipe = useRef<{ x: number; y: number; on: boolean } | null>(null);
-  const weekSwipe = {
+  const swipeBy = (days: number) => ({
     onTouchStart: (e: React.TouchEvent<HTMLDivElement>) => {
       const t = e.touches[0];
       swipe.current = { x: t.clientX, y: t.clientY, on: false };
@@ -918,11 +918,12 @@ export function Calendar({ area }: { area: Area }) {
       const dx = e.changedTouches[0].clientX - s.x;
       if (Math.abs(dx) < 50) return;
       const dir = dx < 0 ? 1 : -1;
-      const next = new Date(day(mobileDate || isoDate(cur)));
-      next.setDate(next.getDate() + dir * 7);
+      const next = new Date(day(days === 7 ? mobileDate || isoDate(cur) : isoDate(cur)));
+      next.setDate(next.getDate() + dir * days);
       set({ date: isoDate(next), mobileDate: isoDate(next) });
     },
-  };
+  });
+  const weekSwipe = swipeBy(7);
   const entryCount = (k: number) => (k === 0 ? 'Keine Einträge' : k === 1 ? '1 Eintrag' : k + ' Einträge');
   let body: ReactNode = null;
 
@@ -1141,6 +1142,16 @@ export function Calendar({ area }: { area: Area }) {
     body = (
       <>
         <div className="mobile-agenda-view mobile-day-view">
+          {/* Wie in der Woche: die Tage der Woche, Tippen wählt den Tag, Wischen geht Tag für Tag weiter */}
+          <div className="mobile-date-strip cal-cols" style={{ '--cols': n } as CSSProperties} {...swipeBy(1)}>
+            {Array.from({ length: n }, (_, i) => isoDate(addDays(ws, i))).map((d, i) => (
+              <button key={d} type="button" className={`mobile-date-button ${d === date ? 'selected' : ''} ${d === today ? 'is-today' : ''}${holCls(d)}`} onClick={() => set({ date: d, mobileDate: d })}>
+                <small>{W[i]}</small>
+                <b>{day(d).getDate()}</b>
+                {dayEntries(d).length ? <i /> : null}
+              </button>
+            ))}
+          </div>
           <div className="mobile-day-head">
             <div className="mobile-agenda-heading">
               <b>{f.fmtWithWeekday(day(date))}</b>
@@ -1241,7 +1252,10 @@ export function Calendar({ area }: { area: Area }) {
     ) : (
       <>
         <span className="rl-long">{f.fmtWithWeekday(cur)}</span>
-        <span className="rl-short">{f.fmtShortWd(cur)}</span> <span className="kw-pill">KW {isoWeek(cur)}</span>
+        <span className="rl-short">
+          {f.fmtShortWd(cur)} · KW {isoWeek(cur)}
+        </span>{' '}
+        <span className="kw-pill">KW {isoWeek(cur)}</span>
       </>
     );
   const pickRef = useRef<HTMLButtonElement>(null);
