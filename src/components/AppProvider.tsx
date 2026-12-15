@@ -195,6 +195,9 @@ export function AppProvider({ data, user, prefs: initialPrefs, demoLogin, childr
         h = dark && darkC !== base ? base : hov;
       const rgb = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)).join(',');
       b.style.setProperty('--accent-color', c);
+      /* auch am <html>: die Bildlaufleiste der ganzen Seite gehört zum <html> und soll die Akzentfarbe kennen */
+      document.documentElement.style.setProperty('--accent-color', c);
+      document.documentElement.classList.toggle('dark-mode', dark);
       b.style.setProperty('--accent-hover', h);
       b.style.setProperty('--accent-dark', dark ? `color-mix(in srgb,${c} 55%,#fff)` : d);
       b.style.setProperty('--accent-soft', dark ? `rgba(${rgb},.18)` : `color-mix(in srgb,${c} 11%,#fff)`);

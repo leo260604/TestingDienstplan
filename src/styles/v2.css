@@ -565,7 +565,14 @@ body:has(.help-top-btn.show) .main{padding-bottom:76px}
 body.dark-mode{--sb-thumb:color-mix(in srgb,#fff 22%,transparent)}
 *{scrollbar-width:thin;scrollbar-color:var(--sb-thumb) transparent}
 *:hover{scrollbar-color:var(--sb-thumb-hover) transparent}
-html:hover,body:hover{scrollbar-color:var(--sb-thumb) transparent}
+/* Bildlaufleiste der ganzen Seite (z. B. Dienstzeiten): gleiches Design, in der Akzentfarbe, auch im Dunkelmodus sichtbar */
+html{scrollbar-color:color-mix(in srgb,var(--accent-color,#14A1A9) 55%,transparent) transparent}
+html:hover{scrollbar-color:color-mix(in srgb,var(--accent-color,#14A1A9) 75%,transparent) transparent}
+body:hover{scrollbar-color:var(--sb-thumb) transparent}
+html.dark-mode{--sb-thumb:color-mix(in srgb,#fff 22%,transparent)}
+@supports not (scrollbar-color:auto){
+  html::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--accent-color,#14A1A9) 55%,transparent)}
+}
 /* Browser ohne scrollbar-color (z. B. Safari): gleiches Aussehen über ::-webkit-scrollbar */
 @supports not (scrollbar-color:auto){
   ::-webkit-scrollbar{width:10px;height:10px}
