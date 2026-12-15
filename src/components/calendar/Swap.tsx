@@ -34,6 +34,9 @@ export function SwapRequestDialog({ entryId, onClose, onOpenCenter }: { entryId?
   const shared = (other: string) => myTeams.filter((t) => swapTeamsOf(ctx, other).includes(t));
   const mineOn = (date: string) => duties(me).filter((x) => x.date === date && shared(to).includes(x.team));
   const theirsOn = (date: string) => duties(to).filter((x) => x.date === date && shared(to).includes(x.team));
+  /* Kurze Zeit für die kompakte Liste: 06:00–14:00 → 6–14, 06:00–14:12 → 6–14:12 */
+  const shortT = (t?: string) => (t ? t.replace(/^0(\d)/, '$1').replace(/:00$/, '') : '');
+  const shortRange = (x: Entry) => (x.start ? `${shortT(x.start)}–${shortT(x.end)}` : tRange(x));
   const theirsOnFor = (name: string, date: string) => duties(name).filter((x) => x.date === date && shared(name).includes(x.team));
   const give: Entry[] = dates.flatMap((d) => (d >= today ? mineOn(d) : []));
   const take: Entry[] = dates.flatMap((d) => (d >= today ? theirsOn(d) : []));
@@ -198,7 +201,7 @@ export function SwapRequestDialog({ entryId, onClose, onOpenCenter }: { entryId?
                             <i className="swap-code" style={{ '--c': shiftHexColor(assignmentColor(x, data.teams)) } as CSSProperties}>
                               {shiftCode(x.shift)}
                             </i>
-                            <small>{tRange(x)}</small>
+                            <small>{shortRange(x)}</small>
                           </span>
                         ))
                       ) : (

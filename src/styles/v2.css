@@ -1137,3 +1137,7 @@ body.focus-mode:not(.settings-mode) .top-tools{display:none!important}
 .swap-crow .swap-x:hover{background:var(--surface-3);color:var(--ink)}
 .swap-compact.is-many .swap-crow{padding-top:3px;padding-bottom:3px}
 .swap-compact.is-many .swap-mini small{display:none}
+.swap-crow .swap-mini{flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;text-align:left!important}
+.swap-crow .c-cell{align-items:flex-start!important}
+.swap-crow{min-height:0!important;padding-top:6px!important;padding-bottom:6px!important}
+.swap-mini small{font-size:calc((11.5px) * var(--fs,1))!important}
