@@ -888,6 +888,16 @@ export function Calendar({ area }: { area: Area }) {
   const mobileDate = st?.mobileDate || '';
   const selectDay = (date: string, focusEmp?: string) => set({ mobileDate: date, date, ...(focusEmp !== undefined ? {} : {}) });
   const W = f.weekdays;
+  const [nowMin, setNowMin] = useState(-1);
+  useEffect(() => {
+    const tick = () => {
+      const d = new Date();
+      setNowMin(d.getHours() * 60 + d.getMinutes());
+    };
+    tick();
+    const t = window.setInterval(tick, 60000);
+    return () => window.clearInterval(t);
+  }, []);
   const entryCount = (k: number) => (k === 0 ? 'Keine Einträge' : k === 1 ? '1 Eintrag' : k + ' Einträge');
   /* Handy: Datumsleisten/Monat endlos wischen (SwipePager) – gleiche Tageszeile, verschoben um Tage */
   const shiftIso = (iso: string, days: number) => isoDate(addDays(day(iso), days));
@@ -922,6 +932,168 @@ export function Calendar({ area }: { area: Area }) {
     );
   };
   let body: ReactNode = null;
+  /* Tagesansicht am PC: Zeitleiste mit Jetzt-Markierung und Status („noch 50 Min.“ / „ab 14:00“ / „beendet“) */
+  const toMin = (t?: string) => {
+    if (!t) return 0;
+    const [h, m] = t.split(':').map(Number);
+    return (h || 0) * 60 + (m || 0);
+  };
+  const fmtLeft = (min: number) => (min < 60 ? `${min} Min.` : `${Math.floor(min / 60)} Std.${min % 60 ? ' ' + String(min % 60).padStart(2, '0') : ''}`);
+  const dayDesk = (date: string, entries: Item[]) => {
+    const duties = entries.filter((a): a is Entry => a.kind === 'Dienstplan' && !(a as Entry).isAbsence && !!a.start && !!a.end);
+    const others = entries.filter((a) => !duties.includes(a as Entry));
+    const span = (a: Entry) => {
+      const s = toMin(a.start);
+      let e = toMin(a.end);
+      if (e <= s) e = 1440;
+      return [s, e] as const;
+    };
+    const from = Math.min(360, ...duties.map((a) => Math.floor(span(a)[0] / 60) * 60)),
+      to = Math.max(1320, ...duties.map((a) => Math.ceil(span(a)[1] / 60) * 60));
+    const pct = (m: number) => ((Math.min(Math.max(m, from), to) - from) / (to - from)) * 100;
+    const isToday = date === today && nowMin >= 0;
+    const ticks = Array.from({ length: 5 }, (_, i) => Math.round((from + ((to - from) * i) / 4) / 60));
+    /* Gruppen nach Dienst (früheste Beginnzeit zuerst), innerhalb deine Reihenfolge */
+    const groups: { name: string; items: Entry[] }[] = [];
+    duties.forEach((a) => {
+      const g = groups.find((x) => x.name === a.shift);
+      if (g) g.items.push(a);
+      else groups.push({ name: a.shift, items: [a] });
+    });
+    groups.sort((x, y) => Math.min(...x.items.map((a) => toMin(a.start))) - Math.min(...y.items.map((a) => toMin(a.start))));
+    const members = new Set(shownTeams.flatMap((t) => t.memberIds));
+    const staffed = new Set(duties.map((a) => a.employee)).size;
+    const status = (a: Entry) => {
+      const [s, e] = span(a);
+      if (!isToday) return <span className="dd-st is-dur">{fmtLeft(e - s)}</span>;
+      if (nowMin < s) return <span className="dd-st is-soon">ab {a.start}</span>;
+      if (nowMin < e) return <span className="dd-st is-on">noch {fmtLeft(e - nowMin)}</span>;
+      return <span className="dd-st is-done">beendet</span>;
+    };
+    const wps = data.entries.filter((a) => a.kind === 'Arbeitsort' && a.date === date && teamOk(a.team) && (member === 'Alle Mitarbeiter' || a.employee === member));
+    const standby = (byDate[date] || []).filter((a) => a.kind === 'Bereitschaft');
+    const nowHHMM = `${String(Math.floor(nowMin / 60)).padStart(2, '0')}:${String(nowMin % 60).padStart(2, '0')}`;
+    return (
+      <div className="dd-wrap">
+        <div className="dd-main">
+          <div className="dd-head">
+            <b>{f.fmtWithWeekday(day(date))}</b>
+            {members.size > 0 && <span className={`dd-cov ${staffed >= members.size ? 'ok' : 'low'}`}>{staffed} von {members.size} besetzt</span>}
+          </div>
+          {holTag(date, 'hol-day')}
+          {notesStrip(date, { team: true, cls: 'dn-day' })}
+          {bdays(date)}
+          <div className={`day-assignment-list dd-list${dropCls(date)}`} data-calendar-day={date} {...dropProps(date)} onContextMenu={(e) => cellCtx(e, date)}>
+            {duties.length > 0 && (
+              <div className="dd-axis">
+                <span />
+                <span />
+                <span className="dd-ticks">
+                  {ticks.map((h, i) => (
+                    <span key={i}>{String(h % 24).padStart(2, '0')}</span>
+                  ))}
+                </span>
+                <span>{isToday ? 'Status' : 'Dauer'}</span>
+                <span />
+              </div>
+            )}
+            {groups.map((g) => (
+              <Fragment key={g.name}>
+                <div className="dd-grp">{g.name}</div>
+                {g.items.map((a) => {
+                  const w = wp.wpFor(a);
+                  const [s, e] = span(a);
+                  return (
+                    <div key={a.id} data-entry-id={a.id} className={`dd-row${conflicts.has(a.id) ? ' conflict' : ''}${selected === a.id ? ' is-selected' : ''}`} style={shiftVars(a)} onClick={() => setSelected(a.id)} onContextMenu={(ev) => entryCtx(ev, a)}>
+                      <span className="dd-who">
+                        <span className="dd-name">
+                          <b>{a.employee}</b>
+                          <small>
+                            {w ? (
+                              <>
+                                <Icon name={w.shift === 'Homeoffice' ? 'home' : 'work'} />
+                                {w.shift}
+                              </>
+                            ) : (
+                              '–'
+                            )}
+                          </small>
+                        </span>
+                        {cardNotes(a, 'dd-note')}
+                      </span>
+                      <span className="dd-time">
+                        <span className="dd-code">{shiftCode(a.shift)}</span>
+                        {a.start}–{a.end}
+                      </span>
+                      <span className="dd-tl">
+                        <b style={{ left: pct(s) + '%', width: pct(e) - pct(s) + '%' }} />
+                        {isToday && <i className="dd-now" style={{ left: pct(nowMin) + '%' }} />}
+                      </span>
+                      {status(a)}
+                      <EntryMenu items={menuItems(a)} />
+                    </div>
+                  );
+                })}
+              </Fragment>
+            ))}
+            {others.length > 0 && (
+              <>
+                {duties.length > 0 && <div className="dd-grp">Weitere Einträge</div>}
+                <div className="dd-others">
+                  {others.map((a) => (
+                    <div className="day-assignment-row" key={a.id}>
+                      {dayCard(a)}
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+            {!entries.length && <div className="empty-note">Für diesen Tag sind noch keine Dienste eingetragen.</div>}
+          </div>
+        </div>
+        <aside className="dd-side">
+          <div>
+            <h3>{isToday ? `Jetzt im Dienst · ${nowHHMM}` : 'Dienste'}</h3>
+            {groups.map((g) => (
+              <div className="dd-kv" key={g.name}>
+                <span>{g.name}</span>
+                <b>{isToday ? g.items.filter((a) => nowMin >= span(a)[0] && nowMin < span(a)[1]).length : g.items.length}</b>
+              </div>
+            ))}
+            {!groups.length && <small className="muted">Keine Dienste</small>}
+          </div>
+          <div>
+            <h3>Arbeitsort</h3>
+            <div className="dd-kv">
+              <span>
+                <Icon name="work" /> Büro
+              </span>
+              <b>{wps.filter((a) => a.shift === 'Büro').length}</b>
+            </div>
+            <div className="dd-kv">
+              <span>
+                <Icon name="home" /> Homeoffice
+              </span>
+              <b>{wps.filter((a) => a.shift === 'Homeoffice').length}</b>
+            </div>
+          </div>
+          <div>
+            <h3>Bereitschaft</h3>
+            {standby.length ? (
+              standby.map((a) => (
+                <div className="dd-sb" key={a.id}>
+                  {a.employee}
+                  {a.start && a.end ? ` · ${a.start}–${a.end}` : ''}
+                </div>
+              ))
+            ) : (
+              <small className="muted">Keine Bereitschaft</small>
+            )}
+          </div>
+        </aside>
+      </div>
+    );
+  };
 
   if (view === 'Woche') {
     const dates = Array.from({ length: n }, (_, i) => isoDate(addDays(ws, i)));
@@ -1164,6 +1336,9 @@ export function Calendar({ area }: { area: Area }) {
             {(o) => dayPanel(shiftIso(date, o), 'Für diesen Tag sind noch keine Dienste eingetragen.')}
           </SwipePager>
         </div>
+        {isDuty ? (
+          <div className="mobile-hide-calendar day-desk dd-desk">{dayDesk(date, entries)}</div>
+        ) : (
         <div className="mobile-hide-calendar day-desk">
         {holTag(date, 'hol-day')}
         {notesStrip(date, { team: true, cls: 'dn-day' })}
@@ -1180,6 +1355,7 @@ export function Calendar({ area }: { area: Area }) {
           )}
         </div>
         </div>
+        )}
       </>
     );
   }

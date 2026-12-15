@@ -1127,3 +1127,91 @@ body.focus-mode:not(.settings-mode) .top-tools{display:none!important}
   .day-desk>.day-notes.dn-day>.dn-add:hover{opacity:1!important;background:var(--accent-soft)}
   .day-desk>.day-notes.dn-day.is-empty{margin:0}
 }
+
+/* Dein Tausch: eine kompakte Zeile pro Tag – auch mehrere Tage ohne Scrollen */
+.swap-right .swap-dates.swap-compact{max-height:none!important;overflow:visible!important;gap:0!important;border:1px solid var(--line);border-radius:14px;background:var(--surface-2);padding:4px 0}
+.swap-crow{display:grid;grid-template-columns:62px minmax(0,1fr) 14px minmax(0,1fr) 26px;align-items:center;gap:6px;padding:5px 6px 5px 12px;border-top:1px solid var(--line)}
+.swap-crow:nth-child(2){border-top:0}
+.swap-chead{padding-top:4px;padding-bottom:4px;border-top:0;font-size:calc((10.5px) * var(--fs,1));font-weight:750;color:var(--muted)}
+.swap-chead .c-give{color:color-mix(in srgb,var(--red) 55%,var(--ink))}
+.swap-chead .c-take{color:color-mix(in srgb,var(--green) 55%,var(--ink))}
+.swap-crow .c-date{display:flex;align-items:center;gap:4px;font-size:calc((12.5px) * var(--fs,1));white-space:nowrap}
+.swap-crow .c-date .ic{width:13px;height:13px;color:var(--amber)}
+.swap-crow.is-busy{background:color-mix(in srgb,var(--amber) 10%,transparent)}
+.swap-crow .c-cell{display:flex;flex-direction:column;gap:2px;min-width:0}
+.swap-crow .c-cell em{font-style:normal;font-size:calc((11.5px) * var(--fs,1));color:var(--muted)}
+.swap-crow .c-arrow{color:var(--muted);font-size:calc((12px) * var(--fs,1));text-align:center}
+.swap-mini{display:flex;align-items:center;gap:5px;min-width:0}
+.swap-mini .swap-code{min-width:24px;height:18px;padding:0 4px;font-size:calc((10px) * var(--fs,1))}
+.swap-mini small{font-size:calc((11px) * var(--fs,1));color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.swap-crow .swap-x{width:26px;height:26px;display:grid;place-items:center;border:0;border-radius:8px;background:none;color:var(--muted);font-size:calc((16px) * var(--fs,1));cursor:pointer}
+.swap-crow .swap-x:hover{background:var(--surface-3);color:var(--ink)}
+.swap-compact.is-many .swap-crow{padding-top:3px;padding-bottom:3px}
+.swap-compact.is-many .swap-mini small{display:none}
+.swap-crow .swap-mini{flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;text-align:left!important}
+.swap-crow .c-cell{align-items:flex-start!important}
+.swap-crow{min-height:0!important;padding-top:6px!important;padding-bottom:6px!important}
+.swap-mini small{font-size:calc((11.5px) * var(--fs,1))!important}
+/* Diensttausch: Personen umbrechen statt seitlich scrollen */
+.swap-people{flex-wrap:wrap!important;overflow:visible!important;padding:2px!important;display:grid!important;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px!important}
+.swap-person{width:auto!important;min-width:0}
+/* Dein Tausch: ab 5 Tagen zweispaltig, das Fenster wird nicht höher */
+.swap-compact.is-two{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px!important;padding:0!important;border:0!important;background:none!important}
+.swap-compact.is-two .swap-chead{grid-column:1/-1;display:flex;gap:10px;padding:0 2px 2px}
+.swap-compact.is-two .swap-chead>span:first-child,.swap-compact.is-two .swap-chead>span:empty{display:none}
+.swap-compact.is-two .swap-chead .c-give::after{content:" ⇄";color:var(--muted)}
+.swap-compact.is-two .swap-crow{grid-template-columns:minmax(0,1fr) 10px minmax(0,1fr) 22px;grid-template-areas:"d d d x" "g a t t";row-gap:2px;column-gap:4px;border:1px solid var(--line)!important;border-radius:10px;background:var(--surface-2);padding:5px 4px 6px 8px!important}
+.swap-compact.is-two .c-date{grid-area:d;font-size:calc((12px) * var(--fs,1))}
+.swap-compact.is-two .swap-x{grid-area:x;width:22px;height:22px;font-size:calc((14px) * var(--fs,1))}
+.swap-compact.is-two .c-give{grid-area:g}
+.swap-compact.is-two .c-arrow{grid-area:a;font-size:calc((10px) * var(--fs,1))}
+.swap-compact.is-two .c-take{grid-area:t}
+.swap-compact.is-two .swap-mini{gap:3px}
+.swap-compact.is-two .swap-mini .swap-code{min-width:20px;height:16px;padding:0 3px;font-size:calc((9px) * var(--fs,1))}
+.swap-compact.is-two .swap-mini small{display:inline!important;font-size:calc((10.5px) * var(--fs,1))!important}
+
+/* ---------- PC-Tagesansicht: Liste mit schlanker Zeitleiste, Status und Zusammenfassung rechts ---------- */
+.dd-desk{padding:0}
+.dd-wrap{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:14px;align-items:start}
+.dd-main{min-width:0;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.dd-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.dd-head b{font-size:calc((17px) * var(--fs,1));font-weight:750}
+.dd-cov{font-size:calc((12px) * var(--fs,1));padding:2px 10px;border-radius:999px;font-weight:650}
+.dd-cov.ok{background:color-mix(in srgb,#1f9d63 14%,transparent);color:#1f9d63}
+.dd-cov.low{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
+.dd-desk .day-notes.dn-day{margin:0 0 10px}
+.dd-list{display:block;padding:0;border:0;background:none;min-height:0}
+.dd-axis,.dd-row{display:grid;grid-template-columns:minmax(150px,230px) 130px minmax(120px,1fr) 104px 28px;align-items:center;gap:14px}
+.dd-axis{padding:0 0 4px;font-size:calc((11px) * var(--fs,1));color:var(--muted)}
+.dd-ticks{display:flex;justify-content:space-between}
+.dd-grp{margin:12px 0 2px;font-size:calc((12px) * var(--fs,1));font-weight:650;color:var(--muted)}
+.dd-row{padding:8px 4px;border-top:1px solid var(--line);border-radius:0;cursor:default}
+.dd-row:hover{background:color-mix(in srgb,var(--accent-color) 5%,transparent)}
+.dd-row.is-selected{background:color-mix(in srgb,var(--accent-color) 9%,transparent)}
+.dd-row.conflict{box-shadow:inset 3px 0 0 var(--red)}
+.dd-who{display:flex;align-items:center;gap:8px;min-width:0}
+.dd-name{min-width:0;display:flex;flex-direction:column}
+.dd-name b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dd-name small{display:flex;align-items:center;gap:4px;color:var(--muted);font-size:calc((12px) * var(--fs,1))}
+.dd-name small .ic{width:13px;height:13px}
+.dd-who .ca-note-ic{margin-left:auto;flex:none;align-self:center;position:static;width:22px;height:22px;border-radius:7px;background:color-mix(in srgb,#e0a800 16%,transparent);color:#b98a00;border:0}
+body.dark-mode .dd-who .ca-note-ic{color:#f0c419}
+.dd-time{display:flex;align-items:center;gap:7px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dd-code{display:inline-grid;place-items:center;min-width:24px;height:20px;padding:0 5px;border-radius:6px;background:var(--shift-color);color:var(--shift-fg,#fff);font-size:calc((11px) * var(--fs,1));font-weight:800}
+.dd-tl{position:relative;height:6px;border-radius:99px;background:var(--surface-2)}
+.dd-tl>b{position:absolute;top:0;bottom:0;border-radius:99px;background:var(--shift-color)}
+.dd-now{position:absolute;top:-6px;bottom:-6px;width:2px;margin-left:-1px;border-radius:2px;background:var(--red)}
+.dd-st{justify-self:start;font-size:calc((11.5px) * var(--fs,1));font-weight:650;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.dd-st.is-on{background:color-mix(in srgb,#1f9d63 14%,transparent);color:#1f9d63}
+.dd-st.is-soon{background:var(--accent-soft);color:var(--accent-color)}
+.dd-st.is-done,.dd-st.is-dur{background:var(--surface-2);color:var(--muted)}
+.dd-row .duty-actions{position:static;opacity:1}
+.dd-others{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.dd-side{position:sticky;top:70px;display:flex;flex-direction:column;gap:16px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.dd-side h3{margin:0 0 6px;font-size:calc((12px) * var(--fs,1));font-weight:600;color:var(--muted)}
+.dd-kv{display:flex;justify-content:space-between;align-items:center;padding:3px 0}
+.dd-kv span{display:flex;align-items:center;gap:6px}
+.dd-kv .ic{width:14px;height:14px}
+.dd-kv b{font-variant-numeric:tabular-nums}
+.dd-sb{font-size:calc((12.5px) * var(--fs,1));font-weight:600}
+@media (max-width:1100px){.dd-wrap{grid-template-columns:minmax(0,1fr)}.dd-side{position:static;flex-direction:row;flex-wrap:wrap}.dd-side>div{flex:1 1 160px}}
