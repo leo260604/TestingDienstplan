@@ -2,7 +2,7 @@
 /* Diensttausch: Anfrage-Dialog mit Kalender und Übersicht (offene Anfragen & Verlauf) */
 import { useMemo, useState, type CSSProperties } from 'react';
 import { useApp } from '../AppProvider';
-import { Avatar, Field, Icon, InfoDialog, Modal, ModalActions, Picker } from '../ui';
+import { Avatar, Field, Icon, InfoDialog, Modal, ModalActions } from '../ui';
 import { addDays, day, isoDate } from '@/lib/dates';
 import { assignmentColor, shiftCode, shiftHexColor, tRange } from '@/lib/entries';
 import { canRequestSwap, swapColleagues, swapOpenFor, swapProblems, swapRange, swapSnap, swapsIncoming, swapsOutgoing, swapTeamsOf } from '@/lib/swaps';
@@ -34,6 +34,7 @@ export function SwapRequestDialog({ entryId, onClose, onOpenCenter }: { entryId?
   const shared = (other: string) => myTeams.filter((t) => swapTeamsOf(ctx, other).includes(t));
   const mineOn = (date: string) => duties(me).filter((x) => x.date === date && shared(to).includes(x.team));
   const theirsOn = (date: string) => duties(to).filter((x) => x.date === date && shared(to).includes(x.team));
+  const theirsOnFor = (name: string, date: string) => duties(name).filter((x) => x.date === date && shared(name).includes(x.team));
   const give: Entry[] = dates.flatMap((d) => (d >= today ? mineOn(d) : []));
   const take: Entry[] = dates.flatMap((d) => (d >= today ? theirsOn(d) : []));
 
@@ -69,7 +70,7 @@ export function SwapRequestDialog({ entryId, onClose, onOpenCenter }: { entryId?
       icon="refresh"
       sub={
         <>
-          Wähle die Person und die Tage, an denen ihr eure Dienste tauscht.
+          In drei Schritten: Person wählen, Tage antippen, absenden.
           <button type="button" className="link-btn swap-center-link" onClick={onOpenCenter}>
             {pendIn ? `${pendIn} ${pendIn === 1 ? 'Anfrage wartet' : 'Anfragen warten'} auf dich` : 'Anfragen & Verlauf ansehen'}
           </button>
@@ -84,11 +85,31 @@ export function SwapRequestDialog({ entryId, onClose, onOpenCenter }: { entryId?
       footer={<ModalActions onCancel={onClose} okLabel="Anfrage senden" disabled={problems.length > 0} />}
     >
       <div className="swap-req">
-        <Field label="Mit wem möchtest du tauschen?">
-          <Picker value={to} onChange={setTo} options={cols.map((p) => ({ value: p.name, label: p.name, sub: shared(p.name).join(', '), pic: 'person', color: teamColor(data.teams.find((t) => t.memberIds.includes(p.id))) }))} />
-        </Field>
+        <div className="swap-step">
+          <span className="swap-step-h">
+            <i>1</i>Mit wem möchtest du tauschen?
+          </span>
+          <div className="swap-people" role="radiogroup" aria-label="Kollegin oder Kollege">
+            {cols.map((p) => {
+              const on = p.name === to;
+              const free = dates.length > 0 && dates.every((d) => !theirsOnFor(p.name, d).length);
+              return (
+                <button key={p.id} type="button" role="radio" aria-checked={on} className={`swap-person${on ? ' on' : ''}`} onClick={() => setTo(p.name)} title={`${p.name} · ${shared(p.name).join(', ')}`}>
+                  <Avatar name={p.name} color={teamColor(data.teams.find((t) => t.memberIds.includes(p.id)))} size={36} />
+                  <span>{p.name.split(' ')[0]}</span>
+                  <small>{dates.length ? (free ? 'frei' : 'hat Dienst') : shared(p.name)[0] || ''}</small>
+                  {on && (
+                    <em className="swap-person-check" aria-hidden="true">
+                      <Icon name="check" />
+                    </em>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
         <div className="swap-cols">
-          <Field label={<>Datum <small className="muted">– Tage antippen</small></>}>
+          <Field label={<span className="swap-step-h"><i>2</i>Welche Tage? <small className="muted">Tage mit deinem Dienst antippen</small></span>}>
             <div className="scal">
               <div className="scal-head">
                 <button type="button" className="icon-btn" aria-label="Voriger Monat" onClick={() => setMonth(new Date(y, m - 1, 1, 12))}>
@@ -155,7 +176,7 @@ export function SwapRequestDialog({ entryId, onClose, onOpenCenter }: { entryId?
               </div>
             </div>
           </Field>
-          <Field label={<>Dein Tausch {dates.length ? <small className="muted">· {dates.length} {dates.length === 1 ? 'Tag' : 'Tage'}</small> : null}</>} className="swap-right">
+          <Field label={<span className="swap-step-h swap-step-h2">Dein Tausch {dates.length ? <small className="muted">· {dates.length} {dates.length === 1 ? 'Tag' : 'Tage'}</small> : null}</span>} className="swap-right">
             <div className="swap-dates">
               {dates.length ? (
                 dates.map((d) => {
@@ -210,7 +231,7 @@ export function SwapRequestDialog({ entryId, onClose, onOpenCenter }: { entryId?
             </div>
           </Field>
         </div>
-        <Field label={<>Nachricht <small className="muted">(optional)</small></>}>
+        <Field label={<span className="swap-step-h"><i>3</i>Nachricht <small className="muted">optional</small></span>}>
           <input maxLength={200} placeholder="z. B. Grund für den Tausch" autoComplete="off" value={note} onChange={(e) => setNote(e.target.value)} />
         </Field>
         <div className={`wp-summary swap-sum-wide ${problems.length ? 'warn' : ''}`} aria-live="polite">

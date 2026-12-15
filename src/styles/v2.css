@@ -1075,3 +1075,38 @@ body.focus-mode:not(.settings-mode) .top-tools{display:none!important}
 .swap-center .swap-hmain small{color:var(--muted)}
 .swap-center .swap-hdetail{padding:0 12px 12px;display:flex;flex-direction:column;gap:8px}
 @media (max-width:560px){.swap-toolbar{flex-wrap:wrap}.swap-center .swap-actions .btn{flex:1}}
+/* ===================== Diensttausch anfragen: modern, in drei Schritten ===================== */
+.app-dialog .modal.swap-modal,.modal.swap-modal{width:min(760px,100%)}
+.swap-modal .swap-req{gap:18px}
+.swap-step{display:flex;flex-direction:column;gap:10px}
+.swap-step-h{display:inline-flex;align-items:center;gap:8px;font-size:calc((13.5px) * var(--fs,1));font-weight:750;color:var(--ink)}
+.swap-step-h i{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;font-style:normal;font-size:calc((11.5px) * var(--fs,1));font-weight:800;background:color-mix(in srgb,var(--accent-color) 20%,transparent);color:var(--ink)}
+.swap-step-h small{font-weight:500;margin-left:2px}
+.swap-step-h2{padding-left:0}
+.swap-people{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:thin;scroll-snap-type:x proximity}
+.swap-person{position:relative;flex:none;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:4px;width:92px;padding:10px 6px 9px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface-2);color:var(--ink);font:inherit;cursor:pointer;transition:border-color .12s,background .12s,transform .12s}
+.swap-person:hover{border-color:color-mix(in srgb,var(--accent-color) 60%,var(--line));transform:translateY(-1px)}
+.swap-person span{font-size:calc((13px) * var(--fs,1));font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.swap-person small{font-size:calc((11px) * var(--fs,1));color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.swap-person.on{border-color:var(--accent-color);background:color-mix(in srgb,var(--accent-color) 12%,var(--surface-2));box-shadow:0 0 0 3px color-mix(in srgb,var(--accent-color) 18%,transparent)}
+.swap-person-check{position:absolute;top:6px;right:6px;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#0b7f86;color:#fff}
+.swap-person-check .ic{width:11px;height:11px;stroke-width:2.6}
+.swap-modal .swap-cols{gap:16px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.swap-modal .scal{padding:12px;border-radius:16px;background:var(--surface-2)}
+.swap-modal .scal-head b{font-size:calc((14.5px) * var(--fs,1))}
+.swap-modal .scal-grid{gap:5px}
+.swap-modal .scal-day{height:48px;border-radius:12px}
+.swap-modal .scal-day:not(.has):not(.on){background:none;border-color:transparent}
+.swap-modal .scal-day.has{background:var(--surface);border-color:var(--line)}
+.swap-modal .scal-day.on{background:#0b7f86;border-color:#0b7f86;box-shadow:0 6px 16px -6px rgba(11,127,134,.7)}
+.swap-modal .scal-day.on .scal-shift{background:rgba(255,255,255,.25)!important;color:#fff}
+.swap-modal .scal-them{top:5px;right:5px;width:7px;height:7px}
+.swap-modal .scal-legend{margin-top:10px;padding-top:10px;font-size:calc((11.5px) * var(--fs,1))}
+.swap-modal .swap-right .swap-dates{max-height:330px}
+.swap-modal .swap-sum-wide{border-radius:14px}
+.swap-modal input[maxlength]{min-height:44px;border-radius:12px}
+@media (max-width:700px){
+  .swap-modal .swap-cols{grid-template-columns:1fr}
+  .swap-person{width:84px}
+  .swap-modal .scal-day{height:44px}
+}
