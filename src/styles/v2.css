@@ -1181,7 +1181,7 @@ body.focus-mode:not(.settings-mode) .top-tools{display:none!important}
 .dd-cov.low{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
 .dd-desk .day-notes.dn-day{margin:0 0 10px}
 .dd-list{display:block;padding:0;border:0;background:none;min-height:0}
-.dd-axis,.dd-row{display:grid;grid-template-columns:minmax(140px,170px) 22px 130px minmax(120px,1fr) 104px 28px;align-items:center;gap:14px}
+.dd-axis,.dd-row{display:grid;grid-template-columns:150px 44px 130px minmax(120px,1fr) 104px 28px;align-items:center;gap:14px}
 .dd-nc{display:flex;align-items:center;justify-content:center}
 .dd-axis{padding:0 0 4px;font-size:calc((11px) * var(--fs,1));color:var(--muted)}
 .dd-ticks{display:flex;justify-content:space-between}
