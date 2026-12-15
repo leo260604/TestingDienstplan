@@ -1240,3 +1240,9 @@ body.dark-mode .dd-nc .ca-note-ic{color:#f0c419}
 
 /* Heute: keine Linie mehr unter dem Tageskopf – der Rahmen um die Spalte reicht */
 .day-head.today{box-shadow:none!important}
+
+/* PC-Tagesansicht: Kopf und Zusammenfassung mit mehr Abstand zum Rand */
+@media (min-width:1101px){
+  .dd-main{padding:16px 8px 0 10px}
+  .dd-side{padding:16px 16px 0 4px}
+}

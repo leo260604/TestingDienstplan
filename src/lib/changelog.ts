@@ -13,6 +13,7 @@ export const CHANGELOG: Release[] = [
     date: '15.12.2026',
     title: 'Dienstplan am Handy neu gestaltet',
     items: [
+      ['verbessert', 'Kalender', 'Tagesansicht mit mehr Luft zum Rand', 'Datum mit Besetzung und die Zusammenfassung rechts („Jetzt im Dienst“) haben am PC mehr Abstand zum oberen und seitlichen Rand.'],
       ['verbessert', 'Kalender', 'Heute ohne Linie im Tageskopf', 'Der aktuelle Tag ist nur noch durch den Rahmen um die Spalte und das gefüllte Datum markiert – die zusätzliche Linie unter dem Tageskopf ist weg.'],
       ['verbessert', 'Kalender', 'Keine Dienste an Wochenenden und Feiertagen im Zeitraum', 'Wird ein Dienst für mehrere Tage eingetragen (z. B. per Ziehen), bleiben Samstag, Sonntag und Feiertage frei. Ein einzelner Tag kann weiterhin gezielt eingetragen werden.'],
       ['neu', 'Kalender', 'Ziehen über mehrere Tage auch in der Team-Ansicht', 'In der Team-Ansicht (Woche und Monat) in der Zeile einer Person mit der Maus über mehrere Tage ziehen – danach Büro/Homeoffice oder einen Dienst für genau diese Person eintragen, wie in der Monatsansicht. Das Ziehen beginnt auch auf leeren Tagen (dem „+“-Feld).'],
