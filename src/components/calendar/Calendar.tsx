@@ -1988,7 +1988,7 @@ function TeamMatrix(props: {
           <div className="tm-row tm-head">
             <div className="tm-name">Mitarbeiter</div>
             {dates.map((date, i) => (
-              <div key={date} className={`${date === today ? 'today' : ''}${[0, 6].includes(day(date).getDay()) ? ' is-weekend' : ''}${props.monthMode ? holCls(date) + (day(date).getDay() === 1 ? ' wk-start' : '') : ''}`} data-calendar-day={date} onContextMenu={(e) => props.cellCtx(e, date)} title={props.monthMode ? `${W[(day(date).getDay() + 6) % 7]} ${f.fmtShort(day(date))} · KW ${isoWeek(day(date))}` : undefined}>
+              <div key={date} className={`${date === today ? 'today' : ''}${[0, 6].includes(day(date).getDay()) ? ' is-weekend' : ''}${holCls(date)}${props.monthMode && day(date).getDay() === 1 ? ' wk-start' : ''}`} data-calendar-day={date} onContextMenu={(e) => props.cellCtx(e, date)} title={props.monthMode ? `${W[(day(date).getDay() + 6) % 7]} ${f.fmtShort(day(date))} · KW ${isoWeek(day(date))}` : undefined}>
                 {props.monthMode ? W[(day(date).getDay() + 6) % 7] : W[i]}
                 <b>{props.monthMode ? day(date).getDate() : f.fmtShort(day(date))}</b>
                 {holTag(date, 'hol-tm')}

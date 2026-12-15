@@ -829,3 +829,21 @@ body.dark-mode .ma-note .ic{color:#f0c419}
 @container (min-width:1500px){.month-team-wrap .tm-cell .calendar-assignment .ca-wp{display:inline-flex!important}}
 .month-team-wrap .tm-cell .calendar-assignment .ca-wp{height:auto;padding:1px;background:none}
 .month-team-wrap .tm-cell .calendar-assignment .ca-wp .ic{width:12px;height:12px}
+
+/* ===================== Feiertage wie Wochenenden hinterlegt (plus rote Strichlierung) ===================== */
+.week-day-cell.is-holiday,.month-cell.is-holiday,.tm-cell.is-holiday{background-color:color-mix(in srgb,var(--accent-color) 9%,var(--surface));box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 70%,transparent),inset 0 0 0 1px color-mix(in srgb,var(--accent-color) 14%,transparent)}
+body.dark-mode .week-day-cell.is-holiday,body.dark-mode .month-cell.is-holiday,body.dark-mode .tm-cell.is-holiday{background-color:color-mix(in srgb,var(--accent-color) 12%,var(--surface));box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 8%,transparent),inset 0 0 0 1px color-mix(in srgb,var(--accent-color) 20%,transparent)}
+.tm-cell.has-work.is-holiday{background-color:color-mix(in srgb,var(--cell-color) 13%,color-mix(in srgb,var(--accent-color) 9%,var(--surface)))}
+.day-head.is-holiday,.tm-head>div.is-holiday{background-color:color-mix(in srgb,var(--accent-color) 16%,var(--surface-2))}
+body.dark-mode .day-head.is-holiday,body.dark-mode .tm-head>div.is-holiday{background-color:color-mix(in srgb,var(--accent-color) 20%,var(--surface-2))}
+.tm-head>div.is-holiday,.tm-head>div.is-holiday b{color:var(--hol)}
+
+/* ===================== Heute deutlich markiert ===================== */
+.week-day-cell.today,.month-cell.today{background-color:color-mix(in srgb,var(--accent-color) 14%,var(--surface))!important;box-shadow:inset 0 0 0 2px var(--accent-color)!important}
+.day-head.today{box-shadow:inset 0 -3px 0 var(--accent-color);color:var(--accent-color)}
+.day-head.today b,.month-cell.today .date{background:#0b7f86!important;color:#fff!important}
+.tm-cell.today,.tm-cov.today{background-color:color-mix(in srgb,var(--accent-color) 14%,var(--surface))!important;box-shadow:inset 2px 0 0 var(--accent-color),inset -2px 0 0 var(--accent-color)!important}
+.tm-head>div.today{background-color:color-mix(in srgb,var(--accent-color) 22%,var(--surface-2))!important;box-shadow:inset 2px 0 0 var(--accent-color),inset -2px 0 0 var(--accent-color),inset 0 3px 0 var(--accent-color)!important;color:var(--accent-color)}
+.tm-head>div.today b{display:inline-grid;place-items:center;min-width:28px;height:26px;padding:0 6px;margin-top:2px;border-radius:999px;background:#0b7f86;color:#fff!important;box-shadow:0 3px 10px -3px rgba(11,127,134,.7)}
+.month-team-wrap .tm-head>div.today b{min-width:22px;height:22px;padding:0 3px;font-size:12px}
+.tm-row:last-child>.tm-cell.today{box-shadow:inset 2px 0 0 var(--accent-color),inset -2px 0 0 var(--accent-color),inset 0 -2px 0 var(--accent-color)!important}
