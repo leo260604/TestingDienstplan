@@ -203,7 +203,10 @@ export function AppProvider({ data, user, prefs: initialPrefs, demoLogin, childr
       b.style.setProperty('--accent-soft', dark ? `rgba(${rgb},.18)` : `color-mix(in srgb,${c} 11%,#fff)`);
       b.style.setProperty('--accent-ring', `rgba(${rgb},.2)`);
       b.classList.toggle('navy-accent', prefs.accent === 'navy');
-      document.documentElement.style.setProperty('zoom', window.matchMedia('(max-width: 700px)').matches ? '' : { small: '0.92', normal: '', large: '1.1' }[prefs.fontScale]);
+      /* Schriftgröße: skaliert nur den Text (alle Schriftgrößen rechnen mit --fs), das Layout bleibt gleich */
+      document.documentElement.style.removeProperty('zoom');
+      document.documentElement.style.setProperty('--fs', ({ small: '0.9', normal: '1', large: '1.15', xl: '1.3' } as Record<string, string>)[prefs.fontScale] || '1');
+      document.documentElement.dataset.fs = prefs.fontScale;
       document.documentElement.lang = prefs.lang;
     };
     apply();

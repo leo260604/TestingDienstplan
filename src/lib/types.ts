@@ -228,7 +228,7 @@ export interface DashLayout {
 export interface UserPrefs {
   theme: ThemeMode;
   accent: Accent;
-  fontScale: 'small' | 'normal' | 'large';
+  fontScale: 'small' | 'normal' | 'large' | 'xl';
   lang: Lang;
   dateFormat: DateFormat;
   dutyDays: 5 | 6 | 7;
