@@ -1237,3 +1237,6 @@ body.dark-mode .dd-nc .ca-note-ic{color:#f0c419}
   .dd-code .dd-full{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .dd-code .dd-short{display:none}
 }
+
+/* Heute: keine Linie mehr unter dem Tageskopf – der Rahmen um die Spalte reicht */
+.day-head.today{box-shadow:none!important}
