@@ -1246,3 +1246,10 @@ body.dark-mode .dd-nc .ca-note-ic{color:#f0c419}
   .dd-main{padding:16px 8px 0 10px}
   .dd-side{padding:16px 16px 0 4px}
 }
+
+/* Fokusmodus-Knopf oben in der Werkzeugleiste (statt beim Dienstplan); im Fokusmodus bleibt nur er oben rechts sichtbar */
+@media (min-width:701px){
+  body.focus-mode:not(.settings-mode) .main>.top-tools{display:flex!important;position:fixed!important;top:10px;right:20px;height:auto;padding:0;background:none;border:0}
+  body.focus-mode:not(.settings-mode) .main>.top-tools>:not(.top-focus){display:none!important}
+  body.focus-mode:not(.settings-mode) .calendar-toolbar{padding-right:52px}
+}

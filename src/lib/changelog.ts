@@ -13,6 +13,7 @@ export const CHANGELOG: Release[] = [
     date: '15.12.2026',
     title: 'Dienstplan am Handy neu gestaltet',
     items: [
+      ['verbessert', 'Oberfläche', 'Fokusmodus oben in der Werkzeugleiste', 'Der Knopf für den Fokusmodus sitzt jetzt oben rechts neben Suche, Benachrichtigungen und Co. statt beim Dienstplan. Im Fokusmodus bleibt nur dieser Knopf oben rechts sichtbar. Die Einstellung „Fokusmodus als Standard“ bleibt unter Einstellungen.'],
       ['verbessert', 'Kalender', 'Wochenansicht passt sich der Höhe an', 'Die Wochenansicht ist am PC nur noch so hoch wie die eingetragenen Dienste – keine leere Fläche mehr darunter. Bei sehr vielen Einträgen bleibt „+ x weitere“ wie bisher.'],
       ['verbessert', 'Kalender', 'Tagesansicht mit mehr Luft zum Rand', 'Datum mit Besetzung und die Zusammenfassung rechts („Jetzt im Dienst“) haben am PC mehr Abstand zum oberen und seitlichen Rand.'],
       ['verbessert', 'Kalender', 'Heute ohne Linie im Tageskopf', 'Der aktuelle Tag ist nur noch durch den Rahmen um die Spalte und das gefüllte Datum markiert – die zusätzliche Linie unter dem Tageskopf ist weg.'],

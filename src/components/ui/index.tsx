@@ -44,7 +44,7 @@ export function Heading({ title, actions }: { title: ReactNode; actions?: ReactN
 }
 
 /** Fokusmodus-Knopf – steht auf jeder Seite oben rechts, links vor den anderen Knöpfen */
-export function FocusButton({ className = '' }: { className?: string }) {
+export function FocusButton({ className = '', top = false }: { className?: string; top?: boolean }) {
   const [on, setOn] = useState(false);
   useEffect(() => {
     setOn(document.body.classList.contains('focus-mode'));
@@ -55,7 +55,7 @@ export function FocusButton({ className = '' }: { className?: string }) {
   return (
     <button
       type="button"
-      className={`btn icon-only focus-btn ${className}${on ? ' active' : ''}`}
+      className={top ? `top-icon-btn top-focus${on ? ' active' : ''}` : `btn icon-only focus-btn ${className}${on ? ' active' : ''}`}
       data-tip={on ? 'Fokusmodus beenden (F / Esc)' : 'Fokusmodus – mehr Platz (F)'}
       aria-label={on ? 'Fokusmodus beenden' : 'Fokusmodus'}
       aria-pressed={on}

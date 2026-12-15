@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useApp } from '../AppProvider';
-import { Avatar, Icon, PickerPop, Toggle, resizeImage, useClientDate, useOutside } from '../ui';
+import { Avatar, FocusButton, Icon, PickerPop, Toggle, resizeImage, useClientDate, useOutside } from '../ui';
 import { SwapCenter, SwapRequestDialog } from '../calendar/Swap';
 import { MobileTables, PageTopButton } from './PageExtras';
 import { PAGE_ROUTES, pageFromPath, roleLabel, visibleRole } from '@/lib/permissions';
@@ -272,6 +272,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main className="main">
           {/* Am PC: Suche, Benachrichtigungen, Hilfe, Neuigkeiten, Hell/Dunkel und Profil oben rechts */}
           <span className="top-tools">
+            <FocusButton top />
             <button type="button" className="top-icon-btn" title="Suche (Strg K)" aria-label="Suche" onClick={() => setSearch(true)}>
               <Icon name="search" />
             </button>
