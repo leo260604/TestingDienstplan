@@ -1221,3 +1221,9 @@ body.dark-mode .dd-nc .ca-note-ic{color:#f0c419}
 .dd-abs{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:6px;background:color-mix(in srgb,var(--shift-color) 22%,transparent);color:var(--ink);font-size:calc((12px) * var(--fs,1));font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .dd-tl.is-absent{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--shift-color) 30%,transparent) 0 6px,transparent 6px 12px)}
 .dd-row.is-absent .dd-name b{color:var(--muted)}
+/* PC-Tagesansicht: Kalender nur so hoch wie die Liste (wächst/schrumpft mit der Anzahl der Mitarbeiter) */
+@media(min-width:901px){
+  .calendar-card:has(.dd-desk){min-height:0}
+  .calendar-card:has(.dd-desk)>.calendar-scroll{flex:none}
+  .dd-desk{padding-bottom:14px}
+}
