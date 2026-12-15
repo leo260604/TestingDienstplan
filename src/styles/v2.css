@@ -819,3 +819,5 @@ body.dark-mode .ma-note .ic{color:#f0c419}
 .month-team-wrap .tm-cell .calendar-assignment{padding:2px 0;margin:0;width:100%;box-sizing:border-box;overflow:hidden}
 .month-team-wrap .tm-cell .calendar-assignment .ca-code{padding:0 1px;font-size:clamp(8px,1.05cqi,10.5px);letter-spacing:0}
 .month-team-wrap .tm-cov{font-size:clamp(8.5px,.95cqi,10.5px)}
+.month-team-wrap .tm-cell .calendar-assignment .ca-code{min-width:0!important;height:auto!important;line-height:1.5!important;padding:0 1px!important;font-size:clamp(8px,1.05cqi,10.5px)!important}
+.month-team-wrap .tm-cell .calendar-assignment{padding:2px 0!important;margin:0!important;width:100%!important}
