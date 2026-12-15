@@ -568,17 +568,18 @@ body:has(.help-top-btn.show) .main{padding-bottom:76px}
 /* Bildlaufleiste der ganzen Seite (z. B. Dienstzeiten): gleiches Design, in der Akzentfarbe, auch im Dunkelmodus sichtbar */
 html{scrollbar-color:var(--sb-thumb) transparent}
 html:hover{scrollbar-color:var(--sb-thumb-hover) transparent}
-@supports not (scrollbar-color:auto){
+@supports not (scrollbar-color:auto){ @media (hover:hover) and (pointer:fine){
   html::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--accent-color,#14A1A9) 55%,transparent)}
-}
-/* Browser ohne scrollbar-color (z. B. Safari): gleiches Aussehen über ::-webkit-scrollbar */
-@supports not (scrollbar-color:auto){
+}}
+/* Browser ohne scrollbar-color (z. B. Safari am Mac): gleiches Aussehen über ::-webkit-scrollbar.
+   NICHT auf Touch-Geräten: iPhone/iPad blenden sonst ihre eigenen Scroll-Anzeigen ganz aus. */
+@supports not (scrollbar-color:auto){ @media (hover:hover) and (pointer:fine){
   ::-webkit-scrollbar{width:10px;height:10px}
   ::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
   ::-webkit-scrollbar-thumb{background:var(--sb-thumb);border:3px solid transparent;border-radius:999px;background-clip:padding-box}
   ::-webkit-scrollbar-thumb:hover{background:var(--sb-thumb-hover);border-width:2px}
   .setting-row>.segmented::-webkit-scrollbar,.help-toc::-webkit-scrollbar{display:none}
-}
+}}
 
 /* ===================== Handy (≤700px): problemlos bedienbar ===================== */
 .rl-short{display:none}
