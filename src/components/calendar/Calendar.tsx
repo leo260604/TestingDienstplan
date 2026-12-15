@@ -1248,9 +1248,9 @@ export function Calendar({ area }: { area: Area }) {
     ) : view === 'Monat' ? (
       <>
         <span className="rl-long">{f.monthName(cur)}</span>
-        {/* Handy: zuerst die KW, dann Monat und Jahr */}
+        {/* Handy: zuerst die KW des ausgewählten Tages, dann Monat und Jahr */}
         <span className="rl-short">
-          KW {isoWeek(cur)} · {f.monthName(cur)}
+          KW {isoWeek(mobileDate && mobileDate.slice(0, 7) === isoDate(cur).slice(0, 7) ? day(mobileDate) : cur)} · {f.monthName(cur)}
         </span>
       </>
     ) : (
