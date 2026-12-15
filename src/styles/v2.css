@@ -821,3 +821,11 @@ body.dark-mode .ma-note .ic{color:#f0c419}
 .month-team-wrap .tm-cov{font-size:clamp(8.5px,.95cqi,10.5px)}
 .month-team-wrap .tm-cell .calendar-assignment .ca-code{min-width:0!important;height:auto!important;line-height:1.5!important;padding:0 1px!important;font-size:clamp(8px,1.05cqi,10.5px)!important}
 .month-team-wrap .tm-cell .calendar-assignment{padding:2px 0!important;margin:0!important;width:100%!important}
+/* Monat als Team: Dienst mittig pro Spalte; Homeoffice/Büro-Symbol nur bei großer Breite (z. B. 27-Zoll), Einträge nur mit Arbeitsort zeigen ihr Symbol immer */
+.month-team-wrap .tm-cell .calendar-assignment{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:center!important;gap:3px!important}
+.month-team-wrap .tm-cell .calendar-assignment .ca-emp{display:none!important}
+.month-team-wrap .tm-cell .calendar-assignment .ca-shift-row{align-self:center!important;margin:0!important;justify-content:center}
+.month-team-wrap .tm-cell .calendar-assignment:not(:has(.ca-code)) .ca-wp{display:inline-flex!important}
+@container (min-width:1500px){.month-team-wrap .tm-cell .calendar-assignment .ca-wp{display:inline-flex!important}}
+.month-team-wrap .tm-cell .calendar-assignment .ca-wp{height:auto;padding:1px;background:none}
+.month-team-wrap .tm-cell .calendar-assignment .ca-wp .ic{width:12px;height:12px}

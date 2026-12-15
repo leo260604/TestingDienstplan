@@ -13,7 +13,7 @@ export const CHANGELOG: Release[] = [
     date: '15.12.2026',
     title: 'Dienstplan am Handy neu gestaltet',
     items: [
-      ['neu', 'Kalender', 'Monat als Team-Ansicht', 'Unter Einstellungen → Kalender → „Monatsansicht im Dienstplan“ lässt sich der Monat wie die Team-Ansicht anzeigen: alle Mitarbeiter als Zeilen, jeder Tag des Monats als Spalte, mit Besetzung pro Tag und Wochentrennern.'],
+      ['neu', 'Kalender', 'Monat als Team-Ansicht', 'Unter Einstellungen → Kalender → „Monatsansicht im Dienstplan“ lässt sich der Monat wie die Team-Ansicht anzeigen: alle Mitarbeiter als Zeilen, jeder Tag des Monats als Spalte, mit Besetzung pro Tag und Wochentrennern. Alle Tage passen immer ins Fenster; der Dienst steht mittig, auf großen Bildschirmen zusätzlich das Homeoffice/Büro-Symbol.'],
       ['verbessert', 'Handy', 'Mehr Platz für den Plan', 'Die Leiste oben ist kompakter: Datum in einer Zeile, darunter Tag/Woche/Monat/Team mit dem Aktionen-Knopf. Kein Rahmen-in-Rahmen mehr.'],
       ['neu', 'Handy', 'Runder Knopf zum Eintragen', '„Eintrag erstellen“ sitzt als runder Plus-Knopf unten rechts – immer mit dem Daumen erreichbar.'],
       ['verbessert', 'Handy', 'Tagesansicht als Liste', 'Die Tagesansicht zeigt am Handy dieselbe übersichtliche Liste wie die Woche: Zeit, Dienst, Name und ⋯.'],
