@@ -999,7 +999,7 @@ export function Calendar({ area }: { area: Area }) {
             conflicts={conflicts}
             visible={visible}
             wpFor={wp.wpFor}
-            sortable={isDuty}
+            sortable={false}
             monthMode
           />
           </div>
@@ -1135,7 +1135,7 @@ export function Calendar({ area }: { area: Area }) {
         conflicts={conflicts}
         visible={visible}
         wpFor={wp.wpFor}
-        sortable={isDuty && view === 'Team'}
+        sortable={false}
       />
     );
   } else {
@@ -2383,16 +2383,46 @@ function MemberOrderDialog({ teamIds, onClose }: { teamIds: string[]; onClose: (
   const teams = (teamIds.length ? data.teams.filter((t) => teamIds.includes(t.id)) : data.teams).filter((t) => t.memberIds.length > 1);
   const [teamId, setTeamId] = useState(teams[0]?.id || '');
   const [orders, setOrders] = useState<Record<string, string[]>>(() => Object.fromEntries(teams.map((t) => [t.id, orderedMembers(t, data.staff, prefs.memberOrder[t.id]).map((p) => p.id)])));
-  const [drag, setDrag] = useState<string | null>(null);
+  /* Ziehen per Maus oder Finger: gezogene Person folgt dem Zeiger, eine Linie zeigt, wo sie eingefügt wird */
+  const [drag, setDrag] = useState<{ id: string; y0: number; dy: number } | null>(null);
+  const [dropIdx, setDropIdx] = useState<number | null>(null);
+  const listRef = useRef<HTMLOListElement>(null);
   const t = teams.find((x) => x.id === teamId);
   const ids = orders[teamId] || [];
   const nameOf = (id: string) => data.staff.find((p) => p.id === id)?.name || '';
   const setIds = (next: string[]) => setOrders({ ...orders, [teamId]: next });
-  const move = (from: number, to: number) => {
-    if (to < 0 || to >= ids.length || from === to) return;
+  const others = (dragId: string) => [...(listRef.current?.querySelectorAll<HTMLElement>('.order-item') || [])].filter((el) => el.dataset.id !== dragId);
+  const indexAt = (dragId: string, y: number) => {
+    const els = others(dragId);
+    const i = els.findIndex((el) => {
+      const r = el.getBoundingClientRect();
+      return y < r.top + r.height / 2;
+    });
+    return i < 0 ? els.length : i;
+  };
+  const lineTop = (() => {
+    if (!drag || dropIdx === null || !listRef.current) return null;
+    const els = others(drag.id);
+    const top = listRef.current.getBoundingClientRect().top - listRef.current.scrollTop;
+    if (!els.length) return 0;
+    if (dropIdx < els.length) return els[dropIdx].getBoundingClientRect().top - top - 5;
+    return els[els.length - 1].getBoundingClientRect().bottom - top + 3;
+  })();
+  const finish = () => {
+    if (drag && dropIdx !== null) {
+      const next = ids.filter((x) => x !== drag.id);
+      next.splice(dropIdx, 0, drag.id);
+      setIds(next);
+    }
+    setDrag(null);
+    setDropIdx(null);
+  };
+  const moveKey = (i: number, dir: -1 | 1) => {
+    const j = i + dir;
+    if (j < 0 || j >= ids.length) return;
     const next = [...ids];
-    const [x] = next.splice(from, 1);
-    next.splice(to, 0, x);
+    const [x] = next.splice(i, 1);
+    next.splice(j, 0, x);
     setIds(next);
   };
   return (
@@ -2424,7 +2454,7 @@ function MemberOrderDialog({ teamIds, onClose }: { teamIds: string[]; onClose: (
             </div>
           )}
           <div className="order-tools">
-            <span className="muted">Ziehen oder mit den Pfeilen verschieben</span>
+            <span className="muted">Zum Verschieben eine Person anfassen und ziehen</span>
             <button type="button" className="btn small ghost" onClick={() => setIds([...ids].sort((a, b) => nameOf(a).localeCompare(nameOf(b), 'de')))}>
               A–Z
             </button>
@@ -2432,36 +2462,47 @@ function MemberOrderDialog({ teamIds, onClose }: { teamIds: string[]; onClose: (
               Zurücksetzen
             </button>
           </div>
-          <ol className="order-list">
+          <ol className={`order-list${drag ? ' is-dragging' : ''}`} ref={listRef}>
             {ids.map((id, i) => (
               <li
                 key={id}
-                className={`order-item${drag === id ? ' dragging' : ''}`}
-                draggable
-                onDragStart={(e) => {
-                  setDrag(id);
-                  e.dataTransfer.effectAllowed = 'move';
-                }}
-                onDragOver={(e) => {
+                data-id={id}
+                tabIndex={0}
+                aria-label={`${i + 1}. ${nameOf(id)} – mit Alt + Pfeiltasten verschieben`}
+                className={`order-item${drag?.id === id ? ' dragging' : ''}`}
+                style={drag?.id === id ? { transform: `translateY(${drag.dy}px)` } : undefined}
+                onKeyDown={(e) => {
+                  if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
                   e.preventDefault();
-                  if (drag && drag !== id) move(ids.indexOf(drag), i);
+                  moveKey(i, e.key === 'ArrowUp' ? -1 : 1);
                 }}
-                onDragEnd={() => setDrag(null)}
+                onPointerDown={(e) => {
+                  if (e.button !== 0) return;
+                  /* Am Handy nur über den Griff, damit die Liste scrollbar bleibt */
+                  if (e.pointerType === 'touch' && !(e.target as HTMLElement).closest('.order-grip')) return;
+                  e.preventDefault();
+                  (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+                  setDrag({ id, y0: e.clientY, dy: 0 });
+                  setDropIdx(i);
+                }}
+                onPointerMove={(e) => {
+                  if (drag?.id !== id) return;
+                  setDrag({ ...drag, dy: e.clientY - drag.y0 });
+                  setDropIdx(indexAt(id, e.clientY));
+                }}
+                onPointerUp={() => drag?.id === id && finish()}
+                onPointerCancel={() => {
+                  setDrag(null);
+                  setDropIdx(null);
+                }}
               >
                 <span className="order-grip" aria-hidden="true">⋮⋮</span>
                 <span className="order-n">{i + 1}</span>
                 <Avatar name={nameOf(id)} color={t ? teamColor(t) : undefined} size={26} />
                 <b>{nameOf(id)}</b>
-                <span className="order-btns">
-                  <button type="button" className="icon-btn" aria-label={`${nameOf(id)} nach oben`} disabled={i === 0} onClick={() => move(i, i - 1)}>
-                    ↑
-                  </button>
-                  <button type="button" className="icon-btn" aria-label={`${nameOf(id)} nach unten`} disabled={i === ids.length - 1} onClick={() => move(i, i + 1)}>
-                    ↓
-                  </button>
-                </span>
               </li>
             ))}
+            {lineTop !== null && <li className="order-drop-line" aria-hidden="true" style={{ top: lineTop }} />}
           </ol>
         </>
       )}

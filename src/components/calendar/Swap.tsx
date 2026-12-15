@@ -4,7 +4,7 @@ import { useMemo, useState, type CSSProperties } from 'react';
 import { useApp } from '../AppProvider';
 import { Avatar, Dot, Field, Icon, InfoDialog, Modal, ModalActions, Picker } from '../ui';
 import { addDays, day, isoDate } from '@/lib/dates';
-import { assignmentColor, shiftHexColor, tRange } from '@/lib/entries';
+import { assignmentColor, shiftCode, shiftHexColor, tRange } from '@/lib/entries';
 import { canRequestSwap, swapColleagues, swapOpenFor, swapProblems, swapRange, swapSnap, swapsIncoming, swapsOutgoing, swapTeamsOf } from '@/lib/swaps';
 import { decideSwap, requestSwap, withdrawSwap } from '@/server/actions/swaps';
 import type { Entry, SwapRequest, SwapSnap } from '@/lib/types';
@@ -69,8 +69,8 @@ export function SwapRequestDialog({ entryId, onClose, onOpenCenter }: { entryId?
       icon="refresh"
       sub={
         <>
-          Wähle die Person und den Tag – deine Dienste an diesem Tag werden getauscht.{' '}
-          <button type="button" className="link-btn" onClick={onOpenCenter}>
+          Wähle die Person und die Tage, an denen ihr eure Dienste tauscht.
+          <button type="button" className="link-btn swap-center-link" onClick={onOpenCenter}>
             {pendIn ? `${pendIn} ${pendIn === 1 ? 'Anfrage wartet' : 'Anfragen warten'} auf dich` : 'Anfragen & Verlauf ansehen'}
           </button>
         </>
@@ -132,7 +132,7 @@ export function SwapRequestDialog({ entryId, onClose, onOpenCenter }: { entryId?
                       <span className="scal-n">{i + 1}</span>
                       {mine && (
                         <span className="scal-shift" style={{ '--c': shiftHexColor(assignmentColor(mine, data.teams)) } as CSSProperties}>
-                          {mine.shift.slice(0, 1)}
+                          {shiftCode(mine.shift)}
                         </span>
                       )}
                       {theirs && ok && <i className="scal-them" aria-hidden="true" />}
@@ -142,7 +142,7 @@ export function SwapRequestDialog({ entryId, onClose, onOpenCenter }: { entryId?
               </div>
               <div className="scal-legend">
                 <span>
-                  <i className="scal-shift lg">D</i>Dein Dienst
+                  <i className="scal-shift lg">FD</i>Dein Dienst
                 </span>
                 <span>
                   <i className="scal-them lg" />
@@ -155,7 +155,7 @@ export function SwapRequestDialog({ entryId, onClose, onOpenCenter }: { entryId?
               </div>
             </div>
           </Field>
-          <Field label="Auswahl" className="swap-right">
+          <Field label={<>Dein Tausch {dates.length ? <small className="muted">· {dates.length} {dates.length === 1 ? 'Tag' : 'Tage'}</small> : null}</>} className="swap-right">
             <div className="swap-dates">
               {dates.length ? (
                 dates.map((d) => {
@@ -164,8 +164,12 @@ export function SwapRequestDialog({ entryId, onClose, onOpenCenter }: { entryId?
                   const dayBusy = [...mm, ...tt].some((x) => swapOpenFor(data.swaps, x.id));
                   const one = (l: Entry[]) =>
                     l.map((x) => (
-                      <span key={x.id} className="block">
-                        <b>{x.shift}</b> <small>{tRange(x)}</small>
+                      <span key={x.id} className="swap-shift">
+                        <i className="swap-code" style={{ '--c': shiftHexColor(assignmentColor(x, data.teams)) } as CSSProperties}>
+                          {shiftCode(x.shift)}
+                        </i>
+                        <b>{x.shift}</b>
+                        <small>{tRange(x)}</small>
                       </span>
                     ));
                   return (
@@ -178,12 +182,15 @@ export function SwapRequestDialog({ entryId, onClose, onOpenCenter }: { entryId?
                           ×
                         </button>
                       </div>
-                      <div className="swap-day-line">
-                        <span className="swap-give">{mm.length ? one(mm) : <em>Kein Dienst</em>}</span>
-                        <span className="swap-arrow sm">
-                          <Icon name="refresh" />
-                        </span>
-                        <span className="swap-take">{tt.length ? one(tt) : <em>{to.split(' ')[0]} hat frei</em>}</span>
+                      <div className="swap-rows">
+                        <div className="swap-row">
+                          <span className="swap-lbl">Du gibst ab</span>
+                          <span className="swap-give">{mm.length ? one(mm) : <em>Kein Dienst</em>}</span>
+                        </div>
+                        <div className="swap-row">
+                          <span className="swap-lbl">Du übernimmst</span>
+                          <span className="swap-take">{tt.length ? one(tt) : <em>Nichts – {to.split(' ')[0]} hat frei</em>}</span>
+                        </div>
                       </div>
                       {dayBusy && (
                         <small className="swap-opt-why">
@@ -195,11 +202,17 @@ export function SwapRequestDialog({ entryId, onClose, onOpenCenter }: { entryId?
                   );
                 })
               ) : (
-                <div className="swap-empty">Tippe links im Kalender auf einen Tag mit deinem Dienst.</div>
+                <div className="swap-empty">
+                  <Icon name="cal" />
+                  Tippe im Kalender auf einen Tag mit deinem Dienst – er erscheint dann hier.
+                </div>
               )}
             </div>
           </Field>
         </div>
+        <Field label={<>Nachricht <small className="muted">(optional)</small></>}>
+          <input maxLength={200} placeholder="z. B. Grund für den Tausch" autoComplete="off" value={note} onChange={(e) => setNote(e.target.value)} />
+        </Field>
         <div className={`wp-summary swap-sum-wide ${problems.length ? 'warn' : ''}`} aria-live="polite">
           {problems.length ? (
             <>
@@ -220,19 +233,12 @@ export function SwapRequestDialog({ entryId, onClose, onOpenCenter }: { entryId?
               <div>
                 <b>{take.length ? `Tausch mit ${to}` : `${to} übernimmt deinen Dienst`}</b>
                 <small>
-                  Du gibst {give.length} {give.length === 1 ? 'Dienst' : 'Dienste'} ab{take.length ? ` und übernimmst ${take.length}` : ''} · {to} muss bestätigen.
+                  Du gibst {give.length} {give.length === 1 ? 'Dienst' : 'Dienste'} ab{take.length ? ` und übernimmst ${take.length}` : ''}. Getauscht wird erst, wenn {to.split(' ')[0]} bestätigt.
                 </small>
               </div>
             </>
           )}
         </div>
-        <Field label={<>Nachricht <small className="muted">(optional)</small></>}>
-          <input maxLength={200} placeholder="z. B. Grund für den Tausch" autoComplete="off" value={note} onChange={(e) => setNote(e.target.value)} />
-        </Field>
-        <p className="small muted swap-hint">
-          <Icon name="alert" />
-          Getauscht wird erst, wenn deine Kollegin bzw. dein Kollege die Anfrage bestätigt.
-        </p>
       </div>
     </Modal>
   );

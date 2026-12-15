@@ -977,3 +977,39 @@ body.focus-mode:not(.settings-mode) .top-tools{display:none!important}
   .modal .pp-panel.pp-panel-inline{position:static;margin-top:6px;min-width:0;box-shadow:none}
   .modal .pp-panel-inline .pp-list{max-height:min(300px,42dvh)}
 }
+/* Reihenfolge der Mitarbeiter: Ziehen mit Vorschau, wo eingefügt wird */
+.order-list{position:relative}
+.order-item{touch-action:auto;transition:box-shadow .12s,border-color .12s}
+.order-item:focus-visible{outline:2px solid var(--accent-color);outline-offset:2px}
+.order-item:hover{border-color:color-mix(in srgb,var(--accent-color) 45%,var(--line))}
+.order-list.is-dragging .order-item{cursor:grabbing}
+.order-item.dragging{position:relative;z-index:5;opacity:.95;border-style:solid;border-color:var(--accent-color);background:var(--surface);box-shadow:0 12px 28px -8px rgba(0,0,0,.45);cursor:grabbing}
+.order-grip{display:grid;place-items:center;min-width:28px;height:32px;margin:-6px 0 -6px -4px;border-radius:8px;touch-action:none;cursor:grab;font-size:calc((14px) * var(--fs,1))}
+.order-item:hover .order-grip{color:var(--accent-color)}
+.order-drop-line{position:absolute;left:0;right:0;height:4px;margin:0;padding:0;border-radius:3px;background:var(--accent-color);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent-color) 25%,transparent);pointer-events:none;z-index:4;list-style:none}
+.order-drop-line::before{content:"";position:absolute;left:-4px;top:50%;width:12px;height:12px;border-radius:50%;background:var(--accent-color);border:2px solid var(--surface);transform:translateY(-50%)}
+.order-list{padding:6px 2px 6px 8px}
+/* ===================== Diensttausch anfragen: klarer aufgebaut ===================== */
+.swap-modal .modal-sub .swap-center-link,.swap-modal .swap-center-link{display:inline-flex;margin-top:6px;padding:0;border:0;background:none;font-weight:700;color:var(--accent-color);text-decoration:underline;text-underline-offset:3px}
+.swap-modal .scal-shift{min-width:20px;padding:0 3px;font-size:calc((8.5px) * var(--fs,1));letter-spacing:.02em}
+.swap-modal .scal-them{width:7px;height:7px;top:4px;right:4px;box-shadow:0 0 0 2px var(--surface)}
+.swap-modal .scal-legend{gap:6px 14px}
+.swap-right .swap-dates{max-height:320px;gap:8px}
+.swap-modal .swap-day{padding:10px 12px;gap:8px;border-radius:12px;background:var(--surface-2)}
+.swap-modal .swap-day-date b{font-size:calc((13.5px) * var(--fs,1))}
+.swap-rows{display:flex;flex-direction:column;gap:6px}
+.swap-row{display:grid;grid-template-columns:92px minmax(0,1fr);align-items:center;gap:8px}
+.swap-lbl{font-size:calc((11px) * var(--fs,1));font-weight:750;letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
+.swap-row:first-child .swap-lbl{color:color-mix(in srgb,var(--red) 55%,var(--ink))}
+.swap-row:last-child .swap-lbl{color:color-mix(in srgb,var(--green) 55%,var(--ink))}
+.swap-give,.swap-take{display:flex;flex-direction:column;gap:4px;min-width:0}
+.swap-give em,.swap-take em{font-style:normal;font-size:calc((12.5px) * var(--fs,1));color:var(--muted)}
+.swap-shift{display:flex;align-items:center;gap:7px;min-width:0;font-size:calc((13px) * var(--fs,1))}
+.swap-shift b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.swap-shift small{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.swap-code{display:inline-grid;place-items:center;min-width:26px;height:20px;padding:0 5px;border-radius:6px;font-style:normal;font-size:calc((10.5px) * var(--fs,1));font-weight:800;color:var(--ink);background:color-mix(in srgb,var(--c) 30%,var(--surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 65%,transparent)}
+.swap-modal .swap-empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:22px 14px;font-size:calc((13px) * var(--fs,1))}
+.swap-modal .swap-empty .ic{width:22px;height:22px;color:var(--accent-color)}
+.swap-modal .wp-actions .btn.primary{background:#0b7f86;border-color:#0b7f86;color:#fff}
+.swap-modal .swap-sum-wide{margin-top:2px}
+@media (max-width:560px){.swap-row{grid-template-columns:1fr;gap:3px}}
