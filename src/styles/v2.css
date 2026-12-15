@@ -932,3 +932,15 @@ body.focus-mode:not(.settings-mode) .top-tools{display:none!important}
   body.settings-mode .content{padding-top:14px}
   body.settings-mode .topbar{z-index:61}
 }
+
+/* ---------- Handy: endlos wischen (Datumsleiste, Tag, Monat) ---------- */
+.swipe-pager{overflow:hidden;touch-action:pan-y;position:relative}
+.swipe-track{display:flex;width:300%;transform:translate3d(-33.3333%,0,0);will-change:transform}
+.swipe-page{flex:0 0 calc(100% / 3);min-width:0;box-sizing:border-box}
+.swipe-page[aria-hidden="true"]{pointer-events:none}
+/* Seiten mit unterschiedlicher Höhe (Tag): Höhe richtet sich nach der aktuellen Seite */
+.mobile-day-pager .swipe-track{align-items:flex-start}
+.swipe-page[aria-hidden="true"]{overflow:hidden}
+.swipe-track{align-items:flex-start;height:100%}
+.swipe-track>.swipe-page{max-height:100%}
+.swipe-track>.swipe-page:nth-child(2){max-height:none}

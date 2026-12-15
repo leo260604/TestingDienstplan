@@ -888,48 +888,39 @@ export function Calendar({ area }: { area: Area }) {
   const mobileDate = st?.mobileDate || '';
   const selectDay = (date: string, focusEmp?: string) => set({ mobileDate: date, date, ...(focusEmp !== undefined ? {} : {}) });
   const W = f.weekdays;
-  /* Handy: Datumsleiste nach links/rechts wischen – Woche: eine Woche weiter (gleicher Wochentag bleibt gewählt), Tag: einen Tag weiter */
-  const swipe = useRef<{ x: number; y: number; on: boolean } | null>(null);
-  const swipeBy = (days: number | 'month') => ({
-    onTouchStart: (e: React.TouchEvent<HTMLDivElement>) => {
-      const t = e.touches[0];
-      swipe.current = { x: t.clientX, y: t.clientY, on: false };
-    },
-    onTouchMove: (e: React.TouchEvent<HTMLDivElement>) => {
-      const s = swipe.current;
-      if (!s) return;
-      const dx = e.touches[0].clientX - s.x,
-        dy = e.touches[0].clientY - s.y;
-      if (!s.on && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) s.on = true;
-      if (s.on) {
-        e.currentTarget.style.transition = 'none';
-        e.currentTarget.style.transform = `translateX(${Math.max(-90, Math.min(90, dx * 0.6))}px)`;
-        e.currentTarget.style.opacity = String(1 - Math.min(0.45, Math.abs(dx) / 400));
-      }
-    },
-    onTouchEnd: (e: React.TouchEvent<HTMLDivElement>) => {
-      const s = swipe.current;
-      swipe.current = null;
-      const el = e.currentTarget;
-      el.style.transition = 'transform .2s ease, opacity .2s ease';
-      el.style.transform = '';
-      el.style.opacity = '';
-      if (!s?.on) return;
-      const dx = e.changedTouches[0].clientX - s.x;
-      if (Math.abs(dx) < 50) return;
-      const dir = dx < 0 ? 1 : -1;
-      if (days === 'month') {
-        /* Monat: ganzer Kalender wischbar – erster des nächsten/vorigen Monats */
-        const m = new Date(cur.getFullYear(), cur.getMonth() + dir, 1);
-        return set({ date: isoDate(m), mobileDate: '' });
-      }
-      const next = new Date(day(days === 7 ? mobileDate || isoDate(cur) : isoDate(cur)));
-      next.setDate(next.getDate() + dir * days);
-      set({ date: isoDate(next), mobileDate: isoDate(next) });
-    },
-  });
-  const weekSwipe = swipeBy(7);
   const entryCount = (k: number) => (k === 0 ? 'Keine Einträge' : k === 1 ? '1 Eintrag' : k + ' Einträge');
+  /* Handy: Datumsleisten/Monat endlos wischen (SwipePager) – gleiche Tageszeile, verschoben um Tage */
+  const shiftIso = (iso: string, days: number) => isoDate(addDays(day(iso), days));
+  const dateStrip = (start: Date, sel: string, onPick: (d: string) => void) => (
+    <div className="mobile-date-strip cal-cols" style={{ '--cols': n } as CSSProperties}>
+      {Array.from({ length: n }, (_, i) => isoDate(addDays(start, i))).map((d, i) => (
+        <button key={d} type="button" className={`mobile-date-button ${d === sel ? 'selected' : ''} ${d === today ? 'is-today' : ''}${holCls(d)}`} onClick={() => onPick(d)}>
+          <small>{W[i]}</small>
+          <b>{day(d).getDate()}</b>
+          {dayEntries(d).length ? <i /> : null}
+        </button>
+      ))}
+    </div>
+  );
+  /* Tagesinhalt (Kopf, Notizen, Feiertag, Geburtstage, Unterbesetzung, Liste) – auch für die Nachbartage beim Wischen */
+  const dayPanel = (date: string, empty = 'Keine Einträge für diesen Tag.') => {
+    const list = dayEntries(date);
+    return (
+      <>
+        <div className="mobile-day-head">
+          <div className="mobile-agenda-heading">
+            <b>{f.fmtWithWeekday(day(date))}</b>
+            <span>{entryCount(list.length)}</span>
+          </div>
+          {notesStrip(date, { team: true, cls: 'dn-mobile' })}
+        </div>
+        {holTag(date, 'hol-mobile')}
+        {bdays(date)}
+        {underBanner(date)}
+        <div className="mobile-agenda-list">{list.length ? list.map((a) => agendaCard(a)) : <div className="mobile-agenda-empty">{empty}</div>}</div>
+      </>
+    );
+  };
   let body: ReactNode = null;
 
   if (view === 'Woche') {
@@ -955,28 +946,17 @@ export function Calendar({ area }: { area: Area }) {
           ))}
         </div>
         <div className="mobile-agenda-view mobile-week-view">
-          <div className="mobile-date-strip cal-cols" style={{ '--cols': n } as CSSProperties} {...weekSwipe}>
-            {dates.map((date, i) => (
-              <button key={date} type="button" className={`mobile-date-button ${date === selected ? 'selected' : ''} ${date === today ? 'is-today' : ''}${holCls(date)}`} onClick={() => selectDay(date)}>
-                <small>{W[i]}</small>
-                <b>{day(date).getDate()}</b>
-                {dayEntries(date).length ? <i /> : null}
-              </button>
-            ))}
-          </div>
-          <div className="mobile-day-head">
-            <div className="mobile-agenda-heading">
-              <b>{f.fmtWithWeekday(day(selected))}</b>
-              <span>{entryCount(dayEntries(selected).length)}</span>
-            </div>
-            {notesStrip(selected, { team: true, cls: 'dn-mobile' })}
-          </div>
-          {holTag(selected, 'hol-mobile')}
-          {bdays(selected)}
-          {underBanner(selected)}
-          <div className="mobile-agenda-list">
-            {dayEntries(selected).length ? dayEntries(selected).map((a) => agendaCard(a)) : <div className="mobile-agenda-empty">Keine Einträge für diesen Tag.</div>}
-          </div>
+          {/* Woche: Leiste folgt dem Finger, Nachbarwoche schiebt sich herein und rastet ein – endlos */}
+          <SwipePager
+            className="mobile-date-pager"
+            onPage={(dir) => {
+              const nx = shiftIso(selected, dir * 7);
+              set({ date: nx, mobileDate: nx });
+            }}
+          >
+            {(o) => dateStrip(addDays(ws, o * 7), shiftIso(selected, o * 7), selectDay)}
+          </SwipePager>
+          {dayPanel(selected)}
         </div>
       </>
     );
@@ -1066,34 +1046,51 @@ export function Calendar({ area }: { area: Area }) {
         </div>
         )}
         <div className="mobile-agenda-view mobile-month-view">
-          <div className="mobile-month-overview" {...swipeBy('month')}>
-            <div className="mobile-month-title">
-              <div>
-                <span>MONATSÜBERSICHT</span>
-                <b>{f.monthName(cur)}</b>
-              </div>
-              <small>{visible.filter((a) => a.date.startsWith(monthKey)).length} Einträge im Monat</small>
-            </div>
-            <div className="mobile-month-grid cal-cols" style={{ '--cols': n } as CSSProperties}>
-              {W.slice(0, n).map((x) => (
-                <span className="mobile-month-weekday" key={x}>
-                  {x}
-                </span>
-              ))}
-              {Array.from({ length: offset }, (_, i) => (
-                <span className="mobile-month-blank" key={'mb' + i} />
-              ))}
-              {monthDays.map((date) => {
-                const count = dayEntries(date).length;
-                return (
-                  <button key={date} type="button" className={`mobile-month-day ${date === selected ? 'selected' : ''} ${date === today ? 'is-today' : ''} ${count ? 'has-entries' : ''}${holCls(date)}`} onClick={() => selectDay(date)}>
-                    <span>{day(date).getDate()}</span>
-                    {count ? <i>{count > 9 ? '9+' : count}</i> : null}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          {/* Monat: ganzer Kalender folgt dem Finger, Nachbarmonat schiebt sich herein – endlos */}
+          <SwipePager className="mobile-month-pager" onPage={(dir) => set({ date: isoDate(new Date(cur.getFullYear(), cur.getMonth() + dir, 1)), mobileDate: '' })}>
+            {(o) => {
+              const m0 = new Date(cur.getFullYear(), cur.getMonth() + o, 1),
+                mEnd = new Date(m0.getFullYear(), m0.getMonth() + 1, 0);
+              const dow = (m0.getDay() + 6) % 7,
+                off = dow < n ? dow : 0;
+              const days: string[] = [];
+              for (let d = 1; d <= mEnd.getDate(); d++) {
+                const x = new Date(m0.getFullYear(), m0.getMonth(), d, 12);
+                if ((x.getDay() + 6) % 7 < n) days.push(isoDate(x));
+              }
+              const key = isoDate(m0).slice(0, 7);
+              return (
+                <div className="mobile-month-overview">
+                  <div className="mobile-month-title">
+                    <div>
+                      <span>MONATSÜBERSICHT</span>
+                      <b>{f.monthName(m0)}</b>
+                    </div>
+                    <small>{visible.filter((a) => a.date.startsWith(key)).length} Einträge im Monat</small>
+                  </div>
+                  <div className="mobile-month-grid cal-cols" style={{ '--cols': n } as CSSProperties}>
+                    {W.slice(0, n).map((x) => (
+                      <span className="mobile-month-weekday" key={x}>
+                        {x}
+                      </span>
+                    ))}
+                    {Array.from({ length: off }, (_, i) => (
+                      <span className="mobile-month-blank" key={'mb' + i} />
+                    ))}
+                    {days.map((date) => {
+                      const count = dayEntries(date).length;
+                      return (
+                        <button key={date} type="button" className={`mobile-month-day ${o === 0 && date === selected ? 'selected' : ''} ${date === today ? 'is-today' : ''} ${count ? 'has-entries' : ''}${holCls(date)}`} onClick={() => selectDay(date)}>
+                          <span>{day(date).getDate()}</span>
+                          {count ? <i>{count > 9 ? '9+' : count}</i> : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            }}
+          </SwipePager>
           <div className="mobile-month-selected-day">
             <div className="mobile-day-head">
               <div className="mobile-agenda-heading">
@@ -1147,29 +1144,25 @@ export function Calendar({ area }: { area: Area }) {
     body = (
       <>
         <div className="mobile-agenda-view mobile-day-view">
-          {/* Wie in der Woche: die Tage der Woche, Tippen wählt den Tag, Wischen geht Tag für Tag weiter */}
-          <div className="mobile-date-strip cal-cols" style={{ '--cols': n } as CSSProperties} {...swipeBy(1)}>
-            {Array.from({ length: n }, (_, i) => isoDate(addDays(ws, i))).map((d, i) => (
-              <button key={d} type="button" className={`mobile-date-button ${d === date ? 'selected' : ''} ${d === today ? 'is-today' : ''}${holCls(d)}`} onClick={() => set({ date: d, mobileDate: d })}>
-                <small>{W[i]}</small>
-                <b>{day(d).getDate()}</b>
-                {dayEntries(d).length ? <i /> : null}
-              </button>
-            ))}
-          </div>
-          <div className="mobile-day-head">
-            <div className="mobile-agenda-heading">
-              <b>{f.fmtWithWeekday(day(date))}</b>
-              <span>{entryCount(entries.length)}</span>
-            </div>
-            {notesStrip(date, { team: true, cls: 'dn-mobile' })}
-          </div>
-          {holTag(date, 'hol-mobile')}
-          {bdays(date)}
-          {underBanner(date)}
-          <div className="mobile-agenda-list">
-            {entries.length ? entries.map((a) => agendaCard(a)) : <div className="mobile-agenda-empty">Für diesen Tag sind noch keine Dienste eingetragen.</div>}
-          </div>
+          {/* Tagesleiste wie in der Woche (wischen = Woche weiter), darunter der Tag selbst (wischen = Tag für Tag) – beides endlos */}
+          <SwipePager
+            className="mobile-date-pager"
+            onPage={(dir) => {
+              const nx = shiftIso(date, dir * 7);
+              set({ date: nx, mobileDate: nx });
+            }}
+          >
+            {(o) => dateStrip(addDays(ws, o * 7), shiftIso(date, o * 7), (d) => set({ date: d, mobileDate: d }))}
+          </SwipePager>
+          <SwipePager
+            className="mobile-day-pager"
+            onPage={(dir) => {
+              const nx = shiftIso(date, dir);
+              set({ date: nx, mobileDate: nx });
+            }}
+          >
+            {(o) => dayPanel(shiftIso(date, o), 'Für diesen Tag sind noch keine Dienste eingetragen.')}
+          </SwipePager>
         </div>
         <div className="mobile-hide-calendar day-desk">
         {holTag(date, 'hol-day')}
@@ -2461,5 +2454,82 @@ function MemberOrderDialog({ teamIds, onClose }: { teamIds: string[]; onClose: (
         </>
       )}
     </Modal>
+  );
+}
+
+/* ======================= Endlos wischen (Handy) =======================
+   Drei Seiten nebeneinander (vorher | jetzt | nachher). Die Leiste folgt dem Finger 1:1; beim Loslassen rastet sie auf
+   der Nachbarseite ein (ab ¼ Breite oder schnellem Wisch) – danach wird neu aufgebaut, und es geht endlos weiter.
+   Senkrechtes Scrollen bleibt unberührt (touch-action: pan-y). */
+function SwipePager({ className = '', onPage, children }: { className?: string; onPage: (dir: 1 | -1) => void; children: (offset: -1 | 0 | 1) => ReactNode }) {
+  const wrap = useRef<HTMLDivElement>(null);
+  const track = useRef<HTMLDivElement>(null);
+  const g = useRef<{ x: number; y: number; t: number; on: boolean; dead: boolean; dx: number } | null>(null);
+  const busy = useRef(false);
+  const moveTo = (px: number, anim: boolean) => {
+    const t = track.current;
+    if (!t) return;
+    t.style.transition = anim ? 'transform .3s cubic-bezier(.22,.8,.26,1)' : 'none';
+    t.style.transform = `translate3d(calc(-100% / 3 + ${px}px),0,0)`;
+  };
+  /* nach jedem Seitenwechsel ohne Animation wieder auf die Mitte */
+  useLayoutEffect(() => {
+    moveTo(0, false);
+    busy.current = false;
+    /* Höhe = aktuelle Seite (Nachbarseiten werden abgeschnitten, damit darunter keine Lücke entsteht) */
+    const mid = track.current?.children[1] as HTMLElement | undefined;
+    if (wrap.current && mid) wrap.current.style.height = mid.offsetHeight + 'px';
+  });
+  const reduce = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return (
+    <div
+      ref={wrap}
+      className={`swipe-pager ${className}`}
+      onTouchStart={(e) => {
+        if (busy.current) return;
+        const t = e.touches[0];
+        g.current = { x: t.clientX, y: t.clientY, t: Date.now(), on: false, dead: false, dx: 0 };
+      }}
+      onTouchMove={(e) => {
+        const s = g.current;
+        if (!s || s.dead) return;
+        const dx = e.touches[0].clientX - s.x,
+          dy = e.touches[0].clientY - s.y;
+        if (!s.on) {
+          if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) s.on = true;
+          else if (Math.abs(dy) > 8) s.dead = true;
+        }
+        if (s.on) {
+          s.dx = dx;
+          moveTo(dx, false);
+        }
+      }}
+      onTouchEnd={() => {
+        const s = g.current;
+        g.current = null;
+        if (!s?.on) return;
+        const w = wrap.current?.offsetWidth || 1;
+        const speed = Math.abs(s.dx) / Math.max(1, Date.now() - s.t);
+        if (Math.abs(s.dx) > w / 4 || (speed > 0.45 && Math.abs(s.dx) > 30)) {
+          const dir: 1 | -1 = s.dx < 0 ? 1 : -1;
+          busy.current = true;
+          if (reduce()) return onPage(dir);
+          moveTo(dir === 1 ? -w : w, true);
+          window.setTimeout(() => onPage(dir), 300);
+        } else moveTo(0, true);
+      }}
+      onTouchCancel={() => {
+        g.current = null;
+        moveTo(0, true);
+      }}
+    >
+      <div ref={track} className="swipe-track">
+        {([-1, 0, 1] as const).map((o) => (
+          <div key={o} className="swipe-page" aria-hidden={o !== 0} inert={o !== 0}>
+            {children(o)}
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
