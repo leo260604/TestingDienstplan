@@ -925,3 +925,10 @@ body.focus-mode:not(.settings-mode) .top-tools{display:none!important}
   .sidebar .brand{padding-top:clamp(6px,1.4dvh,14px);padding-bottom:clamp(6px,1.4dvh,14px)}
   .sidebar .side-info{padding-top:clamp(2px,.6dvh,6px);padding-bottom:max(6px,env(safe-area-inset-bottom))}
 }
+/* Werkzeugleiste oben als durchgehendes Band in der Farbe der Seitenleiste */
+@media (min-width:701px){
+  .main>.top-tools{position:sticky!important;top:0;right:auto;z-index:55;flex:none;justify-content:flex-end;height:56px;padding:0 20px;background:var(--sidebar);border-bottom:1px solid var(--line)}
+  .content{padding-top:14px}
+  body.settings-mode .content{padding-top:14px}
+  body.settings-mode .topbar{z-index:61}
+}
