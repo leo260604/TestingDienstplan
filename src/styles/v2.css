@@ -1262,7 +1262,7 @@ body.dark-mode .dd-nc .ca-note-ic{color:#f0c419}
 
 /* Team-Monat: heutige Markierung bündig – Zellen haben links 1px Rahmen, der Kopf nicht (kein Versatz unter dem Datum) */
 /* Zellen schneiden Überstehendes ab – für heute nicht, damit der Rahmen die 1px-Rahmenlinie links und die Zeilenlinie unten mit abdeckt */
-.tm-cell.today,.tm-cov.today{overflow:visible!important}
+.tm-cell.today,.tm-cov.today,.tm-head>div.today{overflow:visible!important}
 .tm-cell.today::after,.tm-cov.today::after{left:-1px;bottom:-1px}
 .tm-head>div.today::after{bottom:-1px}
 
