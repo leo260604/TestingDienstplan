@@ -2024,6 +2024,15 @@ function TeamMatrix(props: {
             <i className="mt-sb" style={{ '--c': '#159da8' } as CSSProperties} /> Bereitschaft
           </span>
           <span>
+            <Icon name="home" className="mt-lg-ic" /> Homeoffice
+          </span>
+          <span>
+            <Icon name="work" className="mt-lg-ic" /> Büro
+          </span>
+          <span>
+            <i className="mt-lg-note" /> Notiz
+          </span>
+          <span>
             <span className="mt-tile is-absence mini">U</span> Abwesenheit
           </span>
         </div>
