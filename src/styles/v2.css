@@ -639,7 +639,7 @@ html:hover,body:hover{scrollbar-color:var(--sb-thumb) transparent}
   .cal-tools .dp-actions-toggle>span,.cal-tools .dp-actions-toggle .dp-act-caret{display:none}
   .cal-tools .dp-actions-toggle .dp-act-ic{margin:0;width:19px;height:19px}
   .cal-tools .dp-actions-toggle .dp-filter-dot{position:absolute;top:6px;right:6px}
-  .cal-tools .tb-primary{position:fixed;z-index:40;right:max(16px,env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));flex:none;width:58px;height:58px;min-height:58px;padding:0;border-radius:18px;justify-content:center;background:var(--accent-dark);border-color:var(--accent-dark);color:#fff;box-shadow:0 10px 24px rgba(0,0,0,.32),0 2px 6px rgba(0,0,0,.2)}
+  .cal-tools .tb-primary{position:fixed;z-index:40;right:max(16px,env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));flex:none;width:58px;height:58px;min-height:58px;padding:0;border-radius:18px;justify-content:center;background:#0b7f86;border-color:#0b7f86;color:#fff;box-shadow:0 10px 24px rgba(0,0,0,.32),0 2px 6px rgba(0,0,0,.2)}
   .cal-tools .tb-primary>span{display:none}
   .cal-tools .tb-primary .ic{width:24px;height:24px;margin:0}
   .cal-tools .tb-primary:active{transform:scale(.96)}
@@ -649,7 +649,7 @@ html:hover,body:hover{scrollbar-color:var(--sb-thumb) transparent}
   /* Tagesleiste (Woche) */
   .mobile-date-strip{gap:4px;padding-bottom:12px}
   .mobile-date-button{min-height:54px;justify-content:center;border-radius:12px}
-  .mobile-date-button.selected{background:var(--accent-dark);border-color:var(--accent-dark)}
+  .mobile-date-button.selected{background:#0b7f86;border-color:#0b7f86}
   .mobile-date-button.selected small{color:#fff}
   /* Monat: ein ruhiges Raster, keine doppelten Überschriften */
   .mobile-month-title{display:none}
@@ -658,7 +658,7 @@ html:hover,body:hover{scrollbar-color:var(--sb-thumb) transparent}
   .mobile-month-day,.mobile-month-blank{height:46px}
   .mobile-month-day{border-radius:11px;font-size:14px}
   .mobile-month-day i{font-size:10px;min-width:17px;line-height:14px;background:color-mix(in srgb,var(--accent-color) 22%,transparent);color:var(--ink)}
-  .mobile-month-day.selected{background:var(--accent-dark);border-color:var(--accent-dark)}
+  .mobile-month-day.selected{background:#0b7f86;border-color:#0b7f86}
   .mobile-month-day.selected i{background:rgba(255,255,255,.28)}
   .mobile-month-selected-day{margin-top:6px;padding:0;border:0;background:transparent}
   /* Überschrift des gewählten Tages */
@@ -688,5 +688,10 @@ html:hover,body:hover{scrollbar-color:var(--sb-thumb) transparent}
   .mt-cov{font-weight:800}
   .mt-cov.ok{color:color-mix(in srgb,var(--green) 60%,var(--ink))}
   .mt-cov.low{color:color-mix(in srgb,var(--red) 55%,var(--ink))}
-  .mt-day.sel{background:var(--accent-dark)}
+  .mt-day.sel{background:#0b7f86}
+  /* Team-Ansicht ohne Kartenrand: Kopfzeile in Seitenfarbe */
+  .mobile-team-view{padding:2px 0 14px}
+  .mt-days{background:var(--bg);top:calc(56px + env(safe-area-inset-top))}
+  /* Tag: Überschrift direkt unter der Leiste */
+  .mobile-day-view>.mobile-agenda-heading{padding-top:2px}
 }
