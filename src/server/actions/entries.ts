@@ -64,6 +64,9 @@ async function insertEntries(c: Ctx, list: Entry[]): Promise<Entry[]> {
 }
 
 /* ---------------- Dienst / Bereitschaft einteilen oder bearbeiten ---------------- */
+/** Bereitschaft: Zeit je Tag automatisch nach Wochentag wählen */
+const AUTO_STANDBY = '__auto';
+
 export interface SaveDutyInput {
   area: 'Dienstplan' | 'Bereitschaft';
   team: string;
@@ -90,7 +93,11 @@ export async function saveDuty(inp: SaveDutyInput): Promise<ActionResult<{ count
     const orig = inp.editId ? c.data.entries.find((a) => a.id === inp.editId) : null;
     if (inp.editId && !orig) return fail('Der Eintrag wurde nicht gefunden.');
     if (orig && !canEditEntry(c, orig.team, orig.employee, areaOf(orig))) return fail('Du darfst diesen Eintrag nicht bearbeiten.');
-    const service = sb ? c.data.standbyTimes.find((x) => x.id === inp.serviceId) : c.data.shiftTypes.find((x) => x.id === inp.serviceId);
+    /* „Automatisch nach Wochentag“: je Tag die Bereitschaftszeit, deren Wochentage/Feiertage passen */
+    const autoSb = sb && !orig && inp.serviceId === AUTO_STANDBY;
+    const autoList = autoSb ? c.data.standbyTimes.filter((x) => standbyTimeForTeam(x, team.name, c.data.teams) && standbyRestricted(x) && !isVariableStandby(x as never)) : [];
+    if (autoSb && !autoList.length) return fail('Für dieses Team gibt es keine Bereitschaftszeiten mit festen Wochentagen – bitte eine Bereitschaftszeit auswählen.');
+    const service = autoSb ? autoList[0] : sb ? c.data.standbyTimes.find((x) => x.id === inp.serviceId) : c.data.shiftTypes.find((x) => x.id === inp.serviceId);
     if (!service) return fail(sb ? 'Für dieses Team ist noch keine Bereitschaftszeit angelegt.' : 'Bitte zuerst unter „Dienstzeiten“ eine Dienstzeit für dieses Team anlegen.');
     if (!validDateInput(inp.from) || !validDateInput(inp.to)) return fail(DATE_RANGE_MSG);
     if (inp.to < inp.from) return fail('Das Enddatum darf nicht vor dem Startdatum liegen.');
@@ -114,7 +121,17 @@ export async function saveDuty(inp: SaveDutyInput): Promise<ActionResult<{ count
     }
     /* Bereitschaft: je Tag automatisch die passende Bereitschaftszeit (z. B. Wochentage / Samstag / Feiertag) */
     const perDay = new Map<string, typeof service>();
-    if (sb && !orig && 'days' in service) {
+    if (autoSb) {
+      const bad: string[] = [];
+      for (const d of dates) {
+        const m = autoList.find((x) => standbyDayOk(x, d));
+        if (m) perDay.set(d, m);
+        else bad.push(d);
+      }
+      if (bad.length && dates.length === 1) return fail(`Für ${F.fmtWithWeekday(day(bad[0]))} ist keine passende Bereitschaftszeit angelegt.`);
+      dates = dates.filter((d) => !bad.includes(d));
+      skipped += bad.length;
+    } else if (sb && !orig && 'days' in service) {
       const sibs = standbySiblings(c.data.standbyTimes.filter((x) => standbyTimeForTeam(x, team.name, c.data.teams)), service);
       if (sibs.length > 1) {
         const bad: string[] = [];

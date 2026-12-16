@@ -44,6 +44,9 @@ export interface DutyPreset {
   edit?: Entry;
 }
 
+/** Bereitschaft: Zeit je Tag automatisch nach Wochentag (muss zum Server passen) */
+const AUTO_SB = '__auto';
+
 export function DutyDialog({ area, preset, onClose, head, modalClass = '' }: { area: 'Dienstplan' | 'Bereitschaft'; preset: DutyPreset; onClose: () => void; head?: ReactNode; modalClass?: string }) {
   const { ctx, data, user, prefs, f, run, ask, teamColor, toast } = useApp();
   const sb = area === 'Bereitschaft';
@@ -65,8 +68,13 @@ export function DutyDialog({ area, preset, onClose, head, modalClass = '' }: { a
       return '';
     }
   };
-  const initialService = edit ? services.find((s) => s.name === edit.shift)?.id || '' : lastService(team, services);
+  /* Bereitschaft „Automatisch nach Wochentag“: Zeiten mit festen Wochentagen (z. B. Mo–Fr, Sa, Feiertage) – Auswahl nicht nötig, aber möglich */
+  const autoListFor = (list: typeof services) => (sb && !edit ? list.filter((x) => 'days' in x && standbyRestricted(x as never) && !isVariableStandby(x as never)) : []);
+  const autoList = autoListFor(services);
+  const initialService = edit ? services.find((s) => s.name === edit.shift)?.id || '' : autoList.length ? AUTO_SB : lastService(team, services);
   const [serviceId, setServiceId] = useState(initialService);
+  const isAuto = serviceId === AUTO_SB && autoList.length > 0;
+  const autoFor = (iso: string) => autoList.find((x) => standbyDayOk(x as never, iso));
   const service = services.find((s) => s.id === serviceId);
   const [start, setStart] = useState(edit?.start || service?.start || '');
   const [end, setEnd] = useState(edit?.end || service?.end || '');
@@ -105,7 +113,7 @@ export function DutyDialog({ area, preset, onClose, head, modalClass = '' }: { a
   /* zusammengehörige Bereitschaftszeiten (z. B. Wochentage/Samstag/Feiertag): je Tag wird automatisch die passende eingetragen */
   const sbSibs = sb && service && 'days' in service && !edit ? standbySiblings(services as never[], service as never) : [];
   const auto = sbSibs.length > 1;
-  const dayOk = (s: typeof service, iso: string) => !sb || !s || !('days' in s) || (auto ? !!standbyForDay(sbSibs as never[], s as never, iso) : !standbyRestricted(s as never) || standbyDayOk(s as never, iso));
+  const dayOk = (s: typeof service, iso: string) => (isAuto ? !!autoFor(iso) : !sb || !s || !('days' in s) || (auto ? !!standbyForDay(sbSibs as never[], s as never, iso) : !standbyRestricted(s as never) || standbyDayOk(s as never, iso)));
   const snap = (s: typeof service, iso: string) => {
     let d = iso;
     for (let g = 0; g < 400 && d && !dayOk(s, d); g++) d = isoDate(addDays(day(d), 1));
@@ -113,6 +121,11 @@ export function DutyDialog({ area, preset, onClose, head, modalClass = '' }: { a
   };
   const pickService = (id: string) => {
     setServiceId(id);
+    if (id === AUTO_SB) {
+      setStart('');
+      setEnd('');
+      return;
+    }
     const s = services.find((x) => x.id === id);
     setStart(s?.start || '');
     setEnd(s?.end || '');
@@ -125,6 +138,22 @@ export function DutyDialog({ area, preset, onClose, head, modalClass = '' }: { a
   };
 
   const summary = useMemo(() => {
+    if (employee && isAuto) {
+      if (!from || to < from) return { warn: true, title: 'Das Enddatum liegt vor dem Startdatum.', sub: '' };
+      let n = 0,
+        skip = 0;
+      const used = new Set<string>();
+      for (const d of eachDay(from, to, 367)) {
+        if (preset.only && !preset.only.includes(d)) continue;
+        const m = autoFor(d);
+        if (m) {
+          n++;
+          used.add(m.name);
+        } else skip++;
+      }
+      if (!n) return { warn: true, title: 'Für diese Tage ist keine passende Bereitschaftszeit angelegt.', sub: '' };
+      return { warn: false, title: `${n} ${n === 1 ? 'Eintrag' : 'Einträge'} · automatisch nach Wochentag`, sub: `${employee} · ${[...used].join(', ')} · ${f.fmtIsoDate(from)}${to !== from ? ' – ' + f.fmtIsoDate(to) : ''}${skip ? ` · ${skip} ${skip === 1 ? 'Tag' : 'Tage'} ohne passende Zeit ausgelassen` : ''}` };
+    }
     if (!employee || !service) return { warn: false, title: !employee ? 'Mitarbeiter auswählen' : sb ? 'Bereitschaftszeit auswählen' : 'Dienst auswählen', sub: 'Danach Zeitraum festlegen und speichern.' };
     if (!from || to < from) return { warn: true, title: 'Das Enddatum liegt vor dem Startdatum.', sub: '' };
     let n = 0,
@@ -152,22 +181,22 @@ export function DutyDialog({ area, preset, onClose, head, modalClass = '' }: { a
       title: `${edit ? (n === 1 ? 'Eintrag ändern' : `${n} Einträge ändern`) : `${n} ${n === 1 ? 'Eintrag' : 'Einträge'}`} · ${service.name}`,
       sub: `${employee} · ${st}–${en}${net} · ${f.fmtIsoDate(from)}${multi ? ' – ' + f.fmtIsoDate(to) : ''}${skip ? ` · ${skip} ${skip === 1 ? 'freier Tag' : 'freie Tage'} ausgelassen` : ''}`,
     };
-  }, [employee, service, from, to, start, end, sb, prefs.dutyDays, edit, f, team, data.teams, preset.only]);
+  }, [employee, service, from, to, start, end, sb, prefs.dutyDays, edit, f, team, data.teams, preset.only, isAuto]);
 
   const submit = async () => {
     if (!employee) return toast('Bitte einen Mitarbeiter auswählen.');
-    if (!service) return toast(sb ? 'Für dieses Team ist noch keine Bereitschaftszeit angelegt.' : 'Bitte zuerst unter „Dienstzeiten“ eine Dienstzeit für dieses Team anlegen.');
+    if (!service && !isAuto) return toast(sb ? 'Für dieses Team ist noch keine Bereitschaftszeit angelegt.' : 'Bitte zuerst unter „Dienstzeiten“ eine Dienstzeit für dieses Team anlegen.');
     if (!validDateInput(from) || !validDateInput(to || from)) return toast('Bitte ein gültiges Datum wählen.');
     // Weiche Prüfungen (Bestätigung) wie in der Browser-Version
     for (const date of eachDay(from, to || from, 367)) {
       const others = data.entries.filter((a) => a.employee === employee && a.date === date && a.id !== edit?.id);
       const abs = others.find((a) => a.isAbsence && !['Abwesend untertägig', 'Arztbesuch', 'Urlaub 1/2 Tag'].includes(a.shift));
       if (abs && !(await ask(`${employee} ist am ${f.fmtIsoDate(date)} abwesend (${abs.shift}). Trotzdem einteilen?`, 'Einteilen'))) return;
-      if (!sb && 'multi' in service && !shiftMulti(service)) {
+      if (!sb && service && 'multi' in service && !shiftMulti(service)) {
         const taken = data.entries.find((a) => a.kind === 'Dienstplan' && !a.isAbsence && a.team === team && a.date === date && a.shift === service.name && a.employee !== employee && a.id !== edit?.id);
         if (taken && !(await ask(`${service.name} ist nur einmal pro Tag vorgesehen und am ${f.fmtIsoDate(date)} bereits mit ${taken.employee} besetzt. Trotzdem einteilen?`, 'Einteilen'))) return;
       }
-      if (!sb) {
+      if (!sb && service) {
         const [ns, ne] = timeSpan({ start: start || service.start, end: end || service.end });
         const near = (o: number) => data.entries.filter((a) => a.employee === employee && a.date === isoDate(addDays(day(date), o)) && a.kind === 'Dienstplan' && !a.isAbsence && a.start && a.end && a.id !== edit?.id);
         const clash = near(-1).find((a) => timeSpan(a)[1] - 1440 > ns) || (ne > 1440 ? near(1).find((a) => timeSpan(a)[0] < ne - 1440) : undefined);
@@ -224,8 +253,9 @@ export function DutyDialog({ area, preset, onClose, head, modalClass = '' }: { a
               setEmployee('');
               const list = sb ? data.standbyTimes.filter((x) => standbyTimeForTeam(x, v, data.teams)) : data.shiftTypes.filter((x) => x.team === v);
               const id = lastService(v, list);
-              setServiceId(id);
-              const sv = list.find((x) => x.id === id);
+              const auto2 = autoListFor(list).length > 0;
+              setServiceId(auto2 ? AUTO_SB : id);
+              const sv = auto2 ? undefined : list.find((x) => x.id === id);
               setStart(sv?.start || '');
               setEnd(sv?.end || '');
             }}
@@ -244,10 +274,13 @@ export function DutyDialog({ area, preset, onClose, head, modalClass = '' }: { a
           onChange={pickService}
           placeholder={sb ? 'Bereitschaftszeit auswählen' : 'Dienst auswählen'}
           empty={sb ? 'Für dieses Team ist keine Bereitschaftszeit angelegt' : 'Keine Dienstzeiten für dieses Team angelegt'}
-          options={services.map((x) => {
-            const m = Math.round(durationHours(x.start, x.end) * 60) - (sb ? 0 : LUNCH_MIN);
-            return { value: x.id, label: x.name, sub: tRange(x as never, ' – ') + (sb ? '' : ` · ${Math.floor(m / 60)} Std.${m % 60 ? ' ' + (m % 60) + ' Min.' : ''} netto`), pic: 'icon', icon: sb ? 'moon' : 'clock', color: sb ? t?.standbyColor || '#159da8' : shiftHexColor(x.color) };
-          })}
+          options={[
+            ...(autoList.length ? [{ value: AUTO_SB, label: 'Automatisch nach Wochentag', sub: autoList.map((x) => `${standbyDaysLabel(x as never)} → ${x.name}`).join(' · '), pic: 'icon' as const, icon: 'moon', color: t?.standbyColor || '#159da8' }] : []),
+            ...services.map((x) => {
+              const m = Math.round(durationHours(x.start, x.end) * 60) - (sb ? 0 : LUNCH_MIN);
+              return { value: x.id, label: x.name, sub: tRange(x as never, ' – ') + (sb ? '' : ` · ${Math.floor(m / 60)} Std.${m % 60 ? ' ' + (m % 60) + ' Min.' : ''} netto`), pic: 'icon' as const, icon: sb ? 'moon' : 'clock', color: sb ? t?.standbyColor || '#159da8' : shiftHexColor(x.color) };
+            }),
+          ]}
         />
       </Field>
       {service && (
@@ -260,14 +293,16 @@ export function DutyDialog({ area, preset, onClose, head, modalClass = '' }: { a
         note={
           edit && series && series.count > 1
             ? `${edit.employee} hat „${edit.shift}“ hier an ${series.count} Tagen (${f.fmtIsoDate(series.from)} – ${f.fmtIsoDate(series.to)}). Speichern ändert, „Löschen“ entfernt alle Einträge im gewählten Zeitraum – für nur einen Tag den Zeitraum verkleinern oder im ⋯-Menü löschen.`
-            : auto
+            : isAuto
+              ? `Automatisch je Tag: ${autoList.map((x) => `${standbyDaysLabel(x as never)} → ${x.name}`).join(' · ')}`
+              : auto
               ? `Automatisch je Tag: ${(sbSibs as { name: string }[]).map((x) => `${standbyDaysLabel(x as never)} → ${x.name}`).join(' · ')}`
               : sb && service && standbyRestricted(service as never)
               ? `„${service.name}“ – eintragbar: ${standbyDaysLabel(service as never)}. Andere Tage sind im Kalender ausgegraut.`
               : undefined
         }
       >
-        {preset.only ? <PickedDays dates={preset.only} /> : <DateRange from={from} to={to} onFrom={setFrom} onTo={setTo} allowed={sb && service ? (iso) => dayOk(service, iso) : undefined} />}
+        {preset.only ? <PickedDays dates={preset.only} /> : <DateRange from={from} to={to} onFrom={setFrom} onTo={setTo} allowed={sb && (service || isAuto) ? (iso) => dayOk(service, iso) : undefined} />}
       </Field>
       <div className={`wp-summary ${summary.warn ? 'warn' : ''}`} aria-live="polite">
         <span className="wp-sum-ic">
