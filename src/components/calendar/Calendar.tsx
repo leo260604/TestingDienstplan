@@ -1245,8 +1245,14 @@ export function Calendar({ area }: { area: Area }) {
                 <span className="dd-nc">{noteBtn(a.employee)}</span>
                 <span className="dd-time">
                   <span className="dd-abs" data-tip={a.approval === 'pending' ? 'Warten auf Freigabe / Bestätigung' : a.approval === 'approved' ? a.approvalNote || 'Bestätigt' : undefined}>
-                    {a.shift}
-                    {a.approval === 'pending' ? '?' : ''}
+                    <span className="dd-full">
+                      {a.shift}
+                      {a.approval === 'pending' ? '?' : ''}
+                    </span>
+                    <span className="dd-short">
+                      {shiftCode(a.shift) || a.shift.slice(0, 2)}
+                      {a.approval === 'pending' ? '?' : ''}
+                    </span>
                   </span>
                 </span>
                 <span className="dd-tl is-absent" />
