@@ -1512,3 +1512,14 @@ body:not(.dark-mode) .month-team-wrap .tm-cell .note-chip{color:#8a6500}
 .month-team-wrap .tm-cell .calendar-assignment>.ca-note-ic{width:auto!important;height:auto!important;border-radius:0!important;background:none!important;color:var(--shift-fg,#fff)!important;font-size:inherit!important;display:inline-flex!important}
 .month-team-wrap .tm-cell .calendar-assignment>.ca-note-ic>*{display:none!important}
 .month-team-wrap .tm-cell .calendar-assignment>.ca-note-ic>.ic{display:block!important;width:clamp(8px,.9cqi,12px)!important;height:clamp(8px,.9cqi,12px)!important}
+
+/* Dienst mit Uhrzeit – überarbeitet: Beginn kräftig, Ende etwas zurückgenommen, kurze statt durchgehender Trennlinie,
+   gleich breite Ziffern; Homeoffice/Büro und Notiz leiser, damit die Uhrzeit führt */
+.ca-code.is-time2{font-variant-numeric:tabular-nums}
+.ca-code.is-time2>span:first-child{font-weight:800}
+.ca-code.is-time2>span+span{font-weight:600;opacity:.82}
+.month-team-wrap .tm-cell .calendar-assignment .ca-code.is-time2{gap:0!important;line-height:1.05!important}
+.month-team-wrap .tm-cell .calendar-assignment .ca-code.is-time2>span+span{border-top:0!important;margin-top:0!important;padding-top:0!important}
+.month-team-wrap .tm-cell .calendar-assignment .ca-code.is-time2>span+span::before{content:""!important;display:block;width:55%;height:1px;margin:1px auto;background:currentColor;opacity:.5;border-radius:1px}
+.month-team-wrap .tm-cell .calendar-assignment:not(.workplace-assignment)>:is(.ca-wp,.ca-note-ic){opacity:.78}
+.month-team-wrap .tm-cell .calendar-assignment:has(.is-time2){row-gap:2px!important;padding-top:3px!important;padding-bottom:3px!important}
