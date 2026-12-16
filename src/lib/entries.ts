@@ -357,11 +357,11 @@ export function readableOn(hex: string): string {
 }
 
 /** Kurzes Kürzel für einen Dienst, z. B. Frühdienst → FD, Spätdienst 2 → SD2, Rufbereitschaft Wochenende → RW */
-/** Uhrzeit kurz: „06:00–14:00“ → „6–14“, „06:30–14:00“ → „6:30–14“ */
+/** Uhrzeit als Kürzel, immer mit Minuten: „06:00–14:00“, „06:30–14:30“ */
 export function compactTime(start: string, end: string): string {
   const one = (t: string) => {
     const [h, m] = (t || '').split(':');
-    return m && m !== '00' ? `${Number(h)}:${m}` : String(Number(h));
+    return `${String(Number(h)).padStart(2, '0')}:${(m || '00').padStart(2, '0')}`;
   };
   return start && end ? `${one(start)}–${one(end)}` : '';
 }

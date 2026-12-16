@@ -632,7 +632,7 @@ function TeamEditor({ team, onClose }: { team: Team; onClose: () => void }) {
                   </span>
                   <div>
                     <b>Anzeige der Dienste</b>
-                    <small>Was im Dienstplan auf einem Dienst steht: die Bezeichnung (Kürzel, z. B. „FD“) oder die Uhrzeit (z. B. „6–14“).</small>
+                    <small>Was im Dienstplan auf einem Dienst steht: die Bezeichnung (Kürzel, z. B. „FD“) oder die Uhrzeit (z. B. „06:00–14:00“).</small>
                   </div>
                   <div className="ts-seg">
                     <Segmented<'name' | 'time'> value={d.settings.dutyLabel} options={[['name', 'Bezeichnung'], ['time', 'Uhrzeit']]} onChange={(v) => caps.settings && setS({ dutyLabel: v })} />
