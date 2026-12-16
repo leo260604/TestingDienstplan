@@ -122,7 +122,16 @@ export function Settings() {
               <Toggle on={prefs.sidebarEdge} label="Seitenleiste am linken Rand einblenden" onChange={(v) => { setPrefs({ sidebarEdge: v }); saved(); }} />
             </Row>
             <Row title="Fokusmodus als Standard" sub="Beim Öffnen direkt im Fokusmodus starten – nur Inhalt, Menü erscheint am linken Rand. Jederzeit mit F oder über den Knopf oben rechts umschaltbar">
-              <Toggle on={prefs.focusDefault} label="Fokusmodus als Standard" onChange={(v) => { setPrefs({ focusDefault: v }); saved(); }} />
+              <Toggle
+                on={prefs.focusDefault}
+                label="Fokusmodus als Standard"
+                onChange={(v) => {
+                  setPrefs({ focusDefault: v });
+                  /* sofort übernehmen, nicht erst beim nächsten Öffnen */
+                  window.dispatchEvent(new CustomEvent('dp-focus', { detail: v }));
+                  saved();
+                }}
+              />
             </Row>
           </section>
 

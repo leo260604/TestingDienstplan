@@ -129,16 +129,12 @@ export function AppShell({ children }: { children: ReactNode }) {
     window.addEventListener('dp-focus', on);
     return () => window.removeEventListener('dp-focus', on);
   }, []);
-  /* Fokusmodus bleibt beim Seitenwechsel erhalten; beim Öffnen gilt die Einstellung „Fokusmodus als Standard“ */
+  /* Beim Öffnen (auch nach Neuladen) gilt immer die Einstellung „Fokusmodus als Standard“.
+     Beim Seitenwechsel bleibt der aktuelle Zustand erhalten (die Seitenleiste wird dabei nicht neu geladen). */
   useEffect(() => {
     if (focusInit.current) return;
     focusInit.current = true;
-    let v = prefs.focusDefault;
-    try {
-      const s = sessionStorage.getItem('dp-focus');
-      if (s !== null) v = s === '1';
-    } catch {}
-    if (v) window.dispatchEvent(new CustomEvent('dp-focus', { detail: true }));
+    if (prefs.focusDefault) window.dispatchEvent(new CustomEvent('dp-focus', { detail: true }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
