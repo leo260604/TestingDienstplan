@@ -168,6 +168,19 @@ export function standbyDayOk(x: Partial<StandbyTime>, iso: string): boolean {
   return standbyDays(x).includes(wd);
 }
 
+/** Bereitschaftszeiten, die zusammengehören (gleiche Gruppe bzw. gleicher Name vor „ - “, z. B. „Support Center - Samstag“) */
+export function standbySiblings<T extends Partial<StandbyTime> & { name: string }>(list: T[], s: T): T[] {
+  const base = (n: string) => n.split(/\s+[-–]\s+/)[0].trim().toLowerCase();
+  const sib = list.filter((x) => (s.groupId ? x.groupId === s.groupId : !x.groupId && base(x.name) === base(s.name) && /\s[-–]\s/.test(x.name)));
+  return sib.length > 1 ? sib : [s];
+}
+const sbOk = (x: Partial<StandbyTime>, iso: string) => !standbyRestricted(x) || standbyDayOk(x, iso);
+/** Passende Bereitschaftszeit für einen Tag: die gewählte, sonst die zusammengehörige, die laut Wochentag/Feiertag passt */
+export function standbyForDay<T extends Partial<StandbyTime> & { name: string }>(siblings: T[], s: T, iso: string): T | undefined {
+  if (sbOk(s, iso)) return s;
+  return siblings.find((x) => x !== s && sbOk(x, iso));
+}
+
 export function standbyWdLabel(days: number[]): string {
   const d = days.slice().sort((a, b) => a - b);
   if (d.length === 7) return 'Mo–So';

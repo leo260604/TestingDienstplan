@@ -20,7 +20,7 @@ import {
   canChangeTeamNote,
   teamNoteTeams,
   currentUserTeamNames, standbyRotationMembers, teamSettings } from '@/lib/access';
-import { isVariableStandby, sameSeries, shiftHexColor, standbyDayOk, standbyDaysLabel, standbyRestricted, standbyTimeByName, standbyTimeForTeam, TIMED_ABSENCES } from '@/lib/entries';
+import { isVariableStandby, sameSeries, shiftHexColor, standbyDayOk, standbyDaysLabel, standbyForDay, standbyRestricted, standbySiblings, standbyTimeByName, standbyTimeForTeam, TIMED_ABSENCES } from '@/lib/entries';
 import { planDutyRotation, planStandbyRotation } from '@/lib/rotation';
 import { isLockedOffice, OFFICE_LOCK_MSG, officeLockEnabled, workplaceApprovers, WP_TARGET_TEXT } from '@/lib/officeLock';
 import type { Ctx, Entry } from '@/lib/types';
@@ -112,7 +112,23 @@ export async function saveDuty(inp: SaveDutyInput): Promise<ActionResult<{ count
       if (only && !only.has(isoDate(cur))) continue;
       dates.push(isoDate(cur));
     }
-    if (sb && 'days' in service && standbyRestricted(service)) {
+    /* Bereitschaft: je Tag automatisch die passende Bereitschaftszeit (z. B. Wochentage / Samstag / Feiertag) */
+    const perDay = new Map<string, typeof service>();
+    if (sb && !orig && 'days' in service) {
+      const sibs = standbySiblings(c.data.standbyTimes.filter((x) => standbyTimeForTeam(x, team.name, c.data.teams)), service);
+      if (sibs.length > 1) {
+        const bad: string[] = [];
+        for (const d of dates) {
+          const m = standbyForDay(sibs, service, d);
+          if (m) perDay.set(d, m);
+          else bad.push(d);
+        }
+        if (bad.length && dates.length === 1) return fail(`Für ${F.fmtWithWeekday(day(bad[0]))} ist keine passende Bereitschaftszeit angelegt.`);
+        dates = dates.filter((d) => !bad.includes(d));
+        skipped += bad.length;
+      }
+    }
+    if (sb && 'days' in service && standbyRestricted(service) && !perDay.size) {
       const bad = dates.filter((d) => !standbyDayOk(service, d));
       if (bad.length && dates.length === 1) return fail(`„${service.name}“ ist nur an diesen Tagen möglich: ${standbyDaysLabel(service)}.`);
       dates = dates.filter((d) => !bad.includes(d));
@@ -141,7 +157,13 @@ export async function saveDuty(inp: SaveDutyInput): Promise<ActionResult<{ count
     }
     const group = sb ? c.data.standbyGroups.find((g) => g.id === (service as { groupId?: string }).groupId) : null;
     const color = sb ? team.standbyColor || '#159da8' : shiftHexColor(service.color || 'teal');
-    const items: Entry[] = dates.map((date) => ({ id: '', kind: inp.area, team: team.name, employee: person.name, shift: service.name, groupId: group?.id || '', groupName: group?.name || '', start, end, color, date }));
+    const items: Entry[] = dates.map((date) => {
+      const svc = perDay.get(date) || service;
+      if (svc === service) return { id: '', kind: inp.area, team: team.name, employee: person.name, shift: service.name, groupId: group?.id || '', groupName: group?.name || '', start, end, color, date };
+      const g = c.data.standbyGroups.find((x) => x.id === (svc as { groupId?: string }).groupId);
+      const v = isVariableStandby(svc as never);
+      return { id: '', kind: inp.area, team: team.name, employee: person.name, shift: svc.name, groupId: g?.id || '', groupName: g?.name || '', start: v ? start : svc.start, end: v ? end : svc.end, color, date };
+    });
     const detail = `${person.name} · ${service.name} ${start}–${end} · ${F.fmtIsoDate(dates[0])}${dates.length > 1 ? ' – ' + F.fmtIsoDate(dates[dates.length - 1]) + ' (' + dates.length + ' Tage)' : ''}`;
     if (orig) {
       // bestehende Einträge im Zeitraum ändern (IDs bleiben erhalten), fehlende Tage ergänzen, übrige entfernen

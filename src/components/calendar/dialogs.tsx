@@ -14,7 +14,9 @@ import {
   shiftMulti,
   standbyDayOk,
   standbyDaysLabel,
+  standbyForDay,
   standbyRestricted,
+  standbySiblings,
   standbyTimeAllTeams,
   standbyTimeForTeam,
   standbyTimeTeams,
@@ -100,7 +102,10 @@ export function DutyDialog({ area, preset, onClose, head, modalClass = '' }: { a
   };
 
   /* Bereitschaft mit festen Wochentagen: andere Tage sind im Kalender ausgegraut (wie bisher) */
-  const dayOk = (s: typeof service, iso: string) => !sb || !s || !('days' in s) || !standbyRestricted(s as never) || standbyDayOk(s as never, iso);
+  /* zusammengehörige Bereitschaftszeiten (z. B. Wochentage/Samstag/Feiertag): je Tag wird automatisch die passende eingetragen */
+  const sbSibs = sb && service && 'days' in service && !edit ? standbySiblings(services as never[], service as never) : [];
+  const auto = sbSibs.length > 1;
+  const dayOk = (s: typeof service, iso: string) => !sb || !s || !('days' in s) || (auto ? !!standbyForDay(sbSibs as never[], s as never, iso) : !standbyRestricted(s as never) || standbyDayOk(s as never, iso));
   const snap = (s: typeof service, iso: string) => {
     let d = iso;
     for (let g = 0; g < 400 && d && !dayOk(s, d); g++) d = isoDate(addDays(day(d), 1));
@@ -133,7 +138,7 @@ export function DutyDialog({ area, preset, onClose, head, modalClass = '' }: { a
       if (!sb && wd >= 5 && !weOk && !(edit && edit.date === d)) skip++;
       else if (preset.only && !sb && isHoliday(d)) skip++;
       else if (preset.only) n++;
-      else if ((!sb && isHoliday(d)) || (sb && 'days' in service && !standbyDayOk(service, d))) skip++;
+      else if ((!sb && isHoliday(d)) || (sb && !dayOk(service, d))) skip++;
       else n++;
     }
     const st = start || service.start,
@@ -255,7 +260,9 @@ export function DutyDialog({ area, preset, onClose, head, modalClass = '' }: { a
         note={
           edit && series && series.count > 1
             ? `${edit.employee} hat „${edit.shift}“ hier an ${series.count} Tagen (${f.fmtIsoDate(series.from)} – ${f.fmtIsoDate(series.to)}). Speichern ändert, „Löschen“ entfernt alle Einträge im gewählten Zeitraum – für nur einen Tag den Zeitraum verkleinern oder im ⋯-Menü löschen.`
-            : sb && service && standbyRestricted(service as never)
+            : auto
+              ? `Automatisch je Tag: ${(sbSibs as { name: string }[]).map((x) => `${standbyDaysLabel(x as never)} → ${x.name}`).join(' · ')}`
+              : sb && service && standbyRestricted(service as never)
               ? `„${service.name}“ – eintragbar: ${standbyDaysLabel(service as never)}. Andere Tage sind im Kalender ausgegraut.`
               : undefined
         }
