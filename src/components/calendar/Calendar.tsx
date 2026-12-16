@@ -1128,7 +1128,7 @@ export function Calendar({ area }: { area: Area }) {
     const selected = mobileDate && dates.includes(mobileDate) ? mobileDate : dates.includes(isoDate(cur)) ? isoDate(cur) : dates[0];
     body = (
       <>
-        <div key="week-grid" className="week-grid compact-week cal-cols mobile-hide-calendar" style={{ '--cols': n } as CSSProperties}>
+        <div key="week-grid" className={`week-grid compact-week cal-cols mobile-hide-calendar${isDuty && !onlyConflicts ? ' has-tn-row' : ''}`} style={{ '--cols': n } as CSSProperties}>
           {dates.map((date, i) => (
             <div key={'h' + date} className={`day-head ${date === today ? 'today' : ''}${holCls(date)}${wkCls(date)}`} data-calendar-day={date} onContextMenu={(e) => cellCtx(e, date)}>
               {W[i]}
@@ -1138,9 +1138,17 @@ export function Calendar({ area }: { area: Area }) {
               {holTag(date)}
             </div>
           ))}
+          {/* Eigene, fixe Zeile für Teamnotizen (auch wenn leer – „+ Notiz“ erscheint beim Darüberfahren) */}
+          {isDuty &&
+            !onlyConflicts &&
+            dates.map((date) => (
+              <div key={'tn' + date} className={`week-tn-cell ${date === today ? 'today' : ''}${holCls(date)}${wkCls(date)}`} data-calendar-day={date} onContextMenu={(e) => cellCtx(e, date)}>
+                {notesStrip(date, { team: true, personal: false, cls: 'dn-week-tn' })}
+              </div>
+            ))}
           {dates.map((date) => (
             <div key={date} className={`week-day-cell ${date === today ? 'today' : ''}${holCls(date)}${wkCls(date)}${dropCls(date)}${inRange(date) ? ' workplace-range-selected' : ''}`} data-calendar-day={date} {...dropProps(date)} {...rangeProps(date)} onContextMenu={(e) => cellCtx(e, date)}>
-              {notesStrip(date, { team: true })}
+              {notesStrip(date, {})}
               {dayEntries(date).length ? dayStack(date) : <span className="calendar-empty">—</span>}
             </div>
           ))}
@@ -1728,7 +1736,7 @@ export function Calendar({ area }: { area: Area }) {
         const sc = wg?.parentElement as HTMLElement | null;
         if (wg && sc) {
           wg.style.flex = 'none';
-          wg.style.gridTemplateRows = 'auto auto';
+          wg.style.gridTemplateRows = wg.classList.contains('has-tn-row') ? 'auto auto auto' : 'auto auto';
           const natural = Math.max(wg.offsetHeight, 160);
           const h = card.offsetHeight - sc.clientHeight + natural + 2;
           if (h < card.offsetHeight) card.style.height = h + 'px';

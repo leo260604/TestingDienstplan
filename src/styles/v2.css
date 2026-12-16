@@ -1289,3 +1289,13 @@ body.dark-mode .dd-nc .ca-note-ic{color:#f0c419}
 .dd-ticks>span:last-child{transform:translateX(-100%)}
 .dd-ticks>span.is-minor{display:none}
 @container ddlist (min-width:1000px){.dd-ticks>span.is-minor{display:inline}}
+/* Wochenansicht PC: eigene, fixe Zeile für Teamnotizen */
+.week-grid.has-tn-row{grid-template-rows:auto auto 1fr}
+@media(min-width:901px){.calendar-scroll>.week-grid.has-tn-row{grid-template-rows:auto auto 1fr}}
+@media(min-width:901px){body.cal-fit .calendar-scroll>.week-grid.has-tn-row{grid-template-rows:auto auto minmax(0,1fr)}}
+.week-tn-cell{position:relative;min-height:34px;padding:5px 6px;border-left:1px solid var(--line-2);border-bottom:1px solid var(--line);min-width:0;display:flex;align-items:center}
+.week-tn-cell>.day-notes{margin:0;width:100%}
+.week-tn-cell>.day-notes>.dn-add{opacity:0;align-self:center;background:var(--surface)}
+.week-tn-cell:hover>.day-notes>.dn-add,.week-tn-cell>.day-notes>.dn-add:focus-visible{opacity:.9}
+.week-tn-cell>.day-notes>.dn-add:hover{opacity:1;background:var(--accent-soft)}
+.week-tn-cell>.day-notes:not(.is-empty)>.dn-add{position:absolute;right:5px;top:50%;transform:translateY(-50%);z-index:3;margin:0}
