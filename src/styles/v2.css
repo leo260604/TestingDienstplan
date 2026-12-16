@@ -1273,3 +1273,12 @@ body.dark-mode .dd-nc .ca-note-ic{color:#f0c419}
 /* letzte Zeile: alte Innenschatten-Markierung (saß 1px versetzt) aus, unten mit dem Rahmen abschließen */
 .tm-row:last-child>.tm-cell.today{box-shadow:none!important}
 .tm-row:last-child>.tm-cell.today::after{bottom:0;border-bottom:2px solid var(--accent-color)}
+/* PC-Tagesansicht: Dienst-Bezeichnung in fester Spalte (kürzere mittig), Uhrzeit immer in einer Reihe daneben */
+.dd-time{display:grid;grid-template-columns:var(--dd-codew,34px) auto;column-gap:14px;justify-items:start}
+.dd-time>.dd-code{justify-self:center;max-width:100%}
+.dd-axis,.dd-row{grid-template-columns:150px 44px 150px minmax(120px,1fr) 136px 28px}
+@container ddlist (min-width:1150px){
+  .dd-axis,.dd-row{grid-template-columns:150px 44px 230px minmax(120px,1fr) 136px 28px}
+  .dd-time{--dd-codew:110px}
+  .dd-code{max-width:110px}
+}
