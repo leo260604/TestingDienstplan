@@ -11,7 +11,7 @@ import { WeekTemplatesDialog } from './templates';
 import { NoteDialog, NoteTip, NotesPopup, TeamNoteDialog, TeamNotesPopup, noteKey } from './notes';
 import { addDays, day, durationHours, isoDate, isoWeek, weekStart } from '@/lib/dates';
 import { holidayName, isHoliday } from '@/lib/holidays';
-import { buildWpIndex, computeConflicts, distinctShiftColors, entryColor, isVariableStandby, readableOn, shiftCode, tRange } from '@/lib/entries';
+import { buildWpIndex, compactTime, computeConflicts, distinctShiftColors, entryColor, isVariableStandby, readableOn, shiftCode, tRange } from '@/lib/entries';
 import {
   absenceTeams,
   areaOf,
@@ -658,11 +658,14 @@ export function Calendar({ area }: { area: Area }) {
         </span>
       );
     });
+  /* Teamregel „Anzeige der Dienste“: Kürzel oder kurze Uhrzeit (z. B. „6–14“) */
+  const timeLabel = (a: Entry) => a.kind === 'Dienstplan' && !a.isAbsence && !!a.start && !!a.end && teamSettings(data.teams.find((t) => t.name === a.team)).dutyLabel === 'time';
+  const codeOf = (a: Entry) => (timeLabel(a) ? compactTime(a.start || '', a.end || '') : shiftCode(a.shift));
   const dayCard = (a: Item, standby?: Entry[]) => {
     if (a.kind === 'NotizGruppe') return noteStub(a);
     const c = conflicts.has(a.id);
     const drag = movable(a);
-    const code = !a.isAbsence && a.kind !== 'Arbeitsort' ? shiftCode(a.shift) : '';
+    const code = !a.isAbsence && a.kind !== 'Arbeitsort' ? codeOf(a as Entry) : '';
     return (
       <div
         key={a.id}
@@ -703,7 +706,7 @@ export function Calendar({ area }: { area: Area }) {
           <span className="ca-shift ca-shift-row ca-code-only">
             {code ? <span className="ca-code">{code}</span> : <span className="ca-shift-name">{a.shift}</span>}
             {/* Team-Ansicht: ausgeschriebener Dienst, wenn der Eintrag breit genug ist */}
-            {code && <span className="ca-full">{a.shift}</span>}
+            {code && <span className="ca-full">{timeLabel(a as Entry) ? tRange(a as Entry) : a.shift}</span>}
             {sbChips(standby)}
           </span>
         ) : (
@@ -782,7 +785,7 @@ export function Calendar({ area }: { area: Area }) {
         <div className="mobile-agenda-content">
           {a.kind === 'Bereitschaft' && isDuty && <span className="standby-indicator">◷ Bereitschaft</span>}
           <b>
-            {!a.isAbsence && a.kind !== 'Arbeitsort' && <span className="ca-code">{shiftCode(a.shift)}</span>}
+            {!a.isAbsence && a.kind !== 'Arbeitsort' && <span className="ca-code">{codeOf(a)}</span>}
             {a.shift}
           </b>
           <span>
@@ -1167,7 +1170,7 @@ export function Calendar({ area }: { area: Area }) {
                         {/* Bei genug Platz ausgeschrieben, sonst Kürzel (Dienst beim Darüberfahren) */}
                         <span className="dd-code" data-tip={a.shift}>
                           <span className="dd-full">{a.shift}</span>
-                          <span className="dd-short">{shiftCode(a.shift)}</span>
+                          <span className="dd-short">{codeOf(a)}</span>
                         </span>
                         {a.start}–{a.end}
                       </span>
@@ -2338,7 +2341,7 @@ function TeamMatrix(props: {
   /* Handy: Wochenübersicht + Details zum gewählten Tag */
   const selDay = props.mobileDate && dates.includes(props.mobileDate) ? props.mobileDate : dates.includes(today) ? today : dates[0];
   /* Kompakte Wochenübersicht je Team (wie bisher): Abdeckung pro Tag, je Person ein Feld mit Dienstkürzel */
-  const abbr = (a: Entry) => (a.isAbsence ? String(a.shift || '').charAt(0).toUpperCase() || 'A' : shiftCode(a.shift));
+  const abbr = (a: Entry) => (a.isAbsence ? String(a.shift || '').charAt(0).toUpperCase() || 'A' : a.kind === 'Dienstplan' && a.start && a.end && teamSettings(data.teams.find((t) => t.name === a.team)).dutyLabel === 'time' ? compactTime(a.start, a.end) : shiftCode(a.shift));
   const legendMap = new Map<string, string>();
   const tileFor = (items: Entry[]) => {
     const duty = items.find((a) => a.kind === 'Dienstplan' && !a.isAbsence),

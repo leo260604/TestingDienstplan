@@ -625,6 +625,20 @@ function TeamEditor({ team, onClose }: { team: Team; onClose: () => void }) {
                   </label>
                 </div>
               </section>
+              <section className="ts-block">
+                <div className="ts-block-head">
+                  <span className="ts-ic">
+                    <Icon name="clock" />
+                  </span>
+                  <div>
+                    <b>Anzeige der Dienste</b>
+                    <small>Was im Dienstplan auf einem Dienst steht: die Bezeichnung (Kürzel, z. B. „FD“) oder die Uhrzeit (z. B. „6–14“).</small>
+                  </div>
+                  <div className="ts-seg">
+                    <Segmented<'name' | 'time'> value={d.settings.dutyLabel} options={[['name', 'Bezeichnung'], ['time', 'Uhrzeit']]} onChange={(v) => caps.settings && setS({ dutyLabel: v })} />
+                  </div>
+                </div>
+              </section>
               <SelfRule icon="cal" label="Dienste selbst eintragen" desc="Wer eigene Dienste im Dienstplan anlegen und bearbeiten darf." name="selfDuty" mode={d.settings.selfDuty} ids={d.settings.selfDutyIds} onMode={(selfDuty) => setS({ selfDuty })} onIds={(selfDutyIds) => setS({ selfDutyIds })} mem={mem} color={d.color} editable={caps.settings} />
               <SelfRule icon="moon" label="Bereitschaft selbst eintragen" desc="Wer eigene Bereitschaften anlegen und bearbeiten darf." name="selfStandby" mode={d.settings.selfStandby} ids={d.settings.selfStandbyIds} onMode={(selfStandby) => setS({ selfStandby })} onIds={(selfStandbyIds) => setS({ selfStandbyIds })} mem={mem} color={d.color} editable={caps.settings} />
               <section className="ts-block">

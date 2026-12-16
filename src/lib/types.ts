@@ -49,6 +49,8 @@ export interface TeamSettings {
   officeLock: boolean;
   /** Dienste am Samstag und Sonntag erlaubt (sonst bleiben Wochenenden immer frei) */
   weekendDuty: boolean;
+  /** Anzeige der Dienste im Kalender: Bezeichnung (Kürzel) oder Uhrzeit */
+  dutyLabel: 'name' | 'time';
   selfDuty: SelfMode;
   selfDutyIds: string[];
   selfStandby: SelfMode;

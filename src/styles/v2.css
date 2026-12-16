@@ -1452,3 +1452,7 @@ body.dark-mode .tm-cell.has-work.is-holiday:not(.is-weekend){background-color:co
 .lp-chip.lp-c0{fill:#2f4a8f}.lp-chip.lp-c1{fill:#159da8}.lp-chip.lp-c2{fill:#4d7fd6}
 .lp-label{font-size:calc((12.5px) * var(--fs,1));font-weight:700}
 .lp-opt.on .lp-label{color:var(--accent-color)}
+
+/* Uhrzeit als Kürzel („6–14“): nie umbrechen, in engen Spalten etwas kleiner statt abgeschnitten */
+.calendar-assignment .ca-code{white-space:nowrap}
+.month-team-wrap .tm-cell .calendar-assignment .ca-code{max-width:100%;overflow:hidden;text-overflow:clip;letter-spacing:-.02em}

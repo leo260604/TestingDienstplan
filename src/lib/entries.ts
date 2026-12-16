@@ -357,9 +357,22 @@ export function readableOn(hex: string): string {
 }
 
 /** Kurzes Kürzel für einen Dienst, z. B. Frühdienst → FD, Spätdienst 2 → SD2, Rufbereitschaft Wochenende → RW */
+/** Uhrzeit kurz: „06:00–14:00“ → „6–14“, „06:30–14:00“ → „6:30–14“ */
+export function compactTime(start: string, end: string): string {
+  const one = (t: string) => {
+    const [h, m] = (t || '').split(':');
+    return m && m !== '00' ? `${Number(h)}:${m}` : String(Number(h));
+  };
+  return start && end ? `${one(start)}–${one(end)}` : '';
+}
+
 export function shiftCode(name: string): string {
   const n = (name || '').trim();
   if (!n) return '•';
+  /* Dienst heißt wie eine Uhrzeit (z. B. „06:00 - 14:00“): kurze Uhrzeit statt „::06“ */
+  const tm = n.match(/(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})/);
+  if (tm) return compactTime(tm[1], tm[2]);
+  if (/^\d{1,2}:\d{2}$/.test(n)) return compactTime(n, n).split('–')[0];
   if (n === 'Homeoffice') return 'HO';
   if (n === 'Büro') return 'BÜ';
   const digits = (n.match(/\d+/g) || []).join('').slice(0, 2);

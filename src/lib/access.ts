@@ -19,6 +19,7 @@ export function teamSettings(t?: Team | null): TeamSettings {
     swap: v.swap !== false,
     officeLock: v.officeLock !== false,
     weekendDuty: v.weekendDuty === true,
+    dutyLabel: v.dutyLabel === 'time' ? 'time' : 'name',
     selfDuty: mode(v.selfDuty),
     selfDutyIds: ids(v.selfDutyIds),
     selfStandby: mode(v.selfStandby),
