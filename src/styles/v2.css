@@ -1365,3 +1365,5 @@ body.dp-ctrl .team-matrix .tm-cell{cursor:cell}
 body.dark-mode{--hol-deep:#6e1526}
 .week-day-cell.is-holiday,.month-cell.is-holiday,.tm-cell.is-holiday,.day-head.is-holiday,.tm-head>div.is-holiday{background-image:repeating-linear-gradient(45deg,color-mix(in srgb,var(--hol) 26%,transparent) 0 4px,color-mix(in srgb,var(--hol-deep) 34%,transparent) 4px 10px)!important}
 body.dark-mode :is(.week-day-cell,.month-cell,.tm-cell,.day-head,.tm-head>div).is-holiday{background-image:repeating-linear-gradient(45deg,color-mix(in srgb,var(--hol) 32%,transparent) 0 4px,color-mix(in srgb,var(--hol-deep) 55%,transparent) 4px 10px)!important}
+/* PC-Tagesansicht: „Kein Dienst“ in derselben Spalte wie die Dienste (mittig), als zurückhaltendes graues Feld */
+.dd-code.dd-code-none{background:var(--surface-3);color:var(--muted);font-weight:650;box-shadow:inset 0 0 0 1px var(--line)}
