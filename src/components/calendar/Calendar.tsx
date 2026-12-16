@@ -954,7 +954,10 @@ export function Calendar({ area }: { area: Area }) {
     const on = (e: KeyboardEvent) => {
       const held = e.ctrlKey || e.metaKey;
       b.classList.toggle('dp-ctrl', held);
-      if (e.key === 'Escape' && dayPickRef.current) setPick(null);
+      if (e.key === 'Escape' && dayPickRef.current) {
+        dayPickRef.current = null;
+        setPick(null);
+      }
       /* Strg losgelassen: Fenster für die markierten Tage öffnen */
       if (!held && e.type === 'keyup' && dayPickRef.current?.dates.length) {
         const p = dayPickRef.current;
