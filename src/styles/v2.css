@@ -1389,3 +1389,8 @@ body.dp-picking .workplace-range-selected{outline:2px solid #fff!important;outli
 body.dp-picking:not(.dark-mode) .workplace-range-selected{outline-color:#000!important;background:color-mix(in srgb,#000 8%,transparent)!important}
 /* Feiertag im Kopf (Datum oben): keine Streifen – rotes Datum und Tag reichen; Streifen nur in der Spalte darunter */
 .day-head.is-holiday,.tm-head>div.is-holiday,body.dark-mode .day-head.is-holiday,body.dark-mode .tm-head>div.is-holiday{background-image:none!important}
+/* Team-Ansicht: Dienst und Bereitschaft nebeneinander, gleich groß – Zellenhöhe bleibt */
+@media(min-width:701px){
+  .view-team .tm-row:not(.tm-head):not(.tm-team) .tm-cell:has(>.standby-assignment):has(>.calendar-assignment:not(.standby-assignment)){grid-auto-flow:column;grid-template-rows:minmax(0,1fr);grid-auto-rows:minmax(0,1fr);grid-auto-columns:minmax(0,1fr);gap:4px}
+  .view-team .tm-row:not(.tm-head):not(.tm-team) .tm-cell:has(>.standby-assignment):has(>.calendar-assignment:not(.standby-assignment))>.calendar-assignment{min-width:0;padding-left:6px;padding-right:6px}
+}
