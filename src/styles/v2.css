@@ -1435,3 +1435,19 @@ body.dark-mode :is(.week-day-cell,.month-cell,.tm-cell).is-holiday.is-weekend{ba
   .calendar-scroll>.team-matrix-scroll .tm-cell .calendar-assignment .ca-code-only>.ca-code{display:none}
   .calendar-scroll>.team-matrix-scroll .tm-cell .calendar-assignment .ca-code-only>.ca-full{display:inline-block}
 }
+
+/* Einstellungen: Monatsansicht mit Vorschau wählen */
+.layout-pick{display:flex;gap:10px;flex-wrap:wrap}
+.lp-opt{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 8px 7px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--muted);cursor:pointer;font:inherit;transition:border-color .15s,box-shadow .15s,color .15s}
+.lp-opt:hover{border-color:color-mix(in srgb,var(--accent-color) 50%,var(--line));color:var(--ink)}
+.lp-opt.on{border-color:var(--accent-color);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent-color) 22%,transparent);color:var(--ink)}
+.lp-opt:focus-visible{outline:2px solid var(--accent-color);outline-offset:2px}
+.lp-prev{width:120px;height:72px;display:block}
+.lp-frame{fill:var(--surface-2,var(--surface));stroke:var(--line)}
+.lp-head{fill:color-mix(in srgb,var(--ink) 28%,transparent)}
+.lp-cell{fill:color-mix(in srgb,var(--ink) 6%,transparent)}
+.lp-we{fill:color-mix(in srgb,var(--accent-color) 16%,transparent)}
+.lp-av{fill:color-mix(in srgb,var(--accent-color) 55%,transparent)}
+.lp-chip.lp-c0{fill:#2f4a8f}.lp-chip.lp-c1{fill:#159da8}.lp-chip.lp-c2{fill:#4d7fd6}
+.lp-label{font-size:calc((12.5px) * var(--fs,1));font-weight:700}
+.lp-opt.on .lp-label{color:var(--accent-color)}

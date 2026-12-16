@@ -83,7 +83,7 @@ export function Settings() {
               <Segmented value={prefs.standbyDays} options={[[5, 'Mo–Fr'], [6, 'Mo–Sa'], [7, 'Mo–So']]} onChange={(v) => { setPrefs({ standbyDays: v }); saved(); }} />
             </Row>
             <Row title="Monatsansicht im Dienstplan" sub="Kalender = Wochen untereinander · Team = alle Mitarbeiter als Zeilen, jeder Tag des Monats als Spalte (am Handy immer Kalender)">
-              <Segmented value={prefs.monthLayout || 'calendar'} options={[['calendar', 'Kalender'], ['team', 'Team']]} onChange={(v) => { setPrefs({ monthLayout: v }); saved(); }} />
+              <LayoutPick value={prefs.monthLayout || 'calendar'} onChange={(v) => { setPrefs({ monthLayout: v }); saved(); }} />
             </Row>
             {/* nur bei der Kalender-Monatsansicht sinnvoll */}
             {(prefs.monthLayout || 'calendar') === 'calendar' && (
@@ -258,6 +258,57 @@ export function Settings() {
       </div>
       {cockpit && <CockpitDialog onClose={() => setCockpit(false)} onSave={(u) => run(setCockpitLink(u))} />}
     </>
+  );
+}
+
+/** Monatsansicht wählen – mit kleiner Vorschau, wie es aussehen wird */
+function LayoutPick({ value, onChange }: { value: 'calendar' | 'team'; onChange: (v: 'calendar' | 'team') => void }) {
+  const opts: ['calendar' | 'team', string][] = [
+    ['calendar', 'Kalender'],
+    ['team', 'Team'],
+  ];
+  return (
+    <div className="layout-pick" role="radiogroup" aria-label="Monatsansicht im Dienstplan">
+      {opts.map(([k, label]) => (
+        <button key={k} type="button" role="radio" aria-checked={value === k} className={`lp-opt${value === k ? ' on' : ''}`} onClick={() => onChange(k)}>
+          <svg viewBox="0 0 120 72" aria-hidden="true" className="lp-prev">
+            <rect x="0.5" y="0.5" width="119" height="71" rx="7" className="lp-frame" />
+            {k === 'calendar' ? (
+              <>
+                {[0, 1, 2, 3, 4, 5, 6].map((c) => (
+                  <rect key={'h' + c} x={8 + c * 15} y="7" width="12" height="4" rx="1.5" className="lp-head" />
+                ))}
+                {[0, 1, 2, 3].map((r) =>
+                  [0, 1, 2, 3, 4, 5, 6].map((c) => (
+                    <g key={r + '-' + c}>
+                      <rect x={8 + c * 15} y={15 + r * 14} width="12" height="11" rx="2" className={c > 4 ? 'lp-we' : 'lp-cell'} />
+                      {c < 5 && <rect x={9.5 + c * 15} y={17 + r * 14} width="9" height="3" rx="1.5" className={`lp-chip lp-c${(r + c) % 3}`} />}
+                      {c < 5 && (r + c) % 2 === 0 && <rect x={9.5 + c * 15} y={21.5 + r * 14} width="7" height="3" rx="1.5" className={`lp-chip lp-c${(r + c + 1) % 3}`} />}
+                    </g>
+                  )),
+                )}
+              </>
+            ) : (
+              <>
+                {Array.from({ length: 14 }, (_, c) => (
+                  <rect key={'h' + c} x={30 + c * 6.2} y="7" width="4.6" height="4" rx="1" className="lp-head" />
+                ))}
+                {[0, 1, 2, 3, 4].map((r) => (
+                  <g key={r}>
+                    <circle cx="11" cy={19 + r * 11} r="3.2" className="lp-av" />
+                    <rect x="16" y={17.5 + r * 11} width="10" height="3" rx="1.5" className="lp-head" />
+                    {Array.from({ length: 14 }, (_, c) => (
+                      <rect key={c} x={30 + c * 6.2} y={15.5 + r * 11} width="4.6" height="7" rx="1.2" className={c % 7 > 4 ? 'lp-we' : `lp-chip lp-c${(r + Math.floor(c / 3)) % 3}`} />
+                    ))}
+                  </g>
+                ))}
+              </>
+            )}
+          </svg>
+          <span className="lp-label">{label}</span>
+        </button>
+      ))}
+    </div>
   );
 }
 
