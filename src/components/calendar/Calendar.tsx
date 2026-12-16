@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { useSearchParams } from 'next/navigation';
 import { useApp } from '../AppProvider';
 import { useShell } from '../shell/AppShell';
-import { Avatar, DayPickerPop, Dot, Icon, InfoDialog, Modal, ModalActions, MonthPickerPop, Segmented, TeamFilter, useClientDate } from '../ui';
+import { Avatar, DayPickerPop, Dot, Icon, InfoDialog, Modal, ModalActions, MonthPickerPop, Segmented, TeamFilter, Toggle, useClientDate } from '../ui';
 import { AbsenceDialog, DutyDialog, DutyRotationDialog, StandbyRotationDialog, WorkplaceDialog, type DutyPreset } from './dialogs';
 import { WeekTemplatesDialog } from './templates';
 import { NoteDialog, NoteTip, NotesPopup, TeamNoteDialog, TeamNotesPopup, noteKey } from './notes';
@@ -2929,10 +2929,15 @@ function VacationDecideDialog({ entry, onClose }: { entry: Entry; onClose: () =>
               </li>
             ))}
           </ul>
-          <label className="vac-check">
-            <input type="checkbox" checked={removeDuties} onChange={(e) => setRemoveDuties(e.target.checked)} />
-            Diese Dienste beim Freigeben entfernen
-          </label>
+          <div className={`vac-remove${removeDuties ? ' on' : ''}`} onClick={() => setRemoveDuties((v) => !v)}>
+            <span className="vac-remove-txt">
+              <b>Dienste beim Freigeben entfernen</b>
+              <small>{removeDuties ? 'Die Dienste in diesem Zeitraum werden gelöscht.' : 'Die Dienste bleiben neben dem Urlaub stehen.'}</small>
+            </span>
+            <span onClick={(e) => e.stopPropagation()}>
+              <Toggle on={removeDuties} label="Dienste beim Freigeben entfernen" onChange={setRemoveDuties} />
+            </span>
+          </div>
         </div>
       )}
       <label className="vac-msg">

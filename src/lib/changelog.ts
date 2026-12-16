@@ -14,6 +14,7 @@ export const CHANGELOG: Release[] = [
     title: 'Dienstplan am Handy neu gestaltet',
     items: [
       ['neu', 'Kalender', 'Team-Monatsansicht: Zeile für Teamnotizen', 'Die Team-Monatsansicht hat jetzt wie die Team-Ansicht eine eigene Zeile „Teamnotiz“. In schmalen Spalten erscheint die Teamnotiz als gelbes Symbol, auf großen Bildschirmen mit Text. „+“ zum Hinzufügen beim Darüberfahren.'],
+      ['verbessert', 'Kalender', 'Urlaub freigeben: Schalter statt Checkbox', 'Im Freigabe-Fenster ist „Dienste beim Freigeben entfernen“ jetzt eine Schalter-Zeile im App-Stil mit kurzer Erklärung, was passiert.'],
       ['verbessert', 'Kalender', 'Urlaub freigeben auch durch die Stellvertretung', 'Urlaubsanträge können Teamleitung und Stellvertretung des Teams bestätigen oder ablehnen – auch wenn die Stellvertretung sonst die Rolle „Mitarbeiter“ hat. Den eigenen Antrag kann niemand selbst freigeben.'],
       ['verbessert', 'Kalender', 'Urlaub freigeben auch durch die Stellvertretung', 'Urlaubsanträge können Teamleitung und Stellvertretung des Teams bestätigen oder ablehnen – auch wenn die Stellvertretung sonst die Rolle „Mitarbeiter“ hat. Den eigenen Antrag kann niemand selbst freigeben.'],
       ['verbessert', 'Kalender', 'Urlaubsanträge sichtbarer', 'Im Dienstplan steht „Urlaub?“, in schmalen Feldern „U?“. Teamleitung und Stellvertretung werden jetzt beide benachrichtigt und sehen oben im Dienstplan einen Hinweis mit allen offenen Urlaubsanträgen – ein Klick öffnet die Freigabe.'],

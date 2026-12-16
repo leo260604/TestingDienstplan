@@ -1617,3 +1617,15 @@ body.dark-mode .mt-tile.is-absence{background:repeating-linear-gradient(45deg,#4
 .vac-banner-item{border:1px solid color-mix(in srgb,#d69b38 60%,transparent);background:var(--surface);color:var(--ink);border-radius:999px;padding:5px 11px;font:inherit;font-size:calc((12.5px) * var(--fs,1));font-weight:600;cursor:pointer}
 .vac-banner-item:hover{background:color-mix(in srgb,#d69b38 18%,var(--surface))}
 @media (max-width:640px){.vac-banner-list{margin-left:0}}
+
+/* Urlaub freigeben: „Dienste entfernen“ als Schalter-Zeile im App-Stil statt nackter Checkbox */
+.vac-modal .vac-check{display:none}
+.vac-remove{display:flex;align-items:center;gap:14px;margin:-2px 0 16px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2,var(--surface));cursor:pointer;transition:border-color .15s,background .15s}
+.vac-remove:hover{border-color:color-mix(in srgb,var(--accent-color) 45%,var(--line))}
+.vac-remove.on{border-color:color-mix(in srgb,var(--accent-color) 55%,var(--line));background:color-mix(in srgb,var(--accent-color) 7%,var(--surface-2,var(--surface)))}
+.vac-remove-txt{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.vac-remove-txt b{font-size:calc((13.5px) * var(--fs,1));font-weight:650;color:var(--ink)}
+.vac-remove-txt small{font-size:calc((12px) * var(--fs,1));color:var(--muted);line-height:1.35}
+.vac-remove .toggle{flex:none}
+.vac-modal .vac-msg input{font-size:calc((14px) * var(--fs,1));font-weight:500}
+.vac-modal .vac-duties ul{margin-bottom:10px}
