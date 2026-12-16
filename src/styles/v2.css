@@ -1592,3 +1592,11 @@ body.dark-mode .mt-tile.is-absence{background:repeating-linear-gradient(45deg,#4
 .calendar-assignment.absence-assignment.is-pending .ca-shift{font-style:italic}
 /* Tage aus Vor-/Folgemonat: feine Linien in dieselbe Richtung wie Feiertage und Abwesenheiten (45°) */
 .month-grid.with-kw .month-cell.is-blank{background:repeating-linear-gradient(45deg,transparent 0 8px,color-mix(in srgb,var(--line) 45%,transparent) 8px 9px)}
+/* PC-Tagesansicht: Abwesenheit (z. B. Urlaub) in derselben Spalte wie die Dienste, mittig – breit ausgeschrieben, schmal als Kürzel */
+.dd-time>.dd-abs{justify-self:center;max-width:100%}
+.dd-abs .dd-full{display:none}
+@container ddlist (min-width:1150px){
+  .dd-abs{max-width:110px}
+  .dd-abs .dd-full{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dd-abs .dd-short{display:none}
+}
