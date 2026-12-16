@@ -1421,8 +1421,9 @@ body.dark-mode .tm-tn.is-weekend{background-color:color-mix(in srgb,var(--accent
 body.dark-mode .tm-cell.has-work.is-holiday:not(.is-weekend){background-color:color-mix(in srgb,var(--cell-color) 24%,var(--surface))}
 .day-head.is-holiday:not(.is-weekend),body.dark-mode .day-head.is-holiday:not(.is-weekend){background-color:var(--surface-2)}
 .tm-head>div.is-holiday:not(.is-weekend):not(.today),body.dark-mode .tm-head>div.is-holiday:not(.is-weekend):not(.today){background-color:transparent}
-:is(.week-day-cell,.month-cell,.tm-cell).is-holiday.is-weekend{background-image:repeating-linear-gradient(45deg,color-mix(in srgb,var(--hol) 26%,transparent) 0 4px,transparent 4px 10px)!important}
-body.dark-mode :is(.week-day-cell,.month-cell,.tm-cell).is-holiday.is-weekend{background-image:repeating-linear-gradient(45deg,color-mix(in srgb,var(--hol) 32%,transparent) 0 4px,transparent 4px 10px)!important}
+/* Beide Rottöne auch am Wochenende; Streifen am Fenster ausgerichtet, damit sie über alle Zellen als durchgehende Linien weiterlaufen */
+:is(.week-day-cell,.month-cell,.tm-cell,.tm-tn,.week-tn-cell).is-holiday{background-attachment:fixed!important}
+@media(hover:none){:is(.week-day-cell,.month-cell,.tm-cell,.tm-tn,.week-tn-cell).is-holiday{background-attachment:scroll!important}}
 
 /* Team-Ansicht (Woche): oben der Dienst – ausgeschrieben, wenn Platz ist, sonst Kürzel; darunter Homeoffice/Büro und Notiz; „⋯“ bleibt rechts */
 .calendar-assignment .ca-full{display:none}
