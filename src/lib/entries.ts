@@ -171,8 +171,18 @@ export function standbyDayOk(x: Partial<StandbyTime>, iso: string): boolean {
 /** Bereitschaftszeiten, die zusammengehören (gleiche Gruppe bzw. gleicher Name vor „ - “, z. B. „Support Center - Samstag“) */
 export function standbySiblings<T extends Partial<StandbyTime> & { name: string }>(list: T[], s: T): T[] {
   const base = (n: string) => n.split(/\s+[-–]\s+/)[0].trim().toLowerCase();
-  const sib = list.filter((x) => (s.groupId ? x.groupId === s.groupId : !x.groupId && base(x.name) === base(s.name) && /\s[-–]\s/.test(x.name)));
-  return sib.length > 1 ? sib : [s];
+  const dash = (n: string) => /\s[-–]\s/.test(n);
+  /* 1. gleicher Name vor „ - “ (z. B. „Support Center - …“) */
+  if (dash(s.name)) {
+    const byName = list.filter((x) => dash(x.name) && base(x.name) === base(s.name));
+    if (byName.length > 1) return byName;
+  }
+  /* 2. gleiche Gruppe – aber nur Zeiten mit festen Wochentagen (tägliche Bereitschaften würden sonst jeden Tag „passen“) */
+  if (s.groupId) {
+    const byGroup = list.filter((x) => x.groupId === s.groupId && (x === s || standbyRestricted(x)));
+    if (byGroup.length > 1) return byGroup;
+  }
+  return [s];
 }
 const sbOk = (x: Partial<StandbyTime>, iso: string) => !standbyRestricted(x) || standbyDayOk(x, iso);
 /** Passende Bereitschaftszeit für einen Tag: die gewählte, sonst die zusammengehörige, die laut Wochentag/Feiertag passt */
