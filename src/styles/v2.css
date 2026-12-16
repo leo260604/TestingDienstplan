@@ -1554,3 +1554,10 @@ body.settings-mode .sidebar-edge,body.settings-mode .app-shell.sb-peek .sidebar{
 .clash-day small{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .clash-hint{margin:10px 0 0;padding:9px 12px;border-radius:10px;background:color-mix(in srgb,#d69b38 10%,transparent);font-size:calc((12.5px) * var(--fs,1));color:var(--ink-2)}
 @media (max-width:520px){.clash-row{flex-direction:column;align-items:stretch}}
+/* Abwesenheiten: Streifen in dieselbe Richtung und gleich dünn wie bei den Feiertagen (45°, 4 px Linie, alle 10 px) */
+.calendar-assignment.absence-assignment{background:repeating-linear-gradient(45deg,var(--amber-soft) 0 4px,color-mix(in srgb,#d69b38 22%,var(--surface)) 4px 10px)}
+body.dark-mode .calendar-assignment.absence-assignment{background:repeating-linear-gradient(45deg,#3a2f1c 0 4px,#46371f 4px 10px)}
+.mt-tile.is-absence{background:repeating-linear-gradient(45deg,#f6d9a5 0 4px,#efc77f 4px 10px)!important}
+body.dark-mode .mt-tile.is-absence{background:repeating-linear-gradient(45deg,#4a3a1f 0 4px,#5a4625 4px 10px)!important}
+.lg-absence{background:repeating-linear-gradient(45deg,#fdf2df 0 4px,#f9e6c4 4px 10px)}
+.dd-tl.is-absent{background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--shift-color) 30%,transparent) 0 4px,transparent 4px 10px)}
