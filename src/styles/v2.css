@@ -1273,3 +1273,6 @@ body.dark-mode .dd-nc .ca-note-ic{color:#f0c419}
 /* letzte Zeile: alte Innenschatten-Markierung (saß 1px versetzt) aus, unten mit dem Rahmen abschließen */
 .tm-row:last-child>.tm-cell.today{box-shadow:none!important}
 .tm-row:last-child>.tm-cell.today::after{bottom:0;border-bottom:2px solid var(--accent-color)}
+
+/* Team-Monatsansicht: Kalender nur so hoch wie die Personen der Gruppe, keine leere Fläche darunter */
+@media (min-width:901px){.calendar-card:has(>.calendar-scroll>.month-team-wrap){min-height:0!important}}
