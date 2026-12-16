@@ -1540,3 +1540,5 @@ body:not(.dark-mode) .month-team-wrap .tm-cell .note-chip{color:#8a6500}
 .sx-result{margin:0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--accent-color) 8%,transparent);font-size:calc((13px) * var(--fs,1));color:var(--ink-2);line-height:1.45}
 @media (max-width:520px){.sx-pair{grid-template-columns:1fr;}.sx-arrows{justify-self:center;transform:rotate(90deg)}}
 .sx-shift:not(:has(.sx-label)){padding-right:4px}
+/* Einstellungen: kein Einblenden der Seitenleiste vom linken Rand – raus geht es immer über „Zurück zum Dashboard“ oben links */
+body.settings-mode .sidebar-edge,body.settings-mode .app-shell.sb-peek .sidebar{display:none!important}
