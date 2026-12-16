@@ -879,7 +879,7 @@ export function Calendar({ area }: { area: Area }) {
     let all = dayEntries(date);
     /* Woche: Bereitschaft wandert als Kürzel in den Dienst desselben Mitarbeiters */
     const merged = new Map<string, Entry[]>();
-    if (view === 'Woche' && isDuty) {
+    if ((view === 'Woche' || view === 'Monat') && isDuty) {
       const hostOf = (sb: Item) => all.find((x) => x.kind === 'Dienstplan' && !(x as Entry).isAbsence && x.employee === sb.employee && x.team === sb.team && ((x.start && x.end) || isVariableStandby(x as Entry)));
       const moved = new Set<string>();
       all.forEach((sb) => {
