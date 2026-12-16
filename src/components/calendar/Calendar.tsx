@@ -472,9 +472,9 @@ export function Calendar({ area }: { area: Area }) {
      Teamnotizen (für das ganze Team) und persönliche Notizen (je Person) stehen gemeinsam an einer Stelle. */
   /* Persönliche Notizen hängen am Dienst derselben Person (auch wenn der Dienst erst später eingetragen wird).
      Ohne Dienst stehen sie im Notizbereich des Tages; Teamnotizen bleiben immer dort. */
-  /* Notiz hängt am Dienst; in der Team-Ansicht ohne Dienst am Büro/Homeoffice-Eintrag (sieht dann aus wie ein Dienst) */
+  /* Notiz hängt am Dienst; in Team- und Wochenansicht ohne Dienst am Büro/Homeoffice-Eintrag (sieht dann aus wie ein Dienst) */
   const noteHostOf = (emp: string, date: string) =>
-    (byDate[date] || []).find((a) => a.employee === emp && a.kind === 'Dienstplan' && !a.isAbsence) || (view === 'Team' ? (byDate[date] || []).find((a) => a.employee === emp && a.kind === 'Arbeitsort') : undefined);
+    (byDate[date] || []).find((a) => a.employee === emp && a.kind === 'Dienstplan' && !a.isAbsence) || (view === 'Team' || view === 'Woche' ? (byDate[date] || []).find((a) => a.employee === emp && a.kind === 'Arbeitsort') : undefined);
   const notesOf = (emp: string, date: string) => (byDate[date] || []).filter((a) => a.kind === 'Notiz' && a.employee === emp);
   const cardNotes = (a: Entry, cls = '') => {
     if (!isDuty || onlyConflicts || (a.kind !== 'Dienstplan' && a.kind !== 'Arbeitsort') || a.isAbsence || noteHostOf(a.employee, a.date)?.id !== a.id) return null;
