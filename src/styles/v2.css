@@ -1360,3 +1360,8 @@ body.dp-ctrl .team-matrix .tm-cell{cursor:cell}
   .dd-st{font-size:calc((12px) * var(--fs,1));padding:3px 9px}
   .dd-time{column-gap:10px}
 }
+/* Feiertage: Streifen in die andere Richtung, etwas dünner; zwischen den (unveränderten) roten Streifen ein dunkleres Rot statt Hintergrund */
+:root{--hol-deep:#a3203a}
+body.dark-mode{--hol-deep:#6e1526}
+.week-day-cell.is-holiday,.month-cell.is-holiday,.tm-cell.is-holiday,.day-head.is-holiday,.tm-head>div.is-holiday{background-image:repeating-linear-gradient(45deg,color-mix(in srgb,var(--hol) 26%,transparent) 0 4px,color-mix(in srgb,var(--hol-deep) 34%,transparent) 4px 10px)!important}
+body.dark-mode :is(.week-day-cell,.month-cell,.tm-cell,.day-head,.tm-head>div).is-holiday{background-image:repeating-linear-gradient(45deg,color-mix(in srgb,var(--hol) 32%,transparent) 0 4px,color-mix(in srgb,var(--hol-deep) 55%,transparent) 4px 10px)!important}
