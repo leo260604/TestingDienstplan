@@ -18,6 +18,7 @@ import {
   canCreateAbsenceFor,
   canEdit,
   canEditEntry,
+  canDecideVacation,
   canManageTeam,
   canNoteFor,
   canSeeStandbyInDutyPlan,
@@ -614,7 +615,7 @@ export function Calendar({ area }: { area: Area }) {
 
   /* Offene Urlaubsanträge, die ich freigeben darf – je Antrag (zusammenhängender Zeitraum) ein Eintrag */
   const pendingVac = useMemo(() => {
-    const mayDecide = (a: Entry) => a.employee !== user.name && (['Admin', 'Abteilungsleiter'].includes(user.role) || canManageTeam(ctx, a.team));
+    const mayDecide = (a: Entry) => canDecideVacation(ctx, a.team, a.employee);
     const list = data.entries.filter((a) => a.approval === 'pending' && mayDecide(a)).sort((x, y) => x.employee.localeCompare(y.employee) || x.shift.localeCompare(y.shift) || x.date.localeCompare(y.date));
     const out: { id: string; employee: string; from: string; to: string }[] = [];
     let last: (typeof out)[number] & { shift?: string } = { id: '', employee: '', from: '', to: '' };
@@ -631,7 +632,7 @@ export function Calendar({ area }: { area: Area }) {
     const w = wp.wpFor(a);
     const items: MenuItem[] = [];
     /* Urlaub zur Freigabe: Teamleitung/Stellvertretung bestätigt oder lehnt ab */
-    if (a.approval === 'pending' && (['Admin', 'Abteilungsleiter'].includes(user.role) || canManageTeam(ctx, a.team))) items.push({ label: `${a.shift} freigeben …`, icon: 'check', run: () => setDlg({ t: 'vacation', id: a.id }) });
+    if (a.approval === 'pending' && canDecideVacation(ctx, a.team, a.employee)) items.push({ label: `${a.shift} freigeben …`, icon: 'check', run: () => setDlg({ t: 'vacation', id: a.id }) });
     if (isDuty && canNoteFor(ctx, a.employee)) items.push({ label: 'Notiz hinzufügen', icon: 'chat', run: () => setDlg({ t: 'note', date: a.date, forWho: a.employee }) });
     if (!a.isAbsence && a.kind !== 'Arbeitsort' && canEditEntry(ctx, a.team, a.employee, areaOf(a)) && (a.kind === 'Bereitschaft') === !isDuty) items.push({ label: 'Bearbeiten', icon: 'edit', run: () => setDlg({ t: 'duty', preset: { edit: a } }) });
     if (canSwapDuty(ctx, a)) items.push({ label: 'Dienst tauschen', icon: 'refresh', run: () => shell.openSwapRequest(a.id) });

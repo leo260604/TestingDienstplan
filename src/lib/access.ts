@@ -52,6 +52,15 @@ export function canManageTeam(c: Ctx, name: string): boolean {
   return c.user.role === 'Teamleiter' ? t.leaderId === c.user.id : t.deputyId === c.user.id;
 }
 
+/** Urlaubsanträge freigeben: Admin, Abteilungsleitung, die Teamleitung und die Stellvertretung des Teams –
+    unabhängig von der Rolle der Person (Stellvertretung kann auch „Mitarbeiter“ sein). Nie den eigenen Antrag. */
+export function canDecideVacation(c: Ctx, team: string, employee: string): boolean {
+  if (employee === c.user.name) return false;
+  if (['Admin', 'Abteilungsleiter'].includes(c.user.role)) return true;
+  const t = teamByName(c, team);
+  return !!t && (t.leaderId === c.user.id || t.deputyId === c.user.id);
+}
+
 export function manageableTeams(c: Ctx, area: PermArea): Team[] {
   if (!canEdit(c, area)) return [];
   return c.user.role === 'Admin' ? c.data.teams : c.data.teams.filter((t) => canManageTeam(c, t.name));

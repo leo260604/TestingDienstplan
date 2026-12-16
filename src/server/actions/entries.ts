@@ -19,7 +19,7 @@ import {
   selfEditAllowed,
   canChangeTeamNote,
   teamNoteTeams,
-  currentUserTeamNames, standbyRotationMembers, teamSettings, isVacationKind, vacationDirect } from '@/lib/access';
+  currentUserTeamNames, standbyRotationMembers, teamSettings, isVacationKind, vacationDirect, canDecideVacation } from '@/lib/access';
 import { isVariableStandby, sameSeries, shiftHexColor, standbyDayOk, standbyDaysLabel, standbyForDay, standbyRestricted, standbySiblings, standbyTimeByName, standbyTimeForTeam, TIMED_ABSENCES } from '@/lib/entries';
 import { planDutyRotation, planStandbyRotation } from '@/lib/rotation';
 import { isLockedOffice, OFFICE_LOCK_MSG, officeLockEnabled, vacationApprovers, workplaceApprovers, WP_TARGET_TEXT } from '@/lib/officeLock';
@@ -386,7 +386,7 @@ export async function decideVacation(inp: { id: string; approve: boolean; messag
   return withCtx(async (c) => {
     const a = c.data.entries.find((x) => x.id === inp.id);
     if (!a || a.approval !== 'pending') return fail('Dieser Urlaub wartet nicht (mehr) auf Freigabe.');
-    if (!['Admin', 'Abteilungsleiter'].includes(c.user.role) && !canManageTeam(c, a.team)) return fail('Nur Teamleitung oder Stellvertretung kann den Urlaub freigeben.');
+    if (!canDecideVacation(c, a.team, a.employee)) return fail('Nur Teamleitung oder Stellvertretung kann den Urlaub freigeben – den eigenen Antrag nicht.');
     /* zusammenhängender Zeitraum desselben Antrags (Lücken bis 3 Tage, z. B. Wochenende) */
     const all = c.data.entries.filter((x) => x.approval === 'pending' && x.employee === a.employee && x.shift === a.shift).sort((x, y) => x.date.localeCompare(y.date));
     const i0 = all.findIndex((x) => x.id === a.id);
