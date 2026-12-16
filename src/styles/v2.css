@@ -1486,3 +1486,6 @@ body.dark-mode .tm-cell.has-work.is-holiday:not(.is-weekend){background-color:co
 .month-team-wrap .tm-cell .note-chip{display:inline-flex!important;align-items:center;justify-content:center;width:auto;min-width:0;max-width:100%;padding:2px 3px;margin:0 auto;font-size:0;gap:0;background:color-mix(in srgb,#f4c84a 22%,transparent);border:1px solid color-mix(in srgb,#f4c84a 70%,transparent);color:#f4c84a;border-radius:6px}
 .month-team-wrap .tm-cell .note-chip .ic{width:11px;height:11px}
 body:not(.dark-mode) .month-team-wrap .tm-cell .note-chip{color:#8a6500}
+/* große Bildschirme: Uhrzeit nicht am rechten Rand anschneiden (fette Ziffern ragen sonst über die enge Box) */
+.month-team-wrap .tm-cell .calendar-assignment .ca-code.is-time2{overflow:visible!important}
+@container (min-width:1200px){.month-team-wrap .tm-cell .calendar-assignment .ca-code.is-time2{letter-spacing:0!important;padding:1px 4px!important}}
