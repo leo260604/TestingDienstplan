@@ -97,7 +97,8 @@ body.dark-mode .clip-pill{color:var(--accent-color)}
 /* ---------- Fokusmodus: nur der Plan ---------- */
 @media (min-width:701px){
   body.focus-mode:not(.settings-mode) .topbar{display:none}
-  body.focus-mode .content{padding:10px 14px 10px;max-width:none}
+  /* Einstellungen sind vom Fokusmodus ausgenommen – sonst springt die Seite beim Umschalten */
+  body.focus-mode:not(.settings-mode) .content{padding:10px 14px 10px;max-width:none}
   body.focus-mode .cal-filterbar .legend{display:none}
   body.focus-mode .calendar-shell{gap:8px}
   body.focus-mode .calendar-toolbar{margin-bottom:0}
