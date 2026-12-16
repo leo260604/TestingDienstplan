@@ -1183,7 +1183,7 @@ export function Calendar({ area }: { area: Area }) {
                   <span className="dd-nc">{noteBtn(name)}</span>
                   <span className="dd-time dd-none">Kein Dienst</span>
                   <span className="dd-tl" />
-                  <span />
+                  <span className="dd-st-empty" />
                   {w ? <EntryMenu items={menuItems(w)} /> : <span />}
                 </div>
               );
