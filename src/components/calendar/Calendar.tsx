@@ -951,11 +951,13 @@ export function Calendar({ area }: { area: Area }) {
       if (e <= s) e = 1440;
       return [s, e] as const;
     };
-    const from = Math.min(360, ...duties.map((a) => Math.floor(span(a)[0] / 60) * 60)),
-      to = Math.max(1320, ...duties.map((a) => Math.ceil(span(a)[1] / 60) * 60));
+    /* Zeitleiste immer von 04:00 bis 22:00 */
+    const from = 240,
+      to = 1320;
     const pct = (m: number) => ((Math.min(Math.max(m, from), to) - from) / (to - from)) * 100;
     const isToday = date === today && nowMin >= 0;
-    const ticks = Array.from({ length: 5 }, (_, i) => Math.round((from + ((to - from) * i) / 4) / 60));
+    /* 2-Stunden-Schritte; bei wenig Platz nur jede 4. Stunde (04, 08, 12, 16, 20) und 22 */
+    const ticks = Array.from({ length: (to - from) / 120 + 1 }, (_, i) => from / 60 + i * 2);
     /* Gruppen nach Dienst (früheste Beginnzeit zuerst), innerhalb deine Reihenfolge */
     const groups: { name: string; items: Entry[] }[] = [];
     duties.forEach((a) => {
@@ -994,7 +996,9 @@ export function Calendar({ area }: { area: Area }) {
                 <span />
                 <span className="dd-ticks">
                   {ticks.map((h, i) => (
-                    <span key={i}>{String(h % 24).padStart(2, '0')}</span>
+                    <span key={i} className={(h - from / 60) % 4 && i < ticks.length - 1 ? 'is-minor' : ''} style={{ left: ((h * 60 - from) / (to - from)) * 100 + '%' }}>
+                      {String(h % 24).padStart(2, '0')}
+                    </span>
                   ))}
                 </span>
                 <span>{isToday ? 'Status' : 'Dauer'}</span>

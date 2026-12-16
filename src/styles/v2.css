@@ -1282,3 +1282,10 @@ body.dark-mode .dd-nc .ca-note-ic{color:#f0c419}
   .dd-time{--dd-codew:110px}
   .dd-code{max-width:110px}
 }
+/* PC-Tagesansicht: Zeitachse 04–22 Uhr, Beschriftung genau über der Stunde */
+.dd-ticks{position:relative;display:block;height:1.3em}
+.dd-ticks>span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+.dd-ticks>span:first-child{transform:none}
+.dd-ticks>span:last-child{transform:translateX(-100%)}
+.dd-ticks>span.is-minor{display:none}
+@container ddlist (min-width:1000px){.dd-ticks>span.is-minor{display:inline}}
