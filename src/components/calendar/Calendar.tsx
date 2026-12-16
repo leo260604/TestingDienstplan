@@ -33,7 +33,7 @@ import {
 import { canSwapDuty, swapOpenFor } from '@/lib/swaps';
 import { isLockedOffice, officeLockEnabled } from '@/lib/officeLock';
 import { hasMinStaff, minStaffOn, staffedOn, understaffed } from '@/lib/staffing';
-import { deleteEntry, moveEntry, pasteEntries, type PasteItem } from '@/server/actions/entries';
+import { deleteEntry, moveEntry, pasteEntries, swapEntries, type PasteItem } from '@/server/actions/entries';
 import type { Entry, TeamNote } from '@/lib/types';
 
 type Area = 'Dienstplan' | 'Bereitschaft';
@@ -87,6 +87,7 @@ type Dlg =
   | { t: 'workplace'; preset: { from?: string; to?: string; type?: 'Homeoffice' | 'Büro'; employee?: string } }
   | { t: 'range'; from: string; to: string; emp?: string; team?: string; only?: string[] }
   | { t: 'order' }
+  | { t: 'swapAsk'; a: string; b: string }
   | { t: 'rotStandby' }
   | { t: 'rotDuty' }
   | { t: 'notes'; k: string }
@@ -254,6 +255,9 @@ export function Calendar({ area }: { area: Area }) {
     const target = emp || a.employee;
     if (a.date === date && target === a.employee) return;
     const fullAbs = data.entries.some((x) => x.isAbsence && x.employee === target && x.date === date && !x.start && x.shift !== 'Urlaub 1/2 Tag');
+    /* Ziel hat schon einen Dienst/eine Bereitschaft: tauschen anbieten statt Fehlermeldung */
+    const other = a.kind !== 'Arbeitsort' && !a.isAbsence ? data.entries.find((x) => x.id !== a.id && x.employee === target && x.date === date && x.kind === a.kind && !x.isAbsence) : undefined;
+    if (other && other.team === a.team) return setDlg({ t: 'swapAsk', a: a.id, b: other.id });
     if (a.kind !== 'Arbeitsort' && fullAbs && !(await ask(`${target} ist am ${f.fmtIsoDate(date)} abwesend. Trotzdem verschieben?`, 'Verschieben'))) return;
     await run(moveEntry(id, date, emp), { undo: `${a.shift} verschoben`, undoHint: true });
   };
@@ -2020,6 +2024,25 @@ export function Calendar({ area }: { area: Area }) {
       {dlg?.t === 'absence' && <AbsenceDialog onClose={() => setDlg(null)} />}
       <HoverTip />
       {dlg?.t === 'workplace' && <WorkplaceDialog preset={dlg.preset} onClose={() => setDlg(null)} />}
+      {dlg?.t === 'swapAsk' &&
+        (() => {
+          const a = data.entries.find((x) => x.id === dlg.a),
+            b = data.entries.find((x) => x.id === dlg.b);
+          if (!a || !b) return null;
+          return (
+            <SwapAskDialog
+              a={a}
+              b={b}
+              vars={shiftVars}
+              code={codeOf}
+              onClose={() => setDlg(null)}
+              onYes={async () => {
+                const r = await run(swapEntries(a.id, b.id), { undo: `${a.employee} ⇄ ${b.employee} getauscht`, undoHint: true });
+                if (r.ok) setDlg(null);
+              }}
+            />
+          );
+        })()}
       {dlg?.t === 'range' && <RangeDialog area={area} from={dlg.from} to={dlg.to} emp={dlg.emp} team={dlg.team} only={dlg.only} onClose={() => setDlg(null)} />}
       {dlg?.t === 'rotStandby' && <StandbyRotationDialog current={cur} preTeams={calTeams} onClose={() => setDlg(null)} />}
       {dlg?.t === 'rotDuty' && <DutyRotationDialog current={cur} preTeams={calTeams} onClose={() => setDlg(null)} />}
@@ -2788,6 +2811,64 @@ function CtxMenu({ x, y, title, items, onClose }: { x: number; y: number; title:
 }
 
 /* Popup nach dem Ziehen über mehrere Tage: Arbeitsort (Büro/Homeoffice) – wer den Dienstplan bearbeiten darf, kann oben auf „Dienst“ wechseln */
+/** Rückfrage beim Ziehen auf einen belegten Tag: zwei Dienste tauschen? */
+function SwapAskDialog({ a, b, vars, code, onClose, onYes }: { a: Entry; b: Entry; vars: (e: Entry) => CSSProperties; code: (e: Entry) => string; onClose: () => void; onYes: () => void }) {
+  const { f } = useApp();
+  const sb = a.kind === 'Bereitschaft';
+  const card = (e: Entry, newDate: string) => (
+    <div className="sx-card">
+      <Avatar name={e.employee} size={40} />
+      <b className="sx-name">{e.employee}</b>
+      <span className="sx-shift" style={vars(e)}>
+        <span className="sx-code">{code(e)}</span>
+        <span className="sx-label">{e.shift}</span>
+      </span>
+      <small className="sx-meta">
+        {f.fmtShortWd(day(e.date))}
+        {e.start && e.end ? ` · ${tRange(e)}` : ''}
+      </small>
+      {newDate !== e.date && <small className="sx-move">→ {f.fmtShortWd(day(newDate))}</small>}
+    </div>
+  );
+  return (
+    <Modal
+      title={sb ? 'Bereitschaften tauschen?' : 'Dienste tauschen?'}
+      sub={`${b.employee} ${sb ? 'hat an diesem Tag schon eine Bereitschaft' : 'hat an diesem Tag schon einen Dienst'}. Sollen die beiden ${sb ? 'Bereitschaften' : 'Dienste'} getauscht werden?`}
+      icon="refresh"
+      className="swap-ask-modal"
+      onClose={onClose}
+      onSubmit={onYes}
+      footer={
+        <>
+          <span />
+          <span className="wp-actions-right">
+            <button type="button" className="btn" onClick={onClose}>
+              Nein
+            </button>
+            <button type="submit" className="btn primary">
+              <Icon name="refresh" />
+              Ja, tauschen
+            </button>
+          </span>
+        </>
+      }
+    >
+      <div className="sx-pair">
+        {card(a, b.date)}
+        <span className="sx-arrows" aria-hidden="true">
+          <Icon name="refresh" />
+        </span>
+        {card(b, a.date)}
+      </div>
+      <p className="sx-result">
+        Danach: <b>{a.employee}</b> hat <b>{b.shift}</b>
+        {a.date !== b.date ? ` am ${f.fmtShortWd(day(a.date))}` : ''}, <b>{b.employee}</b> hat <b>{a.shift}</b>
+        {a.date !== b.date ? ` am ${f.fmtShortWd(day(b.date))}` : ''}.
+      </p>
+    </Modal>
+  );
+}
+
 function RangeDialog({ area, from, to, emp, team, only, onClose }: { area: 'Dienstplan' | 'Bereitschaft'; from: string; to: string; emp?: string; team?: string; only?: string[]; onClose: () => void }) {
   const { ctx } = useApp();
   const canDuty = entryTeams(ctx, 'Dienstplan').length > 0;

@@ -241,6 +241,35 @@ export async function deleteEntry(id: string): Promise<ActionResult> {
   });
 }
 
+/* ---------------- Zwei Dienste tauschen (Ziehen auf einen belegten Tag) ---------------- */
+export async function swapEntries(idA: string, idB: string): Promise<ActionResult> {
+  return withCtx(async (c) => {
+    const a = c.data.entries.find((x) => x.id === idA);
+    const b = c.data.entries.find((x) => x.id === idB);
+    if (!a || !b || a.id === b.id) return fail('Der Eintrag wurde nicht gefunden.');
+    if (a.kind !== b.kind || a.isAbsence || b.isAbsence || (a.kind !== 'Dienstplan' && a.kind !== 'Bereitschaft')) return fail('Nur Dienste bzw. Bereitschaften lassen sich tauschen.');
+    if (a.team !== b.team) return fail('Getauscht werden kann nur innerhalb desselben Teams.');
+    const area = areaOf(a);
+    if (!managesTeam(c, a.team, area) || !canEditEntry(c, a.team, a.employee, area) || !canEditEntry(c, b.team, b.employee, area)) return fail('Du darfst Einträge dieses Teams nicht bearbeiten.');
+    const pa = c.data.staff.find((p) => p.name === a.employee);
+    const pb = c.data.staff.find((p) => p.name === b.employee);
+    if (!pa || !pb) return fail('Der Mitarbeiter konnte nicht zugeordnet werden.');
+    if (a.kind === 'Dienstplan' && (isHoliday(a.date) || isHoliday(b.date)) && a.date !== b.date) return fail('An Feiertagen können keine Dienste eingetragen werden.');
+    await prisma.$transaction([
+      prisma.entry.update({ where: { id: a.id }, data: { date: isoToDate(b.date), employeeId: pb.id } }),
+      prisma.entry.update({ where: { id: b.id }, data: { date: isoToDate(a.date), employeeId: pa.id } }),
+    ]);
+    await audit(c, 'Geändert', a.kind === 'Bereitschaft' ? 'Bereitschaft' : 'Dienstplan', `${a.employee} ⇄ ${b.employee} getauscht`, {
+      title: (a.kind === 'Bereitschaft' ? 'Bereitschaften' : 'Dienste') + ' getauscht',
+      object: `${a.shift} ⇄ ${b.shift}`,
+      before: `${a.employee}: ${a.shift} (${F.fmtIsoDate(a.date)}) · ${b.employee}: ${b.shift} (${F.fmtIsoDate(b.date)})`,
+      after: `${b.employee}: ${a.shift} (${F.fmtIsoDate(b.date)}) · ${a.employee}: ${b.shift} (${F.fmtIsoDate(a.date)})`,
+    });
+    await notifyAssignments(c, [{ ...a, employee: b.employee, date: b.date }, { ...b, employee: a.employee, date: a.date }], { changed: true });
+    return ok(`${a.employee} und ${b.employee} haben getauscht.`);
+  });
+}
+
 /* ---------------- Verschieben (Drag & Drop) ---------------- */
 export async function moveEntry(id: string, date: string, employee?: string): Promise<ActionResult> {
   return withCtx(async (c) => {
