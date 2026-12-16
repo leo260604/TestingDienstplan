@@ -22,7 +22,7 @@ import {
   currentUserTeamNames, standbyRotationMembers, teamSettings, isVacationKind, vacationDirect } from '@/lib/access';
 import { isVariableStandby, sameSeries, shiftHexColor, standbyDayOk, standbyDaysLabel, standbyForDay, standbyRestricted, standbySiblings, standbyTimeByName, standbyTimeForTeam, TIMED_ABSENCES } from '@/lib/entries';
 import { planDutyRotation, planStandbyRotation } from '@/lib/rotation';
-import { isLockedOffice, OFFICE_LOCK_MSG, officeLockEnabled, workplaceApprovers, WP_TARGET_TEXT } from '@/lib/officeLock';
+import { isLockedOffice, OFFICE_LOCK_MSG, officeLockEnabled, vacationApprovers, workplaceApprovers, WP_TARGET_TEXT } from '@/lib/officeLock';
 import type { Ctx, Entry } from '@/lib/types';
 
 const T = /^\d\d:\d\d$/;
@@ -348,7 +348,7 @@ export async function createAbsence(inp: AbsenceInput): Promise<ActionResult> {
       const created = await insertEntries(c, items);
       const span = `${F.fmtIsoDate(inp.from)}${days > 1 ? ' – ' + F.fmtIsoDate(to) : ''}`;
       await audit(c, 'Erstellt', 'Abwesenheit', `${person.name} · ${inp.kind} (wartet auf Freigabe) · ${span}`);
-      const approvers = workplaceApprovers(c.data, person.id).map((id) => c.data.staff.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => !!p && p.id !== person.id);
+      const approvers = vacationApprovers(c.data, person.id).map((id) => c.data.staff.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => !!p && p.id !== person.id);
       for (const p of approvers) await notifyPerson(c, p, 'Urlaub zur Freigabe', `${person.name} möchte ${inp.kind}: ${span}${note ? ' – ' + note : ''}. Bitte im Dienstplan bestätigen oder ablehnen.`, { targetDate: inp.from });
       void created;
       return ok(`${inp.kind} eingetragen – wartet auf Freigabe durch die Teamleitung.`);

@@ -93,6 +93,21 @@ export function isLeadOrHeadFor(d: RouteData, userId: string, personId: string):
   return teamsOf(d, personId).some((t) => t.leaderId === userId || headsOf(d, t).includes(userId));
 }
 
+/** Wer einen Urlaubsantrag bekommt: Teamleitung UND Stellvertretung aller Teams der Person (nie sie selbst);
+    ohne beide die Abteilungsleitung, als letzter Rückfall die Admins. */
+export function vacationApprovers(d: RouteData, personId: string): string[] {
+  const ids = new Set<string>();
+  const exists = (id?: string | null) => !!id && id !== personId && d.staff.some((p) => p.id === id);
+  for (const t of teamsOf(d, personId)) {
+    const before = ids.size;
+    if (exists(t.leaderId)) ids.add(t.leaderId!);
+    if (exists(t.deputyId)) ids.add(t.deputyId!);
+    if (ids.size === before) headsOf(d, t).filter((id) => id !== personId).forEach((id) => ids.add(id));
+  }
+  if (!ids.size) d.staff.filter((p) => p.role === 'Admin' && p.id !== personId).forEach((p) => ids.add(p.id));
+  return [...ids];
+}
+
 /** Darf diese Person die Anfrage entscheiden? Teamleiter/Abteilungsleitung immer; die Stellvertretung (bzw. Admins als
     Rückfall) nur, wenn die Anfrage an sie ging, und nie für sich selbst. */
 export const canDecideWorkplaceRequest = (d: RouteData, userId: string, r: WorkplaceRequest) =>

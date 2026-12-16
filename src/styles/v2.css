@@ -1600,3 +1600,20 @@ body.dark-mode .mt-tile.is-absence{background:repeating-linear-gradient(45deg,#4
   .dd-abs .dd-full{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .dd-abs .dd-short{display:none}
 }
+
+/* „Urlaub?“ – ausgeschrieben, wenn Platz ist, sonst „U?“ */
+.calendar-assignment.is-pending{container-type:inline-size}
+.calendar-assignment.is-pending .ca-shift{white-space:nowrap;overflow:visible}
+.calendar-assignment .pend-short{display:none}
+@container (max-width:62px){
+  .calendar-assignment.is-pending .pend-long{display:none}
+  .calendar-assignment.is-pending .pend-short{display:inline}
+}
+/* Hinweis im Dienstplan für Teamleitung/Stellvertretung: offene Urlaubsanträge */
+.vac-banner{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#d69b38 13%,transparent);border:1px solid color-mix(in srgb,#d69b38 50%,transparent)}
+.vac-banner-ic{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:#d69b38;color:#fff;flex:none}
+.vac-banner>b{font-size:calc((13.5px) * var(--fs,1))}
+.vac-banner-list{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.vac-banner-item{border:1px solid color-mix(in srgb,#d69b38 60%,transparent);background:var(--surface);color:var(--ink);border-radius:999px;padding:5px 11px;font:inherit;font-size:calc((12.5px) * var(--fs,1));font-weight:600;cursor:pointer}
+.vac-banner-item:hover{background:color-mix(in srgb,#d69b38 18%,var(--surface))}
+@media (max-width:640px){.vac-banner-list{margin-left:0}}

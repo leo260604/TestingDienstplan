@@ -612,6 +612,21 @@ export function Calendar({ area }: { area: Area }) {
       small
     );
 
+  /* Offene Urlaubsanträge, die ich freigeben darf – je Antrag (zusammenhängender Zeitraum) ein Eintrag */
+  const pendingVac = useMemo(() => {
+    const mayDecide = (a: Entry) => a.employee !== user.name && (['Admin', 'Abteilungsleiter'].includes(user.role) || canManageTeam(ctx, a.team));
+    const list = data.entries.filter((a) => a.approval === 'pending' && mayDecide(a)).sort((x, y) => x.employee.localeCompare(y.employee) || x.shift.localeCompare(y.shift) || x.date.localeCompare(y.date));
+    const out: { id: string; employee: string; from: string; to: string }[] = [];
+    let last: (typeof out)[number] & { shift?: string } = { id: '', employee: '', from: '', to: '' };
+    for (const a of list) {
+      if (last.id && last.employee === a.employee && last.shift === a.shift && Math.round((day(a.date).getTime() - day(last.to).getTime()) / 864e5) <= 3) last.to = a.date;
+      else {
+        last = { id: a.id, employee: a.employee, from: a.date, to: a.date, shift: a.shift };
+        out.push(last);
+      }
+    }
+    return out;
+  }, [data.entries, user, ctx]);
   const menuItems = (a: Entry): MenuItem[] => {
     const w = wp.wpFor(a);
     const items: MenuItem[] = [];
@@ -732,9 +747,17 @@ export function Calendar({ area }: { area: Area }) {
           <>
             <span className="ca-shift">
               {code && codeView(code)}
-              {a.isAbsence ? 'Abwesenheit: ' : ''}
-              {a.shift}
-              {(a as Entry).approval === 'pending' ? '?' : ''}
+              {(a as Entry).approval === 'pending' ? (
+                <>
+                  <span className="pend-long">{a.shift}?</span>
+                  <span className="pend-short">{String(a.shift).charAt(0).toUpperCase()}?</span>
+                </>
+              ) : (
+                <>
+                  {a.isAbsence ? 'Abwesenheit: ' : ''}
+                  {a.shift}
+                </>
+              )}
             </span>
             {a.start && a.end ? <span className="ca-time">{tRange(a)}</span> : isVariableStandby(a) ? <span className="ca-time">variabel</span> : null}
           </>
@@ -807,6 +830,7 @@ export function Calendar({ area }: { area: Area }) {
           <b>
             {!a.isAbsence && a.kind !== 'Arbeitsort' && <span className="ca-code">{codeOf(a)}</span>}
             {a.shift}
+            {(a as Entry).approval === 'pending' ? '? · wartet auf Freigabe' : ''}
           </b>
           <span>
             {cardNotes(a, 'ca-note-agenda')}
@@ -1948,6 +1972,23 @@ export function Calendar({ area }: { area: Area }) {
   return (
     <>
       <div className={`calendar-shell panel standby-shell${isDuty ? ' duty-shell' : ''}`}>
+        {isDuty && pendingVac.length > 0 && (
+          <div className="vac-banner" role="status">
+            <span className="vac-banner-ic">
+              <Icon name="travel" />
+            </span>
+            <b>
+              {pendingVac.length === 1 ? '1 Urlaubsantrag wartet' : `${pendingVac.length} Urlaubsanträge warten`} auf deine Freigabe
+            </b>
+            <span className="vac-banner-list">
+              {pendingVac.map((g) => (
+                <button key={g.id} type="button" className="vac-banner-item" onClick={() => setDlg({ t: 'vacation', id: g.id })}>
+                  {g.employee} · {g.from === g.to ? f.fmtShortWd(day(g.from)) : `${f.fmtShortWd(day(g.from))} – ${f.fmtShortWd(day(g.to))}`}
+                </button>
+              ))}
+            </span>
+          </div>
+        )}
         <div className="calendar-toolbar">
           <div className={`calendar-nav nav-${view.toLowerCase()}`}>
             <button className="btn" aria-label="Zurück" onClick={() => step(-1)}>
@@ -2391,7 +2432,7 @@ function TeamMatrix(props: {
   /* Handy: Wochenübersicht + Details zum gewählten Tag */
   const selDay = props.mobileDate && dates.includes(props.mobileDate) ? props.mobileDate : dates.includes(today) ? today : dates[0];
   /* Kompakte Wochenübersicht je Team (wie bisher): Abdeckung pro Tag, je Person ein Feld mit Dienstkürzel */
-  const abbr = (a: Entry) => (a.isAbsence ? String(a.shift || '').charAt(0).toUpperCase() || 'A' : a.kind === 'Dienstplan' && a.start && a.end && teamSettings(data.teams.find((t) => t.name === a.team)).dutyLabel === 'time' ? compactTime(a.start, a.end) : shiftCode(a.shift));
+  const abbr = (a: Entry) => (a.isAbsence ? (String(a.shift || '').charAt(0).toUpperCase() || 'A') + (a.approval === 'pending' ? '?' : '') : a.kind === 'Dienstplan' && a.start && a.end && teamSettings(data.teams.find((t) => t.name === a.team)).dutyLabel === 'time' ? compactTime(a.start, a.end) : shiftCode(a.shift));
   const legendMap = new Map<string, string>();
   const tileFor = (items: Entry[]) => {
     const duty = items.find((a) => a.kind === 'Dienstplan' && !a.isAbsence),
