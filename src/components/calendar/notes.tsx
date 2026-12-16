@@ -12,6 +12,65 @@ import type { Entry, TeamNote } from '@/lib/types';
 /** Notizen einer Person an einem Tag */
 export const noteKey = (a: Pick<Entry, 'employee' | 'date'>) => a.employee + '|' + a.date;
 
+/* Einheitliche Darstellung für Notizen und Teamnotizen: gleiche Karte, gleiche Knöpfe, gleiches „hinzufügen“ und „Schließen“ */
+function NoteCard({ text, by, team, date, onEdit, onDelete, kind }: { text: string; by: string; team?: string; date: string; onEdit?: () => void; onDelete?: () => void; kind: string }) {
+  return (
+    <article className="np-item">
+      <p className="np-text">{text}</p>
+      <div className="np-meta">
+        <small className="np-by">
+          <Icon name={team ? 'users' : 'user'} />
+          <span>
+            {team && (
+              <>
+                <b>{team}</b> ·{' '}
+              </>
+            )}
+            von <b>{by}</b> · {date}
+          </span>
+        </small>
+        {(onEdit || onDelete) && (
+          <span className="np-actions">
+            {onEdit && (
+              <button type="button" className="btn small" aria-label={`${kind} bearbeiten`} onClick={onEdit}>
+                <Icon name="edit" />
+                Bearbeiten
+              </button>
+            )}
+            {onDelete && (
+              <button type="button" className="btn small ghost danger-text" aria-label={`${kind} löschen`} onClick={onDelete}>
+                <Icon name="trash" />
+                Löschen
+              </button>
+            )}
+          </span>
+        )}
+      </div>
+    </article>
+  );
+}
+
+function NotesFooter({ addLabel, onAdd, onClose }: { addLabel: string; onAdd?: () => void; onClose: () => void }) {
+  return (
+    <>
+      {onAdd && (
+        <button type="button" className="note-add-field np-add" onClick={onAdd}>
+          <Icon name="plus" />
+          <span>{addLabel}</span>
+        </button>
+      )}
+      <div className="btn-row modal-actions wp-actions">
+        <span />
+        <span className="wp-actions-right">
+          <button type="button" className="btn primary" onClick={onClose}>
+            Schließen
+          </button>
+        </span>
+      </div>
+    </>
+  );
+}
+
 export function NotesPopup({ k, onClose, onEdit, onAdd }: { k: string; onClose: () => void; onEdit: (n: Entry) => void; onAdd: (emp: string, date: string) => void }) {
   const { ctx, data, f, run, ask } = useApp();
   const i = k.lastIndexOf('|'),
@@ -23,55 +82,28 @@ export function NotesPopup({ k, onClose, onEdit, onAdd }: { k: string; onClose: 
     <Modal title={`Notizen · ${emp}`} sub={f.fmtWithWeekday(day(date))} icon="chat" className="form-dialog np-modal" onClose={onClose}>
       <div className="np-list">
         {list.map((n) => (
-          <article className="np-item" key={n.id}>
-            <p className="np-text">{n.note}</p>
-            <div className="np-meta">
-              <small className="np-by">
-                <Icon name="user" />
-                <span>
-                  von <b>{n.author || emp}</b> · {f.fmtIsoDate(n.date)}
-                </span>
-              </small>
-              {can && (
-                <span className="np-actions">
-                  <button type="button" className="btn small" onClick={() => onEdit(n)}>
-                    <Icon name="edit" />
-                    Bearbeiten
-                  </button>
-                  <button
-                    type="button"
-                    className="btn small ghost danger-text"
-                    onClick={async () => {
-                      if (await ask(`Notiz von ${emp} am ${f.fmtIsoDate(date)} wirklich löschen?`, 'Löschen')) {
-                        await run(deleteEntry(n.id));
-                        if (list.length === 1) onClose();
-                      }
-                    }}
-                  >
-                    <Icon name="trash" />
-                    Löschen
-                  </button>
-                </span>
-              )}
-            </div>
-          </article>
+          <NoteCard
+            key={n.id}
+            kind="Notiz"
+            text={n.note || ''}
+            by={n.author || emp}
+            date={f.fmtIsoDate(n.date)}
+            onEdit={can ? () => onEdit(n) : undefined}
+            onDelete={
+              can
+                ? async () => {
+                    if (await ask(`Notiz von ${emp} am ${f.fmtIsoDate(date)} wirklich löschen?`, 'Löschen')) {
+                      await run(deleteEntry(n.id));
+                      if (list.length === 1) onClose();
+                    }
+                  }
+                : undefined
+            }
+          />
         ))}
         {!list.length && <div className="empty-note">Keine Notizen.</div>}
       </div>
-      {can && (
-        <button type="button" className="note-add-field np-add" onClick={() => onAdd(emp, date)}>
-          <Icon name="plus" />
-          <span>Weitere Notiz hinzufügen</span>
-        </button>
-      )}
-      <div className="btn-row modal-actions wp-actions">
-        <span />
-        <span className="wp-actions-right">
-          <button type="button" className="btn primary" onClick={onClose}>
-            Schließen
-          </button>
-        </span>
-      </div>
+      <NotesFooter addLabel={list.length ? 'Weitere Notiz hinzufügen' : 'Notiz hinzufügen'} onAdd={can ? () => onAdd(emp, date) : undefined} onClose={onClose} />
     </Modal>
   );
 }
@@ -153,39 +185,29 @@ export function TeamNotesPopup({ date, shown, onClose, onEdit, onAdd }: { date: 
     <Modal title="Teamnotizen" sub={f.fmtWithWeekday(day(date))} icon="chat" className="form-dialog np-modal" onClose={onClose}>
       <div className="np-list">
         {list.map((n) => (
-          <article className="np-item tn-item" key={n.id}>
-            <p className="np-text">{n.text}</p>
-            <div className="np-meta">
-              <small>
-                <b>{n.team}</b> · <Icon name="user" />
-                von <b>{n.author || '—'}</b>
-              </small>
-              {canChangeTeamNote(ctx, n) && (
-                <span className="np-actions">
-                  <button type="button" className="icon-btn" aria-label="Teamnotiz bearbeiten" onClick={() => onEdit(n)}>
-                    <Icon name="edit" />
-                  </button>
-                  <button type="button" className="icon-btn danger" aria-label="Teamnotiz löschen" onClick={async () => (await ask(`Teamnotiz für ${n.team} am ${f.fmtIsoDate(n.date)} wirklich löschen?`, 'Löschen')) && run(deleteTeamNote(n.id))}>
-                    <Icon name="trash" />
-                  </button>
-                </span>
-              )}
-            </div>
-          </article>
+          <NoteCard
+            key={n.id}
+            kind="Teamnotiz"
+            text={n.text}
+            team={n.team}
+            by={n.author || '—'}
+            date={f.fmtIsoDate(n.date)}
+            onEdit={canChangeTeamNote(ctx, n) ? () => onEdit(n) : undefined}
+            onDelete={
+              canChangeTeamNote(ctx, n)
+                ? async () => {
+                    if (await ask(`Teamnotiz für ${n.team} am ${f.fmtIsoDate(n.date)} wirklich löschen?`, 'Löschen')) {
+                      await run(deleteTeamNote(n.id));
+                      if (list.length === 1) onClose();
+                    }
+                  }
+                : undefined
+            }
+          />
         ))}
         {!list.length && <div className="empty-note">Keine Teamnotizen.</div>}
       </div>
-      {allowed.some((t) => shown.has(t)) && (
-        <div className="btn-row modal-actions wp-actions">
-          <span />
-          <span className="wp-actions-right">
-            <button type="button" className="btn primary" onClick={onAdd}>
-              <Icon name="plus" />
-              Teamnotiz hinzufügen
-            </button>
-          </span>
-        </div>
-      )}
+      <NotesFooter addLabel={list.length ? 'Weitere Teamnotiz hinzufügen' : 'Teamnotiz hinzufügen'} onAdd={allowed.some((t) => shown.has(t)) ? onAdd : undefined} onClose={onClose} />
     </Modal>
   );
 }
