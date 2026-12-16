@@ -1401,3 +1401,16 @@ body.dp-picking:not(.dark-mode) .workplace-range-selected{outline-color:#000!imp
   body.cal-size-xl .view-team .tm-row:not(.tm-head):not(.tm-team) .tm-cell{height:70px;min-height:70px}
   .view-team .tm-row:not(.tm-head):not(.tm-team) .tm-name{min-height:0;padding-top:6px;padding-bottom:6px}
 }
+/* Team-Ansicht: Tag und Datum in einer Zeile; eigene, fixe Zeile für Teamnotizen */
+.tm-head b.tm-dl{display:block;font-size:calc((14px) * var(--fs,1));white-space:nowrap}
+.tm-tn-row{border-bottom:1px solid var(--line)}
+.tm-tn-label{font-size:calc((11.5px) * var(--fs,1));font-weight:650;color:var(--muted)}
+.tm-tn{position:relative;min-height:34px;padding:5px 6px;border-left:1px solid var(--line-2);display:flex;align-items:center;min-width:0}
+.tm-tn>.day-notes{margin:0;width:100%}
+.tm-tn>.day-notes>.dn-add{opacity:0;background:var(--surface)}
+.tm-tn:hover>.day-notes>.dn-add,.tm-tn>.day-notes>.dn-add:focus-visible{opacity:.9}
+.tm-tn>.day-notes>.dn-add:hover{opacity:1;background:var(--accent-soft)}
+.tm-tn.is-weekend{background-color:color-mix(in srgb,var(--accent-color) 9%,var(--surface))}
+body.dark-mode .tm-tn.is-weekend{background-color:color-mix(in srgb,var(--accent-color) 12%,var(--surface))}
+.tm-tn.today{background-color:color-mix(in srgb,var(--accent-color) 14%,var(--surface))!important}
+.tm-tn.today::after{content:"";position:absolute;inset:0 0 -1px 0;border-left:2px solid var(--accent-color);border-right:2px solid var(--accent-color);pointer-events:none;z-index:3}

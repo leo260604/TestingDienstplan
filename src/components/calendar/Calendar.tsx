@@ -2430,13 +2430,33 @@ function TeamMatrix(props: {
             <div className="tm-name">Mitarbeiter</div>
             {dates.map((date, i) => (
               <div key={date} className={`${date === today ? 'today' : ''}${[0, 6].includes(day(date).getDay()) ? ' is-weekend' : ''}${holCls(date)}${props.monthMode && day(date).getDay() === 1 ? ' wk-start' : ''}`} data-calendar-day={date} onContextMenu={(e) => props.cellCtx(e, date)} title={props.monthMode ? `${W[(day(date).getDay() + 6) % 7]} ${f.fmtShort(day(date))} · KW ${isoWeek(day(date))}` : undefined}>
-                {props.monthMode ? W[(day(date).getDay() + 6) % 7] : W[i]}
-                <b>{props.monthMode ? day(date).getDate() : f.fmtShort(day(date))}</b>
+                {props.monthMode ? (
+                  <>
+                    {W[(day(date).getDay() + 6) % 7]}
+                    <b>{day(date).getDate()}</b>
+                  </>
+                ) : (
+                  /* Tag und Datum in einer Zeile, z. B. „Mi, 16.12.“ */
+                  <b className="tm-dl">
+                    {W[i]}, {f.fmtShort(day(date))}
+                  </b>
+                )}
                 {holTag(date, 'hol-tm')}
-                {notesStrip(date, { team: true, personal: false, cls: 'dn-tm-head' })}
+                {props.monthMode && notesStrip(date, { team: true, personal: false, cls: 'dn-tm-head' })}
               </div>
             ))}
           </div>
+          {/* Eigene Zeile für Teamnotizen (auch wenn leer – „+ Notiz“ beim Darüberfahren) */}
+          {!props.monthMode && isDuty && !onlyConflicts && (
+            <div className="tm-row tm-tn-row">
+              <div className="tm-name tm-tn-label">Teamnotiz</div>
+              {dates.map((date) => (
+                <div key={'tn' + date} className={`tm-tn${date === today ? ' today' : ''}${[0, 6].includes(day(date).getDay()) ? ' is-weekend' : ''}${holCls(date)}`} data-calendar-day={date} onContextMenu={(e) => props.cellCtx(e, date)}>
+                  {notesStrip(date, { team: true, personal: false, cls: 'dn-tm-head' })}
+                </div>
+              ))}
+            </div>
+          )}
           {rows.length ? rows : <div className="empty-note">{onlyConflicts ? 'Keine Konflikte in dieser Woche. 🎉' : 'Keine Mitarbeiter für diesen Filter.'}</div>}
         </div>
       </div>
