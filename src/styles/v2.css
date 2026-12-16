@@ -1459,6 +1459,10 @@ body.dark-mode .tm-cell.has-work.is-holiday:not(.is-weekend){background-color:co
 /* Kalender-Navigation (PC): Datumsfeld immer gleich breit – in Tag, Woche, Monat und Team. Pfeile und „Heute“ verrutschen beim Weiterklicken nicht mehr. */
 @media(min-width:901px){
   .calendar-nav .cal-pick{flex:none;width:calc(290px * var(--fs,1));padding:0 8px;overflow:hidden}
+  /* je Ansicht so breit wie das längste mögliche Datum dieser Ansicht – dann fix */
+  .calendar-nav.nav-tag .cal-pick{width:calc(262px * var(--fs,1))}
+  .calendar-nav:is(.nav-woche,.nav-team,.nav-zeitleiste) .cal-pick{width:calc(250px * var(--fs,1))}
+  .calendar-nav.nav-monat .cal-pick{width:calc(150px * var(--fs,1))}
   .calendar-nav .cal-pick strong{display:block;width:100%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
 

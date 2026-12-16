@@ -1932,7 +1932,7 @@ export function Calendar({ area }: { area: Area }) {
     <>
       <div className={`calendar-shell panel standby-shell${isDuty ? ' duty-shell' : ''}`}>
         <div className="calendar-toolbar">
-          <div className="calendar-nav">
+          <div className={`calendar-nav nav-${view.toLowerCase()}`}>
             <button className="btn" aria-label="Zurück" onClick={() => step(-1)}>
               ‹
             </button>
