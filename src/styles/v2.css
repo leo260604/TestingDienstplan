@@ -1414,3 +1414,12 @@ body.dp-picking:not(.dark-mode) .workplace-range-selected{outline-color:#000!imp
 body.dark-mode .tm-tn.is-weekend{background-color:color-mix(in srgb,var(--accent-color) 12%,var(--surface))}
 .tm-tn.today{background-color:color-mix(in srgb,var(--accent-color) 14%,var(--surface))!important}
 .tm-tn.today::after{content:"";position:absolute;inset:0 0 -1px 0;border-left:2px solid var(--accent-color);border-right:2px solid var(--accent-color);pointer-events:none;z-index:3}
+/* Feiertage: keine türkise Milchfarbe mehr unter der Woche (Kopf und Spalte) – nur rote Streifen.
+   Fällt der Feiertag aufs Wochenende, bleibt die Milchfarbe wie an jedem Wochenende und scheint zwischen den roten Streifen durch. */
+:is(.week-day-cell,.month-cell,.tm-cell).is-holiday:not(.is-weekend),body.dark-mode :is(.week-day-cell,.month-cell,.tm-cell).is-holiday:not(.is-weekend){background-color:transparent;box-shadow:none}
+.tm-cell.has-work.is-holiday:not(.is-weekend){background-color:color-mix(in srgb,var(--cell-color) 16%,var(--surface))}
+body.dark-mode .tm-cell.has-work.is-holiday:not(.is-weekend){background-color:color-mix(in srgb,var(--cell-color) 24%,var(--surface))}
+.day-head.is-holiday:not(.is-weekend),body.dark-mode .day-head.is-holiday:not(.is-weekend){background-color:var(--surface-2)}
+.tm-head>div.is-holiday:not(.is-weekend):not(.today),body.dark-mode .tm-head>div.is-holiday:not(.is-weekend):not(.today){background-color:transparent}
+:is(.week-day-cell,.month-cell,.tm-cell).is-holiday.is-weekend{background-image:repeating-linear-gradient(45deg,color-mix(in srgb,var(--hol) 26%,transparent) 0 4px,transparent 4px 10px)!important}
+body.dark-mode :is(.week-day-cell,.month-cell,.tm-cell).is-holiday.is-weekend{background-image:repeating-linear-gradient(45deg,color-mix(in srgb,var(--hol) 32%,transparent) 0 4px,transparent 4px 10px)!important}
