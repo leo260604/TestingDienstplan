@@ -1461,3 +1461,10 @@ body.dark-mode .tm-cell.has-work.is-holiday:not(.is-weekend){background-color:co
   .calendar-nav .cal-pick{flex:none;width:calc(290px * var(--fs,1));padding:0 8px;overflow:hidden}
   .calendar-nav .cal-pick strong{display:block;width:100%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
+
+/* Uhrzeit mit Minuten als Kürzel: normal „6:30–14:30“ in einer Zeile, in der Team-Monatsansicht zweizeilig */
+.ca-code.is-time2{display:inline-flex;align-items:center;gap:0}
+.ca-code.is-time2>span+span::before{content:"–"}
+.month-team-wrap .tm-cell .calendar-assignment .ca-code.is-time2{flex-direction:column;line-height:1.08!important;padding:1px 1px!important;white-space:nowrap}
+.month-team-wrap .tm-cell .calendar-assignment .ca-code.is-time2>span+span::before{content:none}
+.month-team-wrap .tm-cell .calendar-assignment:has(.is-time2){padding-top:1px!important;padding-bottom:1px!important}

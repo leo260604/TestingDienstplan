@@ -661,6 +661,18 @@ export function Calendar({ area }: { area: Area }) {
   /* Teamregel „Anzeige der Dienste“: Kürzel oder kurze Uhrzeit (z. B. „6–14“) */
   const timeLabel = (a: Entry) => a.kind === 'Dienstplan' && !a.isAbsence && !!a.start && !!a.end && teamSettings(data.teams.find((t) => t.name === a.team)).dutyLabel === 'time';
   const codeOf = (a: Entry) => (timeLabel(a) ? compactTime(a.start || '', a.end || '') : shiftCode(a.shift));
+  /* Uhrzeit mit Minuten (z. B. „6:30–14:30“): in engen Spalten zweizeilig (Beginn / Ende) */
+  const codeView = (code: string) => {
+    const m = code.includes(':') ? code.match(/^(.+?)–(.+)$/) : null;
+    return m ? (
+      <span className="ca-code is-time2">
+        <span>{m[1]}</span>
+        <span>{m[2]}</span>
+      </span>
+    ) : (
+      <span className="ca-code">{code}</span>
+    );
+  };
   const dayCard = (a: Item, standby?: Entry[]) => {
     if (a.kind === 'NotizGruppe') return noteStub(a);
     const c = conflicts.has(a.id);
@@ -704,7 +716,7 @@ export function Calendar({ area }: { area: Area }) {
         ) : isDuty && !a.isAbsence && ((a.start && a.end) || isVariableStandby(a)) ? (
           /* Nur das Kürzel – Dienstname und Dienstzeit beim Darüberfahren */
           <span className="ca-shift ca-shift-row ca-code-only">
-            {code ? <span className="ca-code">{code}</span> : <span className="ca-shift-name">{a.shift}</span>}
+            {code ? codeView(code) : <span className="ca-shift-name">{a.shift}</span>}
             {/* Team-Ansicht: ausgeschriebener Dienst, wenn der Eintrag breit genug ist */}
             {code && <span className="ca-full">{timeLabel(a as Entry) ? tRange(a as Entry) : a.shift}</span>}
             {sbChips(standby)}
@@ -712,7 +724,7 @@ export function Calendar({ area }: { area: Area }) {
         ) : (
           <>
             <span className="ca-shift">
-              {code && <span className="ca-code">{code}</span>}
+              {code && codeView(code)}
               {a.isAbsence ? 'Abwesenheit: ' : ''}
               {a.shift}
             </span>
