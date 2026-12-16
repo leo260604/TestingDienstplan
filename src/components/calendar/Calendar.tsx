@@ -991,6 +991,26 @@ export function Calendar({ area }: { area: Area }) {
     groups.sort((x, y) => Math.min(...x.items.map((a) => toMin(a.start))) - Math.min(...y.items.map((a) => toMin(a.start))));
     const members = new Set(shownTeams.flatMap((t) => t.memberIds));
     const staffed = new Set(duties.map((a) => a.employee)).size;
+    /* Alle Mitarbeiter des Teams stehen in der Liste – auch ohne Dienst (für Notiz, Büro/Homeoffice, Abwesenheit) */
+    const busy = new Set([...duties, ...absents].map((a) => a.employee));
+    const idle = data.staff
+      .filter((p) => members.has(p.id) && !busy.has(p.name) && (member === 'Alle Mitarbeiter' || p.name === member))
+      .map((p) => p.name)
+      .sort((a, b) => a.localeCompare(b, 'de'));
+    const rowNames = new Set([...busy, ...idle]);
+    const rest = others.filter((a) => !((a.kind === 'Arbeitsort' || a.kind === 'NotizGruppe' || a.kind === 'Notiz') && rowNames.has(a.employee)));
+    const wpOf = (name: string) => data.entries.find((a) => a.kind === 'Arbeitsort' && a.date === date && a.employee === name);
+    const noteBtn = (name: string) => {
+      const ns = notesOf(name, date);
+      if (!ns.length || !isDuty || onlyConflicts) return null;
+      const k = name + '|' + date;
+      return (
+        <button type="button" className="ca-note-ic dd-note" data-notes-open={k} aria-label={`${ns.length === 1 ? 'Notiz' : ns.length + ' Notizen'} von ${name} anzeigen`} onClick={(e) => { e.stopPropagation(); setDlg({ t: 'notes', k }); }}>
+          <Icon name="chat" />
+          {ns.length > 1 && <i>{ns.length}</i>}
+        </button>
+      );
+    };
     const status = (a: Entry) => {
       const [s, e] = span(a);
       if (!isToday) return <span className="dd-st is-dur">{fmtLeft(e - s)}</span>;
@@ -1009,10 +1029,10 @@ export function Calendar({ area }: { area: Area }) {
             {members.size > 0 && <span className={`dd-cov ${staffed >= members.size ? 'ok' : 'low'}`}>{staffed} von {members.size} besetzt</span>}
           </div>
           {holTag(date, 'hol-day')}
-          {notesStrip(date, { team: true, cls: 'dn-day' })}
+          {notesStrip(date, { team: true, personal: !rowNames.size, cls: 'dn-day' })}
           {bdays(date)}
           <div className={`day-assignment-list dd-list${dropCls(date)}`} data-calendar-day={date} {...dropProps(date)} onContextMenu={(e) => cellCtx(e, date)}>
-            {duties.length + absents.length > 0 && (
+            {duties.length + absents.length + idle.length > 0 && (
               <div className="dd-axis">
                 <span />
                 <span />
@@ -1070,6 +1090,33 @@ export function Calendar({ area }: { area: Area }) {
                 })}
               </Fragment>
             ))}
+            {idle.map((name) => {
+              const w = wpOf(name);
+              return (
+                <div key={'idle' + name} className="dd-row is-idle" onContextMenu={(ev) => cellCtx(ev, date, name)}>
+                  <span className="dd-who">
+                    <span className="dd-name">
+                      <b>{name}</b>
+                      <small>
+                        {w ? (
+                          <>
+                            <Icon name={w.shift === 'Homeoffice' ? 'home' : 'work'} />
+                            {w.shift}
+                          </>
+                        ) : (
+                          '–'
+                        )}
+                      </small>
+                    </span>
+                  </span>
+                  <span className="dd-nc">{noteBtn(name)}</span>
+                  <span className="dd-time dd-none">Kein Dienst</span>
+                  <span className="dd-tl" />
+                  <span />
+                  {w ? <EntryMenu items={menuItems(w)} /> : <span />}
+                </div>
+              );
+            })}
             {absents.map((a) => (
               <div key={a.id} data-entry-id={a.id} className={`dd-row is-absent${selected === a.id ? ' is-selected' : ''}`} style={shiftVars(a)} onClick={() => setSelected(a.id)} onContextMenu={(ev) => entryCtx(ev, a)}>
                 <span className="dd-who">
@@ -1078,7 +1125,7 @@ export function Calendar({ area }: { area: Area }) {
                     <small>Abwesend</small>
                   </span>
                 </span>
-                <span className="dd-nc" />
+                <span className="dd-nc">{noteBtn(a.employee)}</span>
                 <span className="dd-time">
                   <span className="dd-abs">{a.shift}</span>
                 </span>
@@ -1087,11 +1134,11 @@ export function Calendar({ area }: { area: Area }) {
                 <EntryMenu items={menuItems(a)} />
               </div>
             ))}
-            {others.length > 0 && (
+            {rest.length > 0 && (
               <>
-                {duties.length > 0 && <div className="dd-grp">Weitere Einträge</div>}
+                {rowNames.size > 0 && <div className="dd-grp">Weitere Einträge</div>}
                 <div className="dd-others">
-                  {others.map((a) => (
+                  {rest.map((a) => (
                     <div className="day-assignment-row" key={a.id}>
                       {dayCard(a)}
                     </div>
@@ -1099,7 +1146,7 @@ export function Calendar({ area }: { area: Area }) {
                 </div>
               </>
             )}
-            {!entries.length && <div className="empty-note">Für diesen Tag sind noch keine Dienste eingetragen.</div>}
+            {!entries.length && !idle.length && <div className="empty-note">Für diesen Tag sind noch keine Dienste eingetragen.</div>}
           </div>
         </div>
         <aside className="dd-side">

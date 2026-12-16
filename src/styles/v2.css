@@ -1325,3 +1325,5 @@ body.dark-mode .dd-nc .ca-note-ic{color:#f0c419}
 /* Strg/⌘ gedrückt: „+“ ausblenden, Tage per Klick/Ziehen auswählen */
 body.dp-ctrl .team-matrix .tm-add{display:none!important}
 body.dp-ctrl .team-matrix .tm-cell{cursor:cell}
+/* PC-Tagesansicht: Mitarbeiter ohne Dienst */
+.dd-time.dd-none{display:block;font-weight:500;color:var(--muted);font-size:calc((12.5px) * var(--fs,1))}
