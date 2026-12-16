@@ -471,10 +471,12 @@ export function Calendar({ area }: { area: Area }) {
      Teamnotizen (für das ganze Team) und persönliche Notizen (je Person) stehen gemeinsam an einer Stelle. */
   /* Persönliche Notizen hängen am Dienst derselben Person (auch wenn der Dienst erst später eingetragen wird).
      Ohne Dienst stehen sie im Notizbereich des Tages; Teamnotizen bleiben immer dort. */
-  const noteHostOf = (emp: string, date: string) => (byDate[date] || []).find((a) => a.employee === emp && a.kind === 'Dienstplan' && !a.isAbsence);
+  /* Notiz hängt am Dienst; in der Team-Ansicht ohne Dienst am Büro/Homeoffice-Eintrag (sieht dann aus wie ein Dienst) */
+  const noteHostOf = (emp: string, date: string) =>
+    (byDate[date] || []).find((a) => a.employee === emp && a.kind === 'Dienstplan' && !a.isAbsence) || (view === 'Team' ? (byDate[date] || []).find((a) => a.employee === emp && a.kind === 'Arbeitsort') : undefined);
   const notesOf = (emp: string, date: string) => (byDate[date] || []).filter((a) => a.kind === 'Notiz' && a.employee === emp);
   const cardNotes = (a: Entry, cls = '') => {
-    if (!isDuty || onlyConflicts || a.kind !== 'Dienstplan' || a.isAbsence || noteHostOf(a.employee, a.date)?.id !== a.id) return null;
+    if (!isDuty || onlyConflicts || (a.kind !== 'Dienstplan' && a.kind !== 'Arbeitsort') || a.isAbsence || noteHostOf(a.employee, a.date)?.id !== a.id) return null;
     const ns = notesOf(a.employee, a.date);
     if (!ns.length) return null;
     const k = noteKey(a);
@@ -710,14 +712,20 @@ export function Calendar({ area }: { area: Area }) {
         )}
         {multiTeam && foot(<small>{a.team}</small>, null)}
         {cardNotes(a)}
-        <EntryMenu items={standby?.length ? [...menuItems(a), ...standby.flatMap((sb) => menuItems(sb).map((m) => ({ ...m, label: `Bereitschaft: ${m.label}` })))] : menuItems(a)} />
+        <EntryMenu
+          items={[
+            ...(standby?.length ? [...menuItems(a), ...standby.flatMap((sb) => menuItems(sb).map((m) => ({ ...m, label: `Bereitschaft: ${m.label}` })))] : menuItems(a)),
+            /* Team-Ansicht: Büro/Homeoffice ohne Dienst verhält sich wie ein Dienst – Dienst direkt hier anlegen */
+            ...(view === 'Team' && isDuty && canAdd && a.kind === 'Arbeitsort' && !isHoliday(a.date) ? [{ label: 'Dienst anlegen', icon: 'plus', run: () => setDlg({ t: 'duty', preset: { date: a.date, team: a.team, employee: a.employee } }) }] : []),
+          ]}
+        />
       </div>
     );
   };
 
   /* Handy-Listen: Notiztext direkt im Dienst lesbar (nicht nur das Symbol); Tippen öffnet die Notizen */
   const agendaNoteText = (a: Entry) => {
-    if (!isDuty || onlyConflicts || a.kind !== 'Dienstplan' || a.isAbsence || noteHostOf(a.employee, a.date)?.id !== a.id) return null;
+    if (!isDuty || onlyConflicts || (a.kind !== 'Dienstplan' && a.kind !== 'Arbeitsort') || a.isAbsence || noteHostOf(a.employee, a.date)?.id !== a.id) return null;
     const ns = notesOf(a.employee, a.date);
     if (!ns.length) return null;
     return (
@@ -2248,7 +2256,7 @@ function TeamMatrix(props: {
           </div>
           {dates.map((date) => {
             const items = dayEntries(date).filter((a) => a.employee === p.name);
-            const canQuick = (manage || (p.id === user.id && selfEditAllowed(ctx, t.name, editArea))) && !onlyConflicts && !items.some(isWork) && (isDuty || !sbOn(t.name, date)) && !(isDuty && isHoliday(date));
+            const canQuick = (manage || (p.id === user.id && selfEditAllowed(ctx, t.name, editArea))) && !onlyConflicts && !items.some(isWork) && !(isDuty && items.some((a) => a.kind === 'Arbeitsort')) && (isDuty || !sbOn(t.name, date)) && !(isDuty && isHoliday(date));
             const work = items.find(isWork) as Entry | undefined;
             const wkEnd = [0, 6].includes(day(date).getDay());
             return (
