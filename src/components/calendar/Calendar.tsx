@@ -11,7 +11,7 @@ import { WeekTemplatesDialog } from './templates';
 import { NoteDialog, NoteTip, NotesPopup, TeamNoteDialog, TeamNotesPopup, noteKey } from './notes';
 import { addDays, day, durationHours, isoDate, isoWeek, weekStart } from '@/lib/dates';
 import { holidayName, isHoliday } from '@/lib/holidays';
-import { buildWpIndex, computeConflicts, distinctShiftColors, entryColor, isVariableStandby, readableOn, shiftCode, tRange, weekHoursOf } from '@/lib/entries';
+import { buildWpIndex, computeConflicts, distinctShiftColors, entryColor, isVariableStandby, readableOn, shiftCode, tRange } from '@/lib/entries';
 import {
   absenceTeams,
   areaOf,
@@ -2244,9 +2244,6 @@ function TeamMatrix(props: {
         </div>,
       );
     members.forEach((p) => {
-      const role = t.leaderId === p.id ? 'Teamleiter' : t.deputyId === p.id ? 'Stellvertretung' : 'Mitarbeiter';
-      const hrs = isDuty ? weekHoursOf(data.entries, p.name, ws) : 0;
-      const sbDays = dates.filter((dt) => data.entries.some((a) => a.kind === 'Bereitschaft' && a.employee === p.name && a.date === dt)).length;
       const ord = props.sortable && all.length > 1;
       rows.push(
         <div
@@ -2289,9 +2286,8 @@ function TeamMatrix(props: {
             <Avatar name={p.name} color={color} size={32} />
             <div>
               <b>{p.name}</b>
-              <small>
-                {props.monthMode ? `${dates.filter((dt) => dayEntries(dt).some((a) => a.employee === p.name && isWork(a))).length} Dienste im Monat` : `${role} · `}{props.monthMode ? '' : isDuty ? `${hrs.toLocaleString(f.locale, { maximumFractionDigits: 1 })} h/Woche` : `◷ ${sbDays} Tage`}
-              </small>
+              {/* Rolle und Stunden pro Woche nicht mehr anzeigen – nur im Monat die Anzahl der Dienste */}
+              {props.monthMode && <small>{`${dates.filter((dt) => dayEntries(dt).some((a) => a.employee === p.name && isWork(a))).length} Dienste im Monat`}</small>}
             </div>
           </div>
           {dates.map((date) => {
