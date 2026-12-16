@@ -2821,7 +2821,8 @@ function SwapAskDialog({ a, b, vars, code, onClose, onYes }: { a: Entry; b: Entr
       <b className="sx-name">{e.employee}</b>
       <span className="sx-shift" style={vars(e)}>
         <span className="sx-code">{code(e)}</span>
-        <span className="sx-label">{e.shift}</span>
+        {/* Dienstname, der selbst eine Uhrzeit ist, nicht doppelt zeigen */}
+        {!/\d{1,2}:\d{2}/.test(e.shift) && <span className="sx-label">{e.shift}</span>}
       </span>
       <small className="sx-meta">
         {f.fmtShortWd(day(e.date))}
