@@ -1345,7 +1345,7 @@ body.dp-ctrl .team-matrix .tm-cell{cursor:cell}
 /* PC-Tagesansicht: Skalierung für kleinere Bildschirme
    – Zusammenfassung rutscht unter die Liste (drei Blöcke nebeneinander)
    – Spalten werden enger, Status kompakter
-   – sehr schmal: Zeitleiste ausgeblendet, Status bleibt */
+   (kleiner wird es nicht: unter 901 px gibt es die eigene Handy-/Tablet-Ansicht) */
 .dd-desk{container:dddesk/inline-size}
 @container dddesk (max-width:1180px){
   .dd-wrap{grid-template-columns:minmax(0,1fr);gap:18px}
@@ -1359,13 +1359,4 @@ body.dp-ctrl .team-matrix .tm-cell{cursor:cell}
   .dd-axis,.dd-row{grid-template-columns:minmax(120px,150px) 28px 128px minmax(80px,1fr) 112px 24px;gap:10px}
   .dd-st{font-size:calc((12px) * var(--fs,1));padding:3px 9px}
   .dd-time{column-gap:10px}
-}
-@container ddlist (max-width:640px){
-  .dd-axis,.dd-row{grid-template-columns:minmax(110px,1fr) 26px 120px 104px 24px}
-  .dd-tl,.dd-ticks{display:none}
-  .dd-axis>span:nth-child(4){display:none}
-}
-@container ddlist (max-width:470px){
-  .dd-axis,.dd-row{grid-template-columns:minmax(0,1fr) 26px 112px 24px}
-  .dd-row>.dd-st,.dd-row>.dd-st-empty,.dd-axis>span:nth-child(5){display:none}
 }
