@@ -1308,3 +1308,12 @@ body.dark-mode .dd-nc .ca-note-ic{color:#f0c419}
 /* Team-Monatsansicht: Kalender nur so hoch wie die Personen der Gruppe, keine leere Fläche darunter */
 /* gilt auch für die normale Team-Ansicht */
 @media (min-width:901px){.calendar-card:has(>.calendar-scroll>.month-team-wrap),.calendar-card.view-team,.calendar-card:has(>.calendar-scroll>.team-matrix-scroll){min-height:0!important}}
+/* Team-Ansicht: leere Notizleiste nimmt keinen Platz mehr ein – Dienst und Bereitschaft teilen sich die Zelle sauber, mittig, ohne Überlappung */
+@media(min-width:701px){
+  .view-team .tm-row:not(.tm-head):not(.tm-team) .tm-cell>.day-notes.is-empty{position:absolute;top:4px;right:4px;margin:0;width:auto;z-index:4;pointer-events:none}
+  .view-team .tm-row:not(.tm-head):not(.tm-team) .tm-cell>.day-notes.is-empty>.dn-add{pointer-events:auto;padding:1px 7px;background:var(--surface);opacity:0}
+  .view-team .tm-row:not(.tm-head):not(.tm-team) .tm-cell:hover>.day-notes.is-empty>.dn-add,.view-team .tm-row:not(.tm-head):not(.tm-team) .tm-cell>.day-notes.is-empty>.dn-add:focus-visible{opacity:.95}
+  .view-team .tm-row:not(.tm-head):not(.tm-team) .tm-cell:has(>.calendar-assignment)>.day-notes.is-empty>.dn-add span{display:none}
+  .view-team .calendar-scroll>.team-matrix-scroll .tm-cell>.calendar-assignment{min-height:0!important}
+  .view-team .tm-row:not(.tm-head):not(.tm-team) .tm-cell:has(>.calendar-assignment+.calendar-assignment){gap:4px}
+}
