@@ -1387,3 +1387,5 @@ body:not(.dark-mode) .team-matrix .tm-cell .calendar-assignment.workplace-assign
 /* Strg-Markierung: dunkel weiß, hell schwarz */
 body.dp-picking .workplace-range-selected{outline:2px solid #fff!important;outline-offset:-2px;background:color-mix(in srgb,#fff 12%,transparent)!important}
 body.dp-picking:not(.dark-mode) .workplace-range-selected{outline-color:#000!important;background:color-mix(in srgb,#000 8%,transparent)!important}
+/* Feiertag im Kopf (Datum oben): keine Streifen – rotes Datum und Tag reichen; Streifen nur in der Spalte darunter */
+.day-head.is-holiday,.tm-head>div.is-holiday,body.dark-mode .day-head.is-holiday,body.dark-mode .tm-head>div.is-holiday{background-image:none!important}
