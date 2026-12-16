@@ -55,6 +55,11 @@ export interface TeamSettings {
   selfDutyIds: string[];
   selfStandby: SelfMode;
   selfStandbyIds: string[];
+  /** Urlaub selbst eintragen (ohne Freigabe); sonst geht eine Anfrage an Teamleitung/Stellvertretung */
+  selfVacation: SelfMode;
+  selfVacationIds: string[];
+  /** Hinweis, der nach der Freigabe beim Urlaub angezeigt wird */
+  vacationApprovedMsg: string;
   /** Mindestbesetzung je Wochentag (Index 0 = Montag … 6 = Sonntag); 0 = keine Vorgabe */
   minStaff: number[];
   /** Wunschdienste je Person für „Rotation automatisch planen“ (Mitarbeiter-ID → Dienstnamen) */
@@ -134,6 +139,10 @@ export interface Entry {
   groupId?: string;
   groupName?: string;
   author?: string;
+  /** Urlaub zur Freigabe: 'pending' = wartet auf Bestätigung, 'approved' = bestätigt */
+  approval?: 'pending' | 'approved';
+  /** Nachricht der Teamleitung bei der Freigabe */
+  approvalNote?: string;
 }
 
 export interface TeamNote {

@@ -19,7 +19,7 @@ interface UndoStep {
   before: Entry[];
   inverse?: { remove: string[]; upsert: Entry[] };
 }
-const entrySig = (e: Entry) => JSON.stringify([e.kind, !!e.isAbsence, e.team, e.employee, e.date, e.shift, e.start || '', e.end || '', e.color || '', e.note || '', e.groupId || '', e.groupName || '']);
+const entrySig = (e: Entry) => JSON.stringify([e.kind, !!e.isAbsence, e.team, e.employee, e.date, e.shift, e.start || '', e.end || '', e.color || '', e.note || '', e.groupId || '', e.groupName || '', e.approval || '', e.approvalNote || '']);
 function diffEntries(before: Entry[], after: Entry[]) {
   const b = new Map(before.map((e) => [e.id, e]));
   const a = new Map(after.map((e) => [e.id, e]));

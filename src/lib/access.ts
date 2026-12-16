@@ -24,6 +24,9 @@ export function teamSettings(t?: Team | null): TeamSettings {
     selfDutyIds: ids(v.selfDutyIds),
     selfStandby: mode(v.selfStandby),
     selfStandbyIds: ids(v.selfStandbyIds),
+    selfVacation: mode(v.selfVacation),
+    selfVacationIds: ids(v.selfVacationIds),
+    vacationApprovedMsg: typeof v.vacationApprovedMsg === 'string' && v.vacationApprovedMsg.trim() ? v.vacationApprovedMsg.trim().slice(0, 200) : 'Urlaub bestätigt',
     dutyFavorites: (() => {
       const o = v.dutyFavorites && typeof v.dutyFavorites === 'object' && !Array.isArray(v.dutyFavorites) ? v.dutyFavorites : {};
       const r: Record<string, string[]> = {};
@@ -61,6 +64,18 @@ export function selfEditAllowed(c: Ctx, teamName: string, area: string, uid = c.
   const m = area === 'Bereitschaft' ? st.selfStandby : st.selfDuty;
   const ids = area === 'Bereitschaft' ? st.selfStandbyIds : st.selfDutyIds;
   return m === 'all' || (m === 'selected' && ids.includes(uid));
+}
+
+/** Urlaub ohne Freigabe eintragen? Leitungen immer; Mitarbeiter nur, wenn die Teamregel „Urlaub selbst eintragen“ es erlaubt */
+export const isVacationKind = (kind: string) => /^urlaub/i.test(kind || '');
+export function vacationDirect(c: Ctx, p?: Person): boolean {
+  if (!p) return false;
+  if (['Admin', 'Abteilungsleiter'].includes(c.user.role)) return true;
+  const team = absenceTeamFor(c, p);
+  if (!team) return false;
+  if (canManageTeam(c, team.name)) return true;
+  const st = teamSettings(team);
+  return p.id === c.user.id && (st.selfVacation === 'all' || (st.selfVacation === 'selected' && st.selfVacationIds.includes(p.id)));
 }
 
 export const areaOf = (a: Pick<Entry, 'kind'>): 'Bereitschaft' | 'Dienstplan' => (a.kind === 'Bereitschaft' ? 'Bereitschaft' : 'Dienstplan');

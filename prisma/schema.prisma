@@ -188,6 +188,9 @@ model Entry {
   note       String?   @db.Text
   groupId    String?
   groupName  String?
+  /// Urlaub zur Freigabe: 'pending' (wartet) | 'approved' (bestätigt); sonst leer
+  approval     String?
+  approvalNote String?   @db.Text
   authorId   String?
   author     Employee? @relation("EntryAuthor", fields: [authorId], references: [id], onDelete: SetNull)
   createdAt  DateTime  @default(now())

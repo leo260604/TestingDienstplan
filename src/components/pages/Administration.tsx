@@ -641,6 +641,19 @@ function TeamEditor({ team, onClose }: { team: Team; onClose: () => void }) {
               </section>
               <SelfRule icon="cal" label="Dienste selbst eintragen" desc="Wer eigene Dienste im Dienstplan anlegen und bearbeiten darf." name="selfDuty" mode={d.settings.selfDuty} ids={d.settings.selfDutyIds} onMode={(selfDuty) => setS({ selfDuty })} onIds={(selfDutyIds) => setS({ selfDutyIds })} mem={mem} color={d.color} editable={caps.settings} />
               <SelfRule icon="moon" label="Bereitschaft selbst eintragen" desc="Wer eigene Bereitschaften anlegen und bearbeiten darf." name="selfStandby" mode={d.settings.selfStandby} ids={d.settings.selfStandbyIds} onMode={(selfStandby) => setS({ selfStandby })} onIds={(selfStandbyIds) => setS({ selfStandbyIds })} mem={mem} color={d.color} editable={caps.settings} />
+              <SelfRule icon="travel" label="Urlaub selbst eintragen" desc="Wer Urlaub ohne Freigabe eintragen darf. Alle anderen tragen „Urlaub?“ ein – das geht als Anfrage an Teamleitung bzw. Stellvertretung." name="selfVacation" mode={d.settings.selfVacation} ids={d.settings.selfVacationIds} onMode={(selfVacation) => setS({ selfVacation })} onIds={(selfVacationIds) => setS({ selfVacationIds })} mem={mem} color={d.color} editable={caps.settings} />
+              <section className="ts-block">
+                <div className="ts-block-head">
+                  <span className="ts-ic">
+                    <Icon name="check" />
+                  </span>
+                  <div>
+                    <b>Nachricht bei Urlaubsfreigabe</b>
+                    <small>Erscheint nach der Bestätigung beim Urlaub im Dienstplan (beim Darüberfahren). Kann bei jeder Freigabe angepasst werden.</small>
+                  </div>
+                </div>
+                <input className="ts-input" type="text" maxLength={200} value={d.settings.vacationApprovedMsg} disabled={!caps.settings} onChange={(e) => setS({ vacationApprovedMsg: e.target.value })} placeholder="Urlaub bestätigt" />
+              </section>
               <section className="ts-block">
                 <div className="ts-block-head">
                   <span className="ts-ic">

@@ -83,6 +83,8 @@ export function toEntry(e: P.Entry, names: { emp: Map<string, string>; team: Map
     groupId: e.groupId || undefined,
     groupName: e.groupName || undefined,
     author: (e.authorId && names.emp.get(e.authorId)) || undefined,
+    approval: e.approval === 'pending' || e.approval === 'approved' ? e.approval : undefined,
+    approvalNote: e.approvalNote || undefined,
   };
 }
 

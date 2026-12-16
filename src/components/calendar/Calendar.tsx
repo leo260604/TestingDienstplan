@@ -11,7 +11,7 @@ import { WeekTemplatesDialog } from './templates';
 import { NoteDialog, NoteTip, NotesPopup, TeamNoteDialog, TeamNotesPopup, noteKey } from './notes';
 import { addDays, day, durationHours, isoDate, isoWeek, weekStart } from '@/lib/dates';
 import { holidayName, isHoliday } from '@/lib/holidays';
-import { buildWpIndex, compactTime, computeConflicts, distinctShiftColors, entryColor, isVariableStandby, readableOn, shiftCode, tRange } from '@/lib/entries';
+import { buildWpIndex, compactTime, groupRuns, computeConflicts, distinctShiftColors, entryColor, isVariableStandby, readableOn, shiftCode, tRange } from '@/lib/entries';
 import {
   absenceTeams,
   areaOf,
@@ -33,7 +33,7 @@ import {
 import { canSwapDuty, swapOpenFor } from '@/lib/swaps';
 import { isLockedOffice, officeLockEnabled } from '@/lib/officeLock';
 import { hasMinStaff, minStaffOn, staffedOn, understaffed } from '@/lib/staffing';
-import { deleteEntry, moveEntry, pasteEntries, swapEntries, type PasteItem } from '@/server/actions/entries';
+import { decideVacation, deleteEntry, moveEntry, pasteEntries, swapEntries, type PasteItem } from '@/server/actions/entries';
 import type { Entry, TeamNote } from '@/lib/types';
 
 type Area = 'Dienstplan' | 'Bereitschaft';
@@ -88,6 +88,7 @@ type Dlg =
   | { t: 'range'; from: string; to: string; emp?: string; team?: string; only?: string[] }
   | { t: 'order' }
   | { t: 'swapAsk'; a: string; b: string }
+  | { t: 'vacation'; id: string }
   | { t: 'rotStandby' }
   | { t: 'rotDuty' }
   | { t: 'notes'; k: string }
@@ -614,6 +615,8 @@ export function Calendar({ area }: { area: Area }) {
   const menuItems = (a: Entry): MenuItem[] => {
     const w = wp.wpFor(a);
     const items: MenuItem[] = [];
+    /* Urlaub zur Freigabe: Teamleitung/Stellvertretung bestätigt oder lehnt ab */
+    if (a.approval === 'pending' && (['Admin', 'Abteilungsleiter'].includes(user.role) || canManageTeam(ctx, a.team))) items.push({ label: `${a.shift} freigeben …`, icon: 'check', run: () => setDlg({ t: 'vacation', id: a.id }) });
     if (isDuty && canNoteFor(ctx, a.employee)) items.push({ label: 'Notiz hinzufügen', icon: 'chat', run: () => setDlg({ t: 'note', date: a.date, forWho: a.employee }) });
     if (!a.isAbsence && a.kind !== 'Arbeitsort' && canEditEntry(ctx, a.team, a.employee, areaOf(a)) && (a.kind === 'Bereitschaft') === !isDuty) items.push({ label: 'Bearbeiten', icon: 'edit', run: () => setDlg({ t: 'duty', preset: { edit: a } }) });
     if (canSwapDuty(ctx, a)) items.push({ label: 'Dienst tauschen', icon: 'refresh', run: () => shell.openSwapRequest(a.id) });
@@ -686,12 +689,12 @@ export function Calendar({ area }: { area: Area }) {
       <div
         key={a.id}
         data-entry-id={a.id}
-        className={`calendar-assignment ${a.kind === 'Bereitschaft' ? 'standby-assignment ' : ''}${a.isAbsence ? 'absence-assignment ' : ''}${a.kind === 'Arbeitsort' ? 'workplace-assignment ' : ''}${c ? 'conflict ' : ''}${selected === a.id ? 'is-selected ' : ''}`}
+        className={`calendar-assignment ${a.kind === 'Bereitschaft' ? 'standby-assignment ' : ''}${a.isAbsence ? 'absence-assignment ' : ''}${(a as Entry).approval === 'pending' ? 'is-pending ' : ''}${a.kind === 'Arbeitsort' ? 'workplace-assignment ' : ''}${c ? 'conflict ' : ''}${selected === a.id ? 'is-selected ' : ''}`}
         data-tip={(() => {
           /* Beim Darüberfahren: welcher Dienst (mit Zeit) und Arbeitsort ausgeschrieben */
           const w = a.kind !== 'Arbeitsort' && !a.isAbsence ? wp.wpFor(a as Entry) : null;
           const time = a.start && a.end ? tRange(a as Entry) : isVariableStandby(a as Entry) ? 'variabel' : '';
-          return `${a.employee} · ${a.isAbsence ? 'Abwesenheit: ' : ''}${a.shift}${time ? ' · ' + time : ''}${w ? ' · ' + w.shift : ''}${multiTeam ? ' · ' + a.team : ''}${a.note ? ' · ' + a.note : ''}${c ? ' · Konflikt' : ''}`;
+          return `${a.employee} · ${a.isAbsence ? 'Abwesenheit: ' : ''}${a.shift}${time ? ' · ' + time : ''}${w ? ' · ' + w.shift : ''}${multiTeam ? ' · ' + a.team : ''}${a.note ? ' · ' + a.note : ''}${(a as Entry).approval === 'pending' ? ' · Warten auf Freigabe / Bestätigung' : (a as Entry).approval === 'approved' ? ' · ' + ((a as Entry).approvalNote || 'Bestätigt') : ''}${c ? ' · Konflikt' : ''}`;
         })()}
         style={shiftVars(a)}
         draggable={drag}
@@ -731,6 +734,7 @@ export function Calendar({ area }: { area: Area }) {
               {code && codeView(code)}
               {a.isAbsence ? 'Abwesenheit: ' : ''}
               {a.shift}
+              {(a as Entry).approval === 'pending' ? '?' : ''}
             </span>
             {a.start && a.end ? <span className="ca-time">{tRange(a)}</span> : isVariableStandby(a) ? <span className="ca-time">variabel</span> : null}
           </>
@@ -1240,7 +1244,10 @@ export function Calendar({ area }: { area: Area }) {
                 </span>
                 <span className="dd-nc">{noteBtn(a.employee)}</span>
                 <span className="dd-time">
-                  <span className="dd-abs">{a.shift}</span>
+                  <span className="dd-abs" data-tip={a.approval === 'pending' ? 'Warten auf Freigabe / Bestätigung' : a.approval === 'approved' ? a.approvalNote || 'Bestätigt' : undefined}>
+                    {a.shift}
+                    {a.approval === 'pending' ? '?' : ''}
+                  </span>
                 </span>
                 <span className="dd-tl is-absent" />
                 <span className="dd-st is-done">abwesend</span>
@@ -2024,6 +2031,11 @@ export function Calendar({ area }: { area: Area }) {
       {dlg?.t === 'absence' && <AbsenceDialog onClose={() => setDlg(null)} />}
       <HoverTip />
       {dlg?.t === 'workplace' && <WorkplaceDialog preset={dlg.preset} onClose={() => setDlg(null)} />}
+      {dlg?.t === 'vacation' &&
+        (() => {
+          const a = data.entries.find((x) => x.id === dlg.id);
+          return a ? <VacationDecideDialog entry={a} onClose={() => setDlg(null)} /> : null;
+        })()}
       {dlg?.t === 'swapAsk' &&
         (() => {
           const a = data.entries.find((x) => x.id === dlg.a),
@@ -2811,6 +2823,78 @@ function CtxMenu({ x, y, title, items, onClose }: { x: number; y: number; title:
 }
 
 /* Popup nach dem Ziehen über mehrere Tage: Arbeitsort (Büro/Homeoffice) – wer den Dienstplan bearbeiten darf, kann oben auf „Dienst“ wechseln */
+/** Urlaub freigeben oder ablehnen (Teamleitung/Stellvertretung) */
+function VacationDecideDialog({ entry, onClose }: { entry: Entry; onClose: () => void }) {
+  const { data, f, run } = useApp();
+  const team = data.teams.find((t) => t.name === entry.team);
+  const [msg, setMsg] = useState(teamSettings(team).vacationApprovedMsg);
+  const [removeDuties, setRemoveDuties] = useState(true);
+  /* zusammenhängender Zeitraum des Antrags */
+  const all = data.entries.filter((x) => x.approval === 'pending' && x.employee === entry.employee && x.shift === entry.shift).sort((x, y) => x.date.localeCompare(y.date));
+  const i0 = all.findIndex((x) => x.id === entry.id);
+  let lo = i0,
+    hi = i0;
+  const gap = (x: string, y: string) => Math.round((day(y).getTime() - day(x).getTime()) / 864e5);
+  while (lo > 0 && gap(all[lo - 1].date, all[lo].date) <= 3) lo--;
+  while (hi < all.length - 1 && gap(all[hi].date, all[hi + 1].date) <= 3) hi++;
+  const runDays = all.slice(lo, hi + 1);
+  const dates = new Set(runDays.map((x) => x.date));
+  const duties = data.entries.filter((x) => x.employee === entry.employee && x.kind === 'Dienstplan' && !x.isAbsence && dates.has(x.date)).sort((x, y) => x.date.localeCompare(y.date));
+  const span = `${f.fmtShortWd(day(runDays[0].date))}${runDays.length > 1 ? ' – ' + f.fmtShortWd(day(runDays[runDays.length - 1].date)) : ''}`;
+  const decide = async (approve: boolean) => {
+    const r = await run(decideVacation({ id: entry.id, approve, message: msg, removeDuties }));
+    if (r.ok) onClose();
+  };
+  return (
+    <Modal
+      title={`${entry.shift} freigeben?`}
+      sub={`${entry.employee} · ${span} (${runDays.length} ${runDays.length === 1 ? 'Tag' : 'Tage'})${entry.note ? ' · ' + entry.note : ''}`}
+      icon="travel"
+      className="vac-modal"
+      onClose={onClose}
+      onSubmit={() => decide(true)}
+      footer={
+        <>
+          <button type="button" className="btn ghost danger-text" onClick={() => decide(false)}>
+            Ablehnen
+          </button>
+          <span className="wp-actions-right">
+            <button type="button" className="btn" onClick={onClose}>
+              Später
+            </button>
+            <button type="submit" className="btn primary">
+              <Icon name="check" />
+              Freigeben
+            </button>
+          </span>
+        </>
+      }
+    >
+      {duties.length > 0 && (
+        <div className="vac-duties">
+          <b>In diesem Zeitraum eingetragene Dienste</b>
+          <ul>
+            {groupRuns(duties).map((g) => (
+              <li key={g.from}>
+                <span>{g.from === g.to ? f.fmtShortWd(day(g.from)) : `${f.fmtShortWd(day(g.from))} – ${f.fmtShortWd(day(g.to))}`}</span>
+                <b>{g.label}</b>
+              </li>
+            ))}
+          </ul>
+          <label className="vac-check">
+            <input type="checkbox" checked={removeDuties} onChange={(e) => setRemoveDuties(e.target.checked)} />
+            Diese Dienste beim Freigeben entfernen
+          </label>
+        </div>
+      )}
+      <label className="vac-msg">
+        <span>Nachricht (erscheint beim Urlaub im Dienstplan)</span>
+        <input type="text" value={msg} maxLength={200} onChange={(e) => setMsg(e.target.value)} />
+      </label>
+    </Modal>
+  );
+}
+
 /** Rückfrage beim Ziehen auf einen belegten Tag: zwei Dienste tauschen? */
 function SwapAskDialog({ a, b, vars, code, onClose, onYes }: { a: Entry; b: Entry; vars: (e: Entry) => CSSProperties; code: (e: Entry) => string; onClose: () => void; onYes: () => void }) {
   const { f } = useApp();

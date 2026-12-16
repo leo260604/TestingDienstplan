@@ -385,3 +385,17 @@ export function shiftCode(name: string): string {
   } else code = words.slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join('');
   return (code + digits).slice(0, 4);
 }
+
+/** Aufeinanderfolgende Tage mit gleichem Dienst zusammenfassen (Lücken bis 3 Tage, z. B. Wochenende, zählen mit) */
+export function groupRuns(list: Pick<Entry, 'date' | 'shift' | 'start' | 'end'>[]): { from: string; to: string; label: string; n: number }[] {
+  const out: { from: string; to: string; label: string; n: number }[] = [];
+  for (const a of [...list].sort((x, y) => x.date.localeCompare(y.date))) {
+    const label = `${a.shift}${a.start && a.end ? ` · ${a.start}–${a.end}` : ''}`;
+    const last = out[out.length - 1];
+    if (last && last.label === label && Math.round((day(a.date).getTime() - day(last.to).getTime()) / 864e5) <= 3) {
+      last.to = a.date;
+      last.n++;
+    } else out.push({ from: a.date, to: a.date, label, n: 1 });
+  }
+  return out;
+}

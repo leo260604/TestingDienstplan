@@ -24,8 +24,9 @@ import {
   tRange,
   entrySeries,
   sameSeries,
+  groupRuns,
 } from '@/lib/entries';
-import { absenceTeamFor, absenceTeams, canCreateAbsenceFor, entryTeams, manageableTeams, rotationMembers, selfOnly, standbyRotationMembers, teamSettings } from '@/lib/access';
+import { absenceTeamFor, absenceTeams, canCreateAbsenceFor, entryTeams, manageableTeams, rotationMembers, selfOnly, standbyRotationMembers, teamSettings, isVacationKind, vacationDirect } from '@/lib/access';
 import { createAbsence, deleteEntriesFor, deleteEntryRange, runDutyRotation, runStandbyRotation, saveDuty, saveRotationSettings, saveWorkplace } from '@/server/actions/entries';
 import type { Entry } from '@/lib/types';
 import { hoProblem, hoQuota, HO_MODEL_LABEL, type HoModel, type HoQuota } from '@/lib/homeoffice';
@@ -340,11 +341,13 @@ export function AbsenceDialog({ onClose }: { onClose: () => void }) {
     const r = await run(createAbsence({ employee, kind, from, to: t2, start, end, note, conflicts }), { undo: `${kind} für ${employee}` });
     if (r.ok) onClose();
   };
+  /* Urlaub ohne Freigabe-Recht (Teamregel „Urlaub selbst eintragen“ aus): geht als „Urlaub?“ zur Freigabe, Dienste bleiben */
+  const pendingMode = isVacationKind(kind) && !vacationDirect(ctx, data.staff.find((x) => x.name === employee));
   if (choices)
     return (
       <Modal
         title="Konflikt mit Diensten"
-        sub={`${employee} hat an ${clashes.length === 1 ? 'diesem Tag' : 'diesen Tagen'} schon einen Dienst. Was soll bleiben?`}
+        sub={`${employee} hat im gewählten Zeitraum schon ${clashes.length === 1 ? 'einen Dienst' : 'Dienste'}. Was soll gelten?`}
         icon="alert"
         className="abs-clash-modal"
         onClose={() => setChoices(null)}
@@ -362,36 +365,43 @@ export function AbsenceDialog({ onClose }: { onClose: () => void }) {
           </>
         }
       >
-        <div className="clash-all">
-          <span>Für alle Tage:</span>
-          <button type="button" className="chip" onClick={() => setChoices(Object.fromEntries(clashes.map((a) => [a.date, 'duty'])))}>
-            Dienste behalten
-          </button>
-          <button type="button" className="chip" onClick={() => setChoices(Object.fromEntries(clashes.map((a) => [a.date, 'absence'])))}>
-            {kind} eintragen
-          </button>
+        <div className="clash-span">
+          <span className="clash-span-ic">
+            <Icon name="travel" />
+          </span>
+          <div>
+            <small>{kind}</small>
+            <b>{t2 !== from ? `${f.fmtShortWd(day(from))} – ${f.fmtShortWd(day(t2))}` : f.fmtShortWd(day(from))}</b>
+          </div>
         </div>
-        <ul className="clash-list">
-          {clashes.map((a) => (
-            <li key={a.id} className={`clash-row is-${choices[a.date]}`}>
-              <span className="clash-day">
-                <b>{f.fmtShortWd(day(a.date))}</b>
-                <small>
-                  {a.shift}
-                  {a.start && a.end ? ` · ${a.start}–${a.end}` : ''}
-                </small>
-              </span>
-              <Segmented<'duty' | 'absence'> value={choices[a.date]} options={[['duty', 'Dienst behalten'], ['absence', kind]]} onChange={(v) => setChoices({ ...choices, [a.date]: v })} />
-            </li>
-          ))}
-        </ul>
-        <p className="clash-hint">
-          {(() => {
-            const k = clashes.filter((a) => choices[a.date] === 'duty').length;
-            const x = clashes.length - k;
-            return `${x ? `${x} ${x === 1 ? 'Dienst wird' : 'Dienste werden'} durch „${kind}“ ersetzt` : 'Alle Dienste bleiben'}${k && x ? ', ' : ''}${k && x ? `${k} ${k === 1 ? 'bleibt' : 'bleiben'} (dort keine Abwesenheit)` : k ? ' – an diesen Tagen wird keine Abwesenheit eingetragen' : ''}.`;
-          })()}
-        </p>
+        <div className="clash-duties">
+          <small>Eingetragene Dienste in diesem Zeitraum</small>
+          <ul>
+            {groupRuns(clashes).map((g) => (
+              <li key={g.from}>
+                <span>{g.from === g.to ? f.fmtShortWd(day(g.from)) : `${f.fmtShortWd(day(g.from))} – ${f.fmtShortWd(day(g.to))}`}</span>
+                <b>{g.label}</b>
+                <em>{g.n} {g.n === 1 ? 'Tag' : 'Tage'}</em>
+              </li>
+            ))}
+          </ul>
+        </div>
+        {(() => {
+          const all: 'duty' | 'absence' = clashes.every((a) => choices[a.date] === 'duty') ? 'duty' : 'absence';
+          const setAll = (v: 'duty' | 'absence') => setChoices(Object.fromEntries(clashes.map((a) => [a.date, v])));
+          return (
+            <div className="clash-pick" role="radiogroup" aria-label="Was soll gelten?">
+              <button type="button" role="radio" aria-checked={all === 'absence'} className={`clash-opt${all === 'absence' ? ' on' : ''}`} onClick={() => setAll('absence')}>
+                <b>{kind} eintragen</b>
+                <small>Die Dienste in diesem Zeitraum werden entfernt.</small>
+              </button>
+              <button type="button" role="radio" aria-checked={all === 'duty'} className={`clash-opt${all === 'duty' ? ' on' : ''}`} onClick={() => setAll('duty')}>
+                <b>Dienste behalten</b>
+                <small>An Tagen mit Dienst wird kein {kind} eingetragen.</small>
+              </button>
+            </div>
+          );
+        })()}
       </Modal>
     );
   return (
@@ -404,11 +414,19 @@ export function AbsenceDialog({ onClose }: { onClose: () => void }) {
       onSubmit={async () => {
         const p = data.staff.find((x) => x.name === employee);
         if (!canCreateAbsenceFor(ctx, p)) return;
-        if (clashes.length) return setChoices(Object.fromEntries(clashes.map((a) => [a.date, 'absence'])));
+        if (clashes.length && !pendingMode) return setChoices(Object.fromEntries(clashes.map((a) => [a.date, 'absence'])));
         await save();
       }}
-      footer={<ModalActions onCancel={onClose} okLabel="Abwesenheit speichern" />}
+      footer={<ModalActions onCancel={onClose} okLabel={pendingMode ? 'Zur Freigabe senden' : 'Abwesenheit speichern'} />}
     >
+      {pendingMode && (
+        <div className="vac-info">
+          <Icon name="clock" />
+          <span>
+            <b>{kind} braucht eine Freigabe.</b> Er wird als „{kind}?“ zusätzlich zu deinen Diensten eingetragen und geht an Teamleitung bzw. Stellvertretung. Bis zur Bestätigung steht beim Darüberfahren „Warten auf Freigabe“.
+          </span>
+        </div>
+      )}
       <Field label="Mitarbeiter">
         <Picker
           value={employee}

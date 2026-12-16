@@ -19,7 +19,7 @@ import {
   selfEditAllowed,
   canChangeTeamNote,
   teamNoteTeams,
-  currentUserTeamNames, standbyRotationMembers, teamSettings } from '@/lib/access';
+  currentUserTeamNames, standbyRotationMembers, teamSettings, isVacationKind, vacationDirect } from '@/lib/access';
 import { isVariableStandby, sameSeries, shiftHexColor, standbyDayOk, standbyDaysLabel, standbyForDay, standbyRestricted, standbySiblings, standbyTimeByName, standbyTimeForTeam, TIMED_ABSENCES } from '@/lib/entries';
 import { planDutyRotation, planStandbyRotation } from '@/lib/rotation';
 import { isLockedOffice, OFFICE_LOCK_MSG, officeLockEnabled, workplaceApprovers, WP_TARGET_TEXT } from '@/lib/officeLock';
@@ -50,6 +50,8 @@ function entryData(c: Ctx, e: Entry, authorId?: string) {
     note: e.note || null,
     groupId: e.groupId || null,
     groupName: e.groupName || null,
+    approval: e.approval || null,
+    approvalNote: e.approvalNote || null,
     authorId: authorId ?? null,
   };
 }
@@ -340,6 +342,17 @@ export async function createAbsence(inp: AbsenceInput): Promise<ActionResult> {
     const team = absenceTeamFor(c, person)?.name || 'Ohne Team';
     const note = String(inp.note || '').trim().slice(0, 500);
     let items: Entry[] = Array.from({ length: days }, (_, i) => ({ id: '', kind: 'Dienstplan', team, employee: person.name, shift: inp.kind, start, end, date: isoDate(addDays(day(inp.from), i)), isAbsence: true, note, color: '#d69b38' }));
+    /* Urlaub ohne Freigabe-Recht: zusätzlich zum Dienst als „Urlaub?“ eintragen und Teamleitung/Stellvertretung fragen */
+    if (isVacationKind(inp.kind) && !vacationDirect(c, person)) {
+      items = items.map((it) => ({ ...it, approval: 'pending' as const }));
+      const created = await insertEntries(c, items);
+      const span = `${F.fmtIsoDate(inp.from)}${days > 1 ? ' – ' + F.fmtIsoDate(to) : ''}`;
+      await audit(c, 'Erstellt', 'Abwesenheit', `${person.name} · ${inp.kind} (wartet auf Freigabe) · ${span}`);
+      const approvers = workplaceApprovers(c.data, person.id).map((id) => c.data.staff.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => !!p && p.id !== person.id);
+      for (const p of approvers) await notifyPerson(c, p, 'Urlaub zur Freigabe', `${person.name} möchte ${inp.kind}: ${span}${note ? ' – ' + note : ''}. Bitte im Dienstplan bestätigen oder ablehnen.`, { targetDate: inp.from });
+      void created;
+      return ok(`${inp.kind} eingetragen – wartet auf Freigabe durch die Teamleitung.`);
+    }
     /* Konflikt mit eingetragenen Diensten: nicht stillschweigend eintragen – je Tag muss entschieden sein */
     let removed = 0;
     if (fullDayAbsence(inp.kind)) {
@@ -365,6 +378,47 @@ export async function createAbsence(inp: AbsenceInput): Promise<ActionResult> {
     await notifyAssignments(c, created, { absence: true });
     const n = items.length;
     return ok((n === 1 ? 'Abwesenheit wurde eingetragen.' : `Abwesenheit für ${n} Tage wurde eingetragen.`) + (removed ? ` ${removed} ${removed === 1 ? 'Dienst wurde' : 'Dienste wurden'} entfernt.` : ''));
+  });
+}
+
+/* ---------------- Urlaub freigeben / ablehnen ---------------- */
+export async function decideVacation(inp: { id: string; approve: boolean; message?: string; removeDuties?: boolean }): Promise<ActionResult> {
+  return withCtx(async (c) => {
+    const a = c.data.entries.find((x) => x.id === inp.id);
+    if (!a || a.approval !== 'pending') return fail('Dieser Urlaub wartet nicht (mehr) auf Freigabe.');
+    if (!['Admin', 'Abteilungsleiter'].includes(c.user.role) && !canManageTeam(c, a.team)) return fail('Nur Teamleitung oder Stellvertretung kann den Urlaub freigeben.');
+    /* zusammenhängender Zeitraum desselben Antrags (Lücken bis 3 Tage, z. B. Wochenende) */
+    const all = c.data.entries.filter((x) => x.approval === 'pending' && x.employee === a.employee && x.shift === a.shift).sort((x, y) => x.date.localeCompare(y.date));
+    const i0 = all.findIndex((x) => x.id === a.id);
+    let lo = i0,
+      hi = i0;
+    while (lo > 0 && daysBetween(all[lo - 1].date, all[lo].date) <= 3) lo--;
+    while (hi < all.length - 1 && daysBetween(all[hi].date, all[hi + 1].date) <= 3) hi++;
+    const run = all.slice(lo, hi + 1);
+    const span = `${F.fmtIsoDate(run[0].date)}${run.length > 1 ? ' – ' + F.fmtIsoDate(run[run.length - 1].date) : ''}`;
+    const person = c.data.staff.find((p) => p.name === a.employee);
+    const msg = String(inp.message || '').trim().slice(0, 200);
+    if (!inp.approve) {
+      await prisma.entry.deleteMany({ where: { id: { in: run.map((x) => x.id) } } });
+      await audit(c, 'Gelöscht', 'Abwesenheit', `${a.employee} · ${a.shift} abgelehnt · ${span}`);
+      await notifyPerson(c, person, `${a.shift} abgelehnt`, `Dein Antrag (${a.shift}, ${span}) wurde von ${c.user.name} abgelehnt.${msg ? ' ' + msg : ''}`, { targetDate: run[0].date });
+      return ok(`${a.shift} von ${a.employee} abgelehnt.`);
+    }
+    const team = c.data.teams.find((t) => t.name === a.team);
+    const note = msg || teamSettings(team).vacationApprovedMsg;
+    await prisma.entry.updateMany({ where: { id: { in: run.map((x) => x.id) } }, data: { approval: 'approved', approvalNote: note } });
+    let removed = 0;
+    if (inp.removeDuties && fullDayAbsence(a.shift)) {
+      const dates = new Set(run.map((x) => x.date));
+      const duties = c.data.entries.filter((x) => x.employee === a.employee && x.kind === 'Dienstplan' && !x.isAbsence && dates.has(x.date) && mayChangeEntry(c, x));
+      if (duties.length) {
+        await prisma.entry.deleteMany({ where: { id: { in: duties.map((x) => x.id) } } });
+        removed = duties.length;
+      }
+    }
+    await audit(c, 'Geändert', 'Abwesenheit', `${a.employee} · ${a.shift} freigegeben · ${span}${removed ? ` · ${removed} Dienste entfernt` : ''}`);
+    await notifyPerson(c, person, `${a.shift} bestätigt`, `${note} (${a.shift}, ${span}) – bestätigt von ${c.user.name}.`, { targetDate: run[0].date });
+    return ok(`${a.shift} von ${a.employee} freigegeben${removed ? ` – ${removed} ${removed === 1 ? 'Dienst' : 'Dienste'} entfernt` : ''}.`);
   });
 }
 
