@@ -85,9 +85,12 @@ export function Settings() {
             <Row title="Monatsansicht im Dienstplan" sub="Kalender = Wochen untereinander · Team = alle Mitarbeiter als Zeilen, jeder Tag des Monats als Spalte (am Handy immer Kalender)">
               <Segmented value={prefs.monthLayout || 'calendar'} options={[['calendar', 'Kalender'], ['team', 'Team']]} onChange={(v) => { setPrefs({ monthLayout: v }); saved(); }} />
             </Row>
-            <Row title="Darstellung der Einträge" sub="Kompakt = Woche/Monat passen ins Fenster, Rest als „+ X weitere“ · Erweitert = alle Einträge anzeigen (Seite scrollt)">
-              <Segmented value={prefs.expandedMonthView ? 'expanded' : 'compact'} options={[['compact', 'Kompakt'], ['expanded', 'Erweitert']]} onChange={(v) => { setPrefs({ expandedMonthView: v === 'expanded' }); saved(); }} />
-            </Row>
+            {/* nur bei der Kalender-Monatsansicht sinnvoll */}
+            {(prefs.monthLayout || 'calendar') === 'calendar' && (
+              <Row title="Darstellung der Einträge" sub="Kompakt = Woche/Monat passen ins Fenster, Rest als „+ X weitere“ · Erweitert = alle Einträge anzeigen (Seite scrollt)">
+                <Segmented value={prefs.expandedMonthView ? 'expanded' : 'compact'} options={[['compact', 'Kompakt'], ['expanded', 'Erweitert']]} onChange={(v) => { setPrefs({ expandedMonthView: v === 'expanded' }); saved(); }} />
+              </Row>
+            )}
           </section>
 
           <section className="settings-card" id="set-look">

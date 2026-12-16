@@ -13,6 +13,7 @@ export const CHANGELOG: Release[] = [
     date: '15.12.2026',
     title: 'Dienstplan am Handy neu gestaltet',
     items: [
+      ['verbessert', 'Einstellungen', '„Darstellung der Einträge“ nur bei Kalender', 'Die Einstellung „Darstellung der Einträge“ (Kompakt/Erweitert) erscheint nur noch, wenn bei „Monatsansicht im Dienstplan“ Kalender gewählt ist.'],
       ['verbessert', 'Kalender', 'Team-Ansicht: Dienst ausgeschrieben, Symbole darunter', 'In der Team-Ansicht steht oben im Eintrag der ausgeschriebene Dienst (z. B. „Spätdienst“), wenn genug Platz ist – sonst das Kürzel. Darunter folgen Homeoffice/Büro und Notiz. Das „⋯“ erscheint weiterhin beim Darüberfahren rechts.'],
       ['verbessert', 'Kalender', 'Helles Design: Bereitschaft kräftiger, Homeoffice/Büro lesbar, Strg-Markierung', 'Bereitschaften sind im hellen Design kräftig gefüllt mit dunklerem Rand. In der Team-Monatsansicht ist der Bereitschafts-Eintrag nicht mehr breiter als die Spalte (Uhr-Symbol nur auf großen Bildschirmen). Homeoffice/Büro ohne Dienst ist im hellen Design dunkler und gut lesbar. Mit Strg markierte Tage sind im dunklen Design weiß, im hellen schwarz umrandet.'],
       ['neu', 'Administration', 'Teamregel „Dienste am Wochenende“', 'Teamleiter können unter Administration → Team → Regeln festlegen, ob am Samstag und Sonntag Dienste eingetragen werden können. Aus (Standard): Wochenenden bleiben frei, auch beim Eintragen über mehrere Tage. An: Samstag und Sonntag zählen wie Werktage. Bereitschaften sind nicht betroffen.'],
