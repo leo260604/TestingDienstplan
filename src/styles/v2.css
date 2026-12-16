@@ -1317,3 +1317,11 @@ body.dark-mode .dd-nc .ca-note-ic{color:#f0c419}
   .view-team .calendar-scroll>.team-matrix-scroll .tm-cell>.calendar-assignment{min-height:0!important}
   .view-team .tm-row:not(.tm-head):not(.tm-team) .tm-cell:has(>.calendar-assignment+.calendar-assignment){gap:4px}
 }
+
+/* Team-Monat: Homeoffice/Büro ohne Dienst genau mittig – das „+“ liegt dann als schmaler Streifen am unteren Rand */
+.month-team-wrap .tm-cell{position:relative}
+.month-team-wrap .tm-cell>.calendar-assignment~.tm-add{position:absolute;left:1px;right:1px;bottom:1px;height:14px;min-height:0;padding:0;display:grid;place-items:center}
+.month-team-wrap .tm-cell>.calendar-assignment~.tm-add .ic{width:10px;height:10px}
+/* Strg/⌘ gedrückt: „+“ ausblenden, Tage per Klick/Ziehen auswählen */
+body.dp-ctrl .team-matrix .tm-add{display:none!important}
+body.dp-ctrl .team-matrix .tm-cell{cursor:cell}

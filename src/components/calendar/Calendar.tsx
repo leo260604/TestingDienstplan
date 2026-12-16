@@ -853,14 +853,15 @@ export function Calendar({ area }: { area: Area }) {
   const dropCls = (date: string, emp?: string) => (dropOn === date + '|' + (emp || '') ? ' drop-target' : '');
 
   /* Arbeitsort-Zeitraum per Ziehen über mehrere Tage markieren (Woche/Monat, Dienstplan) */
-  const [range, setRange] = useState<{ a: string; b: string; emp?: string; team?: string } | null>(null);
+  const [range, setRange] = useState<{ a: string; b: string; emp?: string; team?: string; ctrl?: boolean } | null>(null);
   useEffect(() => {
     if (!range) return;
     const up = () => {
       const [from, to] = range.a < range.b ? [range.a, range.b] : [range.b, range.a];
       setRange(null);
       document.body.classList.remove('dp-range-dragging');
-      if (from !== to) setDlg({ t: 'range', from, to, emp: range.emp, team: range.team });
+      /* mit gedrückter Strg-Taste reicht auch ein einzelner Tag */
+      if (from !== to || range.ctrl) setDlg({ t: 'range', from, to, emp: range.emp, team: range.team });
     };
     document.addEventListener('pointerup', up);
     return () => document.removeEventListener('pointerup', up);
@@ -872,12 +873,34 @@ export function Calendar({ area }: { area: Area }) {
             if (e.button !== 0 || e.pointerType === 'touch' || (e.target as HTMLElement).closest('button:not(.tm-add),details,a,input,select,[draggable="true"]')) return;
             e.preventDefault();
             document.body.classList.add('dp-range-dragging');
-            setRange({ a: date, b: date, emp, team });
+            setRange({ a: date, b: date, emp, team, ctrl: e.ctrlKey || e.metaKey });
+          },
+          /* Mac: Strg+Klick öffnet sonst das Kontextmenü – beim Auswählen unterdrücken */
+          onContextMenuCapture: (e: React.MouseEvent) => {
+            if ((e.ctrlKey || e.metaKey) && document.body.classList.contains('dp-range-dragging')) {
+              e.preventDefault();
+              e.stopPropagation();
+            }
           },
           /* in der Team-Ansicht bleibt die Auswahl in der Zeile der Person */
           onPointerEnter: () => range && range.emp === emp && setRange({ ...range, b: date }),
         }
       : {};
+  /* Strg (bzw. ⌘) gedrückt: „+“-Felder ausblenden, damit man Tage auswählen kann */
+  useEffect(() => {
+    const b = document.body;
+    const on = (e: KeyboardEvent) => b.classList.toggle('dp-ctrl', e.ctrlKey || e.metaKey);
+    const off = () => b.classList.remove('dp-ctrl');
+    window.addEventListener('keydown', on);
+    window.addEventListener('keyup', on);
+    window.addEventListener('blur', off);
+    return () => {
+      window.removeEventListener('keydown', on);
+      window.removeEventListener('keyup', on);
+      window.removeEventListener('blur', off);
+      off();
+    };
+  }, []);
   const inRange = (date: string, emp?: string) => !!range && range.emp === emp && date >= (range.a < range.b ? range.a : range.b) && date <= (range.a < range.b ? range.b : range.a);
 
   /* ---------- Ansichten ---------- */
