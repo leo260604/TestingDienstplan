@@ -1542,3 +1542,15 @@ body:not(.dark-mode) .month-team-wrap .tm-cell .note-chip{color:#8a6500}
 .sx-shift:not(:has(.sx-label)){padding-right:4px}
 /* Einstellungen: kein Einblenden der Seitenleiste vom linken Rand – raus geht es immer über „Zurück zum Dashboard“ oben links */
 body.settings-mode .sidebar-edge,body.settings-mode .app-shell.sb-peek .sidebar{display:none!important}
+
+/* Abwesenheit: Konflikt mit Diensten je Tag entscheiden */
+.abs-clash-modal{max-width:560px}
+.clash-all{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px;font-size:calc((12.5px) * var(--fs,1));color:var(--muted)}
+.clash-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:min(46vh,360px);overflow:auto}
+.clash-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 10px 9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2,var(--surface));border-left:4px solid var(--accent-color)}
+.clash-row.is-absence{border-left-color:#d69b38}
+.clash-day{display:flex;flex-direction:column;min-width:0}
+.clash-day b{font-size:calc((13.5px) * var(--fs,1))}
+.clash-day small{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clash-hint{margin:10px 0 0;padding:9px 12px;border-radius:10px;background:color-mix(in srgb,#d69b38 10%,transparent);font-size:calc((12.5px) * var(--fs,1));color:var(--ink-2)}
+@media (max-width:520px){.clash-row{flex-direction:column;align-items:stretch}}

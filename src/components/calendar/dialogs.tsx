@@ -2,7 +2,7 @@
 /* Eingabemasken im Kalender: Dienst/Bereitschaft, Abwesenheit, Arbeitsort, Rotation */
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { useApp } from '../AppProvider';
-import { Avatar, DateRange, Field, Icon, Modal, ModalActions, MultiPick, Picker, TimeRange } from '../ui';
+import { Avatar, DateRange, Field, Icon, Modal, ModalActions, MultiPick, Picker, Segmented, TimeRange } from '../ui';
 import { addDays, day, daysBetween, durationHours, eachDay, isoDate, timeSpan, validDateInput, weekStart } from '@/lib/dates';
 import { isHoliday } from '@/lib/holidays';
 import {
@@ -332,6 +332,68 @@ export function AbsenceDialog({ onClose }: { onClose: () => void }) {
   const timed = TIMED_ABSENCES.includes(kind);
   const t2 = to || from;
   const days = t2 >= from ? daysBetween(from, t2) + 1 : 0;
+  /* Konflikt: an diesen Tagen hat die Person schon einen Dienst – vor dem Eintragen je Tag entscheiden */
+  const fullDay = !!kind && !timed && kind !== 'Urlaub 1/2 Tag';
+  const clashes = fullDay && employee && t2 >= from ? data.entries.filter((a) => a.employee === employee && a.kind === 'Dienstplan' && !a.isAbsence && a.date >= from && a.date <= t2).sort((a, b) => a.date.localeCompare(b.date)) : [];
+  const [choices, setChoices] = useState<Record<string, 'duty' | 'absence'> | null>(null);
+  const save = async (conflicts?: Record<string, 'duty' | 'absence'>) => {
+    const r = await run(createAbsence({ employee, kind, from, to: t2, start, end, note, conflicts }), { undo: `${kind} für ${employee}` });
+    if (r.ok) onClose();
+  };
+  if (choices)
+    return (
+      <Modal
+        title="Konflikt mit Diensten"
+        sub={`${employee} hat an ${clashes.length === 1 ? 'diesem Tag' : 'diesen Tagen'} schon einen Dienst. Was soll bleiben?`}
+        icon="alert"
+        className="abs-clash-modal"
+        onClose={() => setChoices(null)}
+        onSubmit={() => save(choices)}
+        footer={
+          <>
+            <button type="button" className="btn ghost" onClick={() => setChoices(null)}>
+              Zurück
+            </button>
+            <span className="wp-actions-right">
+              <button type="submit" className="btn primary">
+                Übernehmen
+              </button>
+            </span>
+          </>
+        }
+      >
+        <div className="clash-all">
+          <span>Für alle Tage:</span>
+          <button type="button" className="chip" onClick={() => setChoices(Object.fromEntries(clashes.map((a) => [a.date, 'duty'])))}>
+            Dienste behalten
+          </button>
+          <button type="button" className="chip" onClick={() => setChoices(Object.fromEntries(clashes.map((a) => [a.date, 'absence'])))}>
+            {kind} eintragen
+          </button>
+        </div>
+        <ul className="clash-list">
+          {clashes.map((a) => (
+            <li key={a.id} className={`clash-row is-${choices[a.date]}`}>
+              <span className="clash-day">
+                <b>{f.fmtShortWd(day(a.date))}</b>
+                <small>
+                  {a.shift}
+                  {a.start && a.end ? ` · ${a.start}–${a.end}` : ''}
+                </small>
+              </span>
+              <Segmented<'duty' | 'absence'> value={choices[a.date]} options={[['duty', 'Dienst behalten'], ['absence', kind]]} onChange={(v) => setChoices({ ...choices, [a.date]: v })} />
+            </li>
+          ))}
+        </ul>
+        <p className="clash-hint">
+          {(() => {
+            const k = clashes.filter((a) => choices[a.date] === 'duty').length;
+            const x = clashes.length - k;
+            return `${x ? `${x} ${x === 1 ? 'Dienst wird' : 'Dienste werden'} durch „${kind}“ ersetzt` : 'Alle Dienste bleiben'}${k && x ? ', ' : ''}${k && x ? `${k} ${k === 1 ? 'bleibt' : 'bleiben'} (dort keine Abwesenheit)` : k ? ' – an diesen Tagen wird keine Abwesenheit eingetragen' : ''}.`;
+          })()}
+        </p>
+      </Modal>
+    );
   return (
     <Modal
       title="Abwesenheit eintragen"
@@ -342,8 +404,8 @@ export function AbsenceDialog({ onClose }: { onClose: () => void }) {
       onSubmit={async () => {
         const p = data.staff.find((x) => x.name === employee);
         if (!canCreateAbsenceFor(ctx, p)) return;
-        const r = await run(createAbsence({ employee, kind, from, to: t2, start, end, note }), { undo: `${kind} für ${employee}` });
-        if (r.ok) onClose();
+        if (clashes.length) return setChoices(Object.fromEntries(clashes.map((a) => [a.date, 'absence'])));
+        await save();
       }}
       footer={<ModalActions onCancel={onClose} okLabel="Abwesenheit speichern" />}
     >

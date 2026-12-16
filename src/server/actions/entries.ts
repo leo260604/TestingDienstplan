@@ -314,7 +314,11 @@ export interface AbsenceInput {
   start: string;
   end: string;
   note: string;
+  /** Konflikt mit Diensten: je Tag entscheiden – 'duty' = Dienst behalten (keine Abwesenheit), 'absence' = Dienst entfernen */
+  conflicts?: Record<string, 'duty' | 'absence'>;
 }
+/** ganztägige Abwesenheiten schließen einen Dienst aus */
+const fullDayAbsence = (kind: string) => !TIMED_ABSENCES.includes(kind) && kind !== 'Urlaub 1/2 Tag';
 export async function createAbsence(inp: AbsenceInput): Promise<ActionResult> {
   return withCtx(async (c) => {
     const person = c.data.staff.find((p) => p.name === inp.employee);
@@ -335,11 +339,32 @@ export async function createAbsence(inp: AbsenceInput): Promise<ActionResult> {
     }
     const team = absenceTeamFor(c, person)?.name || 'Ohne Team';
     const note = String(inp.note || '').trim().slice(0, 500);
-    const items: Entry[] = Array.from({ length: days }, (_, i) => ({ id: '', kind: 'Dienstplan', team, employee: person.name, shift: inp.kind, start, end, date: isoDate(addDays(day(inp.from), i)), isAbsence: true, note, color: '#d69b38' }));
+    let items: Entry[] = Array.from({ length: days }, (_, i) => ({ id: '', kind: 'Dienstplan', team, employee: person.name, shift: inp.kind, start, end, date: isoDate(addDays(day(inp.from), i)), isAbsence: true, note, color: '#d69b38' }));
+    /* Konflikt mit eingetragenen Diensten: nicht stillschweigend eintragen – je Tag muss entschieden sein */
+    let removed = 0;
+    if (fullDayAbsence(inp.kind)) {
+      const duties = c.data.entries.filter((a) => a.employee === person.name && a.kind === 'Dienstplan' && !a.isAbsence && a.date >= inp.from && a.date <= to);
+      if (duties.length) {
+        const ch = inp.conflicts || {};
+        const open = duties.filter((a) => !ch[a.date]);
+        if (open.length) return fail(`${person.name} hat an ${open.length === 1 ? 'einem Tag' : open.length + ' Tagen'} schon einen Dienst – bitte je Tag entscheiden, ob der Dienst oder die Abwesenheit bleibt.`);
+        const drop = duties.filter((a) => ch[a.date] === 'absence');
+        if (drop.some((a) => !mayChangeEntry(c, a))) return fail('Du darfst die Dienste dieses Mitarbeiters nicht entfernen – bitte „Dienst behalten“ wählen.');
+        const keep = new Set(duties.filter((a) => ch[a.date] === 'duty').map((a) => a.date));
+        items = items.filter((it) => !keep.has(it.date));
+        if (drop.length) {
+          await prisma.entry.deleteMany({ where: { id: { in: drop.map((a) => a.id) } } });
+          removed = drop.length;
+          await audit(c, 'Gelöscht', 'Dienstplan', `${person.name} · ${drop.length} ${drop.length === 1 ? 'Dienst' : 'Dienste'} wegen ${inp.kind} entfernt`);
+        }
+        if (!items.length) return ok('Die Dienste bleiben – es wurde keine Abwesenheit eingetragen.');
+      }
+    }
     const created = await insertEntries(c, items);
     await audit(c, 'Erstellt', 'Abwesenheit', `${person.name} · ${inp.kind} · ${F.fmtIsoDate(inp.from)}${days > 1 ? ' – ' + F.fmtIsoDate(to) : ''}`);
     await notifyAssignments(c, created, { absence: true });
-    return ok(days === 1 ? 'Abwesenheit wurde eingetragen.' : `Abwesenheit für ${days} Tage wurde eingetragen.`);
+    const n = items.length;
+    return ok((n === 1 ? 'Abwesenheit wurde eingetragen.' : `Abwesenheit für ${n} Tage wurde eingetragen.`) + (removed ? ` ${removed} ${removed === 1 ? 'Dienst wurde' : 'Dienste wurden'} entfernt.` : ''));
   });
 }
 
