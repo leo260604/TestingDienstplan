@@ -37,6 +37,8 @@ export interface DutyPreset {
   employee?: string;
   date?: string;
   dateTo?: string;
+  /** einzeln ausgewählte Tage (Strg + Klick) */
+  only?: string[];
   edit?: Entry;
 }
 
@@ -125,7 +127,10 @@ export function DutyDialog({ area, preset, onClose, head, modalClass = '' }: { a
     const multi = to !== from;
     for (const d of eachDay(from, to, 367)) {
       const wd = (day(d).getDay() + 6) % 7;
-      if ((multi && !sb && wd >= 5) || (!sb && isHoliday(d)) || (sb && 'days' in service && !standbyDayOk(service, d))) skip++;
+      if (preset.only && !preset.only.includes(d)) continue;
+      if (preset.only && !sb && isHoliday(d)) skip++;
+      else if (preset.only) n++;
+      else if ((multi && !sb && wd >= 5) || (!sb && isHoliday(d)) || (sb && 'days' in service && !standbyDayOk(service, d))) skip++;
       else n++;
     }
     const st = start || service.start,
@@ -161,7 +166,7 @@ export function DutyDialog({ area, preset, onClose, head, modalClass = '' }: { a
         if (clash && !(await ask(`${employee} hat am ${f.fmtIsoDate(clash.date)} bereits ${clash.shift} (${tRange(clash)}). Die Zeiten überschneiden sich. Trotzdem einteilen?`, 'Einteilen'))) return;
       }
     }
-    const r = await run(saveDuty({ area, team, employee, serviceId, from, to: to || from, start, end, editId: edit?.id || null, dutyDays: prefs.dutyDays }), { undo: edit ? `${employee} bearbeitet` : `${area === 'Bereitschaft' ? 'Bereitschaft' : 'Dienst'} für ${employee}` });
+    const r = await run(saveDuty({ area, team, employee, serviceId, from, to: to || from, start, end, editId: edit?.id || null, dutyDays: prefs.dutyDays, only: preset.only }), { undo: edit ? `${employee} bearbeitet` : `${area === 'Bereitschaft' ? 'Bereitschaft' : 'Dienst'} für ${employee}` });
     if (r.ok) {
       try {
         if (!edit && service) localStorage.setItem(lastKey(team), service.name);
@@ -252,7 +257,7 @@ export function DutyDialog({ area, preset, onClose, head, modalClass = '' }: { a
               : undefined
         }
       >
-        <DateRange from={from} to={to} onFrom={setFrom} onTo={setTo} allowed={sb && service ? (iso) => dayOk(service, iso) : undefined} />
+        {preset.only ? <PickedDays dates={preset.only} /> : <DateRange from={from} to={to} onFrom={setFrom} onTo={setTo} allowed={sb && service ? (iso) => dayOk(service, iso) : undefined} />}
       </Field>
       <div className={`wp-summary ${summary.warn ? 'warn' : ''}`} aria-live="polite">
         <span className="wp-sum-ic">
@@ -354,7 +359,21 @@ export function AbsenceDialog({ onClose }: { onClose: () => void }) {
 }
 
 /* ======================= Arbeitsort ======================= */
-export function WorkplaceDialog({ preset, onClose, head, modalClass = '' }: { preset: { from?: string; to?: string; type?: 'Homeoffice' | 'Büro'; employee?: string }; onClose: () => void; head?: ReactNode; modalClass?: string }) {
+/** mit Strg einzeln ausgewählte Tage als kompakte Liste */
+function PickedDays({ dates }: { dates: string[] }) {
+  const { f } = useApp();
+  return (
+    <div className="picked-days" aria-label="Ausgewählte Tage">
+      {[...dates].sort().map((d) => (
+        <span key={d} className="chip picked-day">
+          {f.fmtShortWd(day(d))}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+export function WorkplaceDialog({ preset, onClose, head, modalClass = '' }: { preset: { from?: string; to?: string; type?: 'Homeoffice' | 'Büro'; employee?: string; only?: string[] }; onClose: () => void; head?: ReactNode; modalClass?: string }) {
   const { data, user, f, run, ask, teamColor, toast } = useApp();
   /* Arbeitsort anderer Mitarbeiter: nur Admins */
   const manager = user.role === 'Admin';
@@ -364,7 +383,7 @@ export function WorkplaceDialog({ preset, onClose, head, modalClass = '' }: { pr
   const [from, setFrom] = useState(preset.from || today());
   const [to, setTo] = useState(preset.to || preset.from || today());
   const name = manager ? employee : user.name;
-  const days = useMemo(() => (validDateInput(from) && validDateInput(to) && to >= from ? eachDay(from, to).filter((d) => ![0, 6].includes(day(d).getDay()) && !isHoliday(d)) : null), [from, to]);
+  const days = useMemo(() => (validDateInput(from) && validDateInput(to) && to >= from ? eachDay(from, to).filter((d) => ![0, 6].includes(day(d).getDay()) && !isHoliday(d) && (!preset.only || preset.only.includes(d))) : null), [from, to, preset.only]);
   const withDuty = days ? days.filter((x) => data.entries.some((a) => a.kind === 'Dienstplan' && !a.isAbsence && a.employee === name && a.date === x)).length : 0;
   const existing = days ? days.filter((x) => data.entries.some((a) => a.kind === 'Arbeitsort' && a.employee === name && a.date === x)).length : 0;
   /* 24-Stunden-Sperre: eigene Bürotage nur mit Bestätigung von Teamleiter/Stellvertretung ändern */
@@ -415,7 +434,7 @@ export function WorkplaceDialog({ preset, onClose, head, modalClass = '' }: { pr
         const bad = quotas.find((x) => x.q.hoOver > 0);
         if (needsReason(false)) return setLockAsk({ remove: false });
         if (bad && !(await ask(`Damit ${name === user.name ? 'hättest du' : 'hätte ' + name} im ${bad.label} ${bad.q.ho} Homeoffice-Tage – erlaubt sind höchstens ${bad.q.hoMax} (${HO_MODEL_LABEL[bad.q.model]}). Trotzdem speichern?`, 'Trotzdem speichern'))) return;
-        const r = await run(saveWorkplace({ employee: name, type, from, to }), { undo: `${type} für ${name}` });
+        const r = await run(saveWorkplace({ employee: name, type, from, to, only: preset.only }), { undo: `${type} für ${name}` });
         if (r.ok) onClose();
       }}
       footer={
@@ -429,7 +448,7 @@ export function WorkplaceDialog({ preset, onClose, head, modalClass = '' }: { pr
               onClick={async () => {
                 if (needsReason(true)) return setLockAsk({ remove: true });
                 if (!(await ask(`Arbeitsort von ${name} an ${existing} ${existing === 1 ? 'Tag' : 'Tagen'} entfernen?`, 'Entfernen'))) return;
-                const r = await run(saveWorkplace({ employee: name, type, from, to, remove: true }), { undo: `${type} entfernt` });
+                const r = await run(saveWorkplace({ employee: name, type, from, to, remove: true, only: preset.only }), { undo: `${type} entfernt` });
                 if (r.ok) onClose();
               }}
             >
@@ -487,8 +506,8 @@ export function WorkplaceDialog({ preset, onClose, head, modalClass = '' }: { pr
         </div>
       </Field>
       <Field label="Zeitraum" note="Arbeitsorte werden nur von Montag bis Freitag eingetragen – Feiertage werden ausgelassen.">
-        <DateRange from={from} to={to} onFrom={setFrom} onTo={setTo} />
-        <div className="wp-quick">
+        {preset.only ? <PickedDays dates={preset.only} /> : <DateRange from={from} to={to} onFrom={setFrom} onTo={setTo} />}
+        {!preset.only && <div className="wp-quick">
           {(
             [
               ['today', 'Heute'],
@@ -501,7 +520,7 @@ export function WorkplaceDialog({ preset, onClose, head, modalClass = '' }: { pr
               {l}
             </button>
           ))}
-        </div>
+        </div>}
       </Field>
       <div className={`wp-summary ${!days || !days.length ? 'warn' : ''}`} aria-live="polite">
         {!days ? (
@@ -561,7 +580,7 @@ export function WorkplaceDialog({ preset, onClose, head, modalClass = '' }: { pr
           onClose={() => setLockAsk(null)}
           onSubmit={async () => {
             if (!reason.trim()) return toast('Bitte einen Grund angeben.');
-            const r = await run(saveWorkplace({ employee: name, type, from, to, remove: lockAsk.remove || undefined, reason: reason.trim() }));
+            const r = await run(saveWorkplace({ employee: name, type, from, to, remove: lockAsk.remove || undefined, reason: reason.trim(), only: preset.only }));
             if (r.ok) {
               setLockAsk(null);
               onClose();

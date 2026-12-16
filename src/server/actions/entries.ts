@@ -75,6 +75,8 @@ export interface SaveDutyInput {
   end: string;
   editId?: string | null;
   dutyDays: number;
+  /** nur diese Tage (mit Strg einzeln ausgewählt) – auch Wochenenden, wenn ausdrücklich gewählt */
+  only?: string[];
 }
 
 export async function saveDuty(inp: SaveDutyInput): Promise<ActionResult<{ count: number; skipped: number }>> {
@@ -96,7 +98,12 @@ export async function saveDuty(inp: SaveDutyInput): Promise<ActionResult<{ count
     const multiDay = inp.to !== inp.from;
     let dates: string[] = [];
     let skipped = 0;
+    const only = Array.isArray(inp.only) && inp.only.length ? new Set(inp.only.filter(validDateInput)) : null;
     for (let cur = day(inp.from); isoDate(cur) <= inp.to; cur = addDays(cur, 1)) {
+      if (only) {
+        if (only.has(isoDate(cur))) dates.push(isoDate(cur));
+        continue;
+      }
       /* Zeitraum: Dienste nie an Wochenenden (Sa/So) – Feiertage werden unten ausgelassen */
       if (multiDay && !sb && (cur.getDay() + 6) % 7 >= 5) {
         skipped++;
@@ -112,7 +119,7 @@ export async function saveDuty(inp: SaveDutyInput): Promise<ActionResult<{ count
     }
     if (!sb) {
       const hol = dates.filter(isHoliday);
-      if (hol.length && dates.length === 1) return fail(`Am ${F.fmtWithWeekday(day(hol[0]))} ist Feiertag (${holidayName(hol[0])}) – an Feiertagen können keine Dienste eingetragen werden, nur Bereitschaften.`);
+      if (hol.length && dates.length === 1 && !only) return fail(`Am ${F.fmtWithWeekday(day(hol[0]))} ist Feiertag (${holidayName(hol[0])}) – an Feiertagen können keine Dienste eingetragen werden, nur Bereitschaften.`);
       dates = dates.filter((d) => !hol.includes(d));
       skipped += hol.length;
     }
@@ -293,12 +300,14 @@ async function requestOfficeChange(c: Ctx, person: { id: string; name: string },
   return null;
 }
 
-export async function saveWorkplace(inp: { employee: string; type: 'Homeoffice' | 'Büro'; from: string; to: string; remove?: boolean; reason?: string }): Promise<ActionResult> {
+export async function saveWorkplace(inp: { employee: string; type: 'Homeoffice' | 'Büro'; from: string; to: string; remove?: boolean; reason?: string; only?: string[] }): Promise<ActionResult> {
   return withCtx(async (c) => {
     const person = workplaceManager(c.user.role) ? c.data.staff.find((p) => p.name === inp.employee) : c.data.staff.find((p) => p.id === c.user.id);
     if (!person) return fail('Der Mitarbeiter konnte nicht zugeordnet werden.');
-    const d = workdays(inp.from, inp.to || inp.from);
-    if (!d) return fail('Bitte einen gültigen Zeitraum auswählen.');
+    const d0 = workdays(inp.from, inp.to || inp.from);
+    if (!d0) return fail('Bitte einen gültigen Zeitraum auswählen.');
+    /* mit Strg einzeln ausgewählte Tage */
+    const d = Array.isArray(inp.only) && inp.only.length ? d0.filter((x) => inp.only!.includes(x)) : d0;
     if (d.length > 366) return fail('Der Zeitraum darf höchstens 366 Tage umfassen.');
     if (!d.length) return fail('Am Wochenende und an Feiertagen kann kein Arbeitsort eingetragen werden.');
     let existing = c.data.entries.filter((a) => a.kind === 'Arbeitsort' && a.employee === person.name && d.includes(a.date));

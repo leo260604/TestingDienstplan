@@ -83,7 +83,7 @@ type Dlg =
   | { t: 'duty'; preset: DutyPreset }
   | { t: 'absence' }
   | { t: 'workplace'; preset: { from?: string; to?: string; type?: 'Homeoffice' | 'Büro'; employee?: string } }
-  | { t: 'range'; from: string; to: string; emp?: string; team?: string }
+  | { t: 'range'; from: string; to: string; emp?: string; team?: string; only?: string[] }
   | { t: 'order' }
   | { t: 'rotStandby' }
   | { t: 'rotDuty' }
@@ -897,15 +897,18 @@ export function Calendar({ area }: { area: Area }) {
   const dropCls = (date: string, emp?: string) => (dropOn === date + '|' + (emp || '') ? ' drop-target' : '');
 
   /* Arbeitsort-Zeitraum per Ziehen über mehrere Tage markieren (Woche/Monat, Dienstplan) */
-  const [range, setRange] = useState<{ a: string; b: string; emp?: string; team?: string; ctrl?: boolean } | null>(null);
+  const [range, setRange] = useState<{ a: string; b: string; emp?: string; team?: string } | null>(null);
+  /* mit Strg einzeln markierte Tage */
+  const [pick, setPick] = useState<{ emp?: string; team?: string; dates: string[] } | null>(null);
+  const pickRef = useRef(pick);
+  pickRef.current = pick;
   useEffect(() => {
     if (!range) return;
     const up = () => {
       const [from, to] = range.a < range.b ? [range.a, range.b] : [range.b, range.a];
       setRange(null);
       document.body.classList.remove('dp-range-dragging');
-      /* mit gedrückter Strg-Taste reicht auch ein einzelner Tag */
-      if (from !== to || range.ctrl) setDlg({ t: 'range', from, to, emp: range.emp, team: range.team });
+      if (from !== to) setDlg({ t: 'range', from, to, emp: range.emp, team: range.team });
     };
     document.addEventListener('pointerup', up);
     return () => document.removeEventListener('pointerup', up);
@@ -914,14 +917,24 @@ export function Calendar({ area }: { area: Area }) {
     isDuty && (view === 'Woche' || view === 'Monat' || view === 'Team')
       ? {
           onPointerDown: (e: React.PointerEvent) => {
-            if (e.button !== 0 || e.pointerType === 'touch' || (e.target as HTMLElement).closest('button:not(.tm-add),details,a,input,select,[draggable="true"]')) return;
+            if (e.button !== 0 || e.pointerType === 'touch') return;
+            /* Strg/⌘ + Klick: einzelne Tage (auch nicht aufeinanderfolgende) markieren – Fenster öffnet erst beim Loslassen von Strg */
+            if ((e.ctrlKey || e.metaKey) && !(e.target as HTMLElement).closest('details,a,input,select')) {
+              e.preventDefault();
+              setPick((p) => {
+                if (!p || p.emp !== emp) return { emp, team, dates: [date] };
+                return { ...p, dates: p.dates.includes(date) ? p.dates.filter((d) => d !== date) : [...p.dates, date] };
+              });
+              return;
+            }
+            if ((e.target as HTMLElement).closest('button:not(.tm-add),details,a,input,select,[draggable="true"]')) return;
             e.preventDefault();
             document.body.classList.add('dp-range-dragging');
-            setRange({ a: date, b: date, emp, team, ctrl: e.ctrlKey || e.metaKey });
+            setRange({ a: date, b: date, emp, team });
           },
           /* Mac: Strg+Klick öffnet sonst das Kontextmenü – beim Auswählen unterdrücken */
           onContextMenuCapture: (e: React.MouseEvent) => {
-            if ((e.ctrlKey || e.metaKey) && document.body.classList.contains('dp-range-dragging')) {
+            if (e.ctrlKey || e.metaKey) {
               e.preventDefault();
               e.stopPropagation();
             }
@@ -933,8 +946,22 @@ export function Calendar({ area }: { area: Area }) {
   /* Strg (bzw. ⌘) gedrückt: „+“-Felder ausblenden, damit man Tage auswählen kann */
   useEffect(() => {
     const b = document.body;
-    const on = (e: KeyboardEvent) => b.classList.toggle('dp-ctrl', e.ctrlKey || e.metaKey);
-    const off = () => b.classList.remove('dp-ctrl');
+    const on = (e: KeyboardEvent) => {
+      const held = e.ctrlKey || e.metaKey;
+      b.classList.toggle('dp-ctrl', held);
+      if (e.key === 'Escape' && pickRef.current) setPick(null);
+      /* Strg losgelassen: Fenster für die markierten Tage öffnen */
+      if (!held && e.type === 'keyup' && pickRef.current?.dates.length) {
+        const p = pickRef.current;
+        const ds = [...p.dates].sort();
+        setPick(null);
+        setDlg({ t: 'range', from: ds[0], to: ds[ds.length - 1], emp: p.emp, team: p.team, only: ds });
+      }
+    };
+    const off = () => {
+      b.classList.remove('dp-ctrl');
+      setPick(null);
+    };
     window.addEventListener('keydown', on);
     window.addEventListener('keyup', on);
     window.addEventListener('blur', off);
@@ -945,7 +972,7 @@ export function Calendar({ area }: { area: Area }) {
       off();
     };
   }, []);
-  const inRange = (date: string, emp?: string) => !!range && range.emp === emp && date >= (range.a < range.b ? range.a : range.b) && date <= (range.a < range.b ? range.b : range.a);
+  const inRange = (date: string, emp?: string) => (!!pick && pick.emp === emp && pick.dates.includes(date)) || !!range && range.emp === emp && date >= (range.a < range.b ? range.a : range.b) && date <= (range.a < range.b ? range.b : range.a);
 
   /* ---------- Ansichten ---------- */
   const ws = weekStart(cur),
@@ -1955,7 +1982,7 @@ export function Calendar({ area }: { area: Area }) {
       {dlg?.t === 'absence' && <AbsenceDialog onClose={() => setDlg(null)} />}
       <HoverTip />
       {dlg?.t === 'workplace' && <WorkplaceDialog preset={dlg.preset} onClose={() => setDlg(null)} />}
-      {dlg?.t === 'range' && <RangeDialog area={area} from={dlg.from} to={dlg.to} emp={dlg.emp} team={dlg.team} onClose={() => setDlg(null)} />}
+      {dlg?.t === 'range' && <RangeDialog area={area} from={dlg.from} to={dlg.to} emp={dlg.emp} team={dlg.team} only={dlg.only} onClose={() => setDlg(null)} />}
       {dlg?.t === 'rotStandby' && <StandbyRotationDialog current={cur} preTeams={calTeams} onClose={() => setDlg(null)} />}
       {dlg?.t === 'rotDuty' && <DutyRotationDialog current={cur} preTeams={calTeams} onClose={() => setDlg(null)} />}
       {dlg?.t === 'order' && <MemberOrderDialog teamIds={shownTeams.map((t) => t.id)} onClose={() => setDlg(null)} />}
@@ -2708,7 +2735,7 @@ function CtxMenu({ x, y, title, items, onClose }: { x: number; y: number; title:
 }
 
 /* Popup nach dem Ziehen über mehrere Tage: Arbeitsort (Büro/Homeoffice) – wer den Dienstplan bearbeiten darf, kann oben auf „Dienst“ wechseln */
-function RangeDialog({ area, from, to, emp, team, onClose }: { area: 'Dienstplan' | 'Bereitschaft'; from: string; to: string; emp?: string; team?: string; onClose: () => void }) {
+function RangeDialog({ area, from, to, emp, team, only, onClose }: { area: 'Dienstplan' | 'Bereitschaft'; from: string; to: string; emp?: string; team?: string; only?: string[]; onClose: () => void }) {
   const { ctx } = useApp();
   const canDuty = entryTeams(ctx, 'Dienstplan').length > 0;
   const [tab, setTab] = useState<'wp' | 'duty'>('wp');
@@ -2718,9 +2745,9 @@ function RangeDialog({ area, from, to, emp, team, onClose }: { area: 'Dienstplan
     </div>
   ) : undefined;
   return tab === 'duty' && canDuty ? (
-    <DutyDialog area={area} head={head} modalClass={canDuty ? 'range-modal' : ''} preset={{ date: from, dateTo: to, ...(emp ? { employee: emp, team } : {}) }} onClose={onClose} />
+    <DutyDialog area={area} head={head} modalClass={canDuty ? 'range-modal' : ''} preset={{ date: from, dateTo: to, only, ...(emp ? { employee: emp, team } : {}) }} onClose={onClose} />
   ) : (
-    <WorkplaceDialog head={head} modalClass={canDuty ? 'range-modal' : ''} preset={{ from, to, type: 'Homeoffice', ...(emp ? { employee: emp } : {}) }} onClose={onClose} />
+    <WorkplaceDialog head={head} modalClass={canDuty ? 'range-modal' : ''} preset={{ from, to, type: 'Homeoffice', only, ...(emp ? { employee: emp } : {}) }} onClose={onClose} />
   );
 }
 

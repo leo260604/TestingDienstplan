@@ -1263,7 +1263,9 @@ body.dark-mode .dd-nc .ca-note-ic{color:#f0c419}
 /* Team-Monat: heutige Markierung bündig – Zellen haben links 1px Rahmen, der Kopf nicht (kein Versatz unter dem Datum) */
 /* Zellen schneiden Überstehendes ab – für heute nicht, damit der Rahmen die 1px-Rahmenlinie links und die Zeilenlinie unten mit abdeckt */
 .tm-cell.today,.tm-cov.today,.tm-head>div.today{overflow:visible!important}
-.tm-cell.today::after,.tm-cov.today::after{left:-1px;bottom:-1px}
+/* heute ohne eigene 1px-Linie links – sonst rundet der Rahmen auf großen Bildschirmen (Bruchteil-Pixel) anders als im Kopf */
+.tm-cell.today,.tm-cov.today{border-left-width:0!important}
+.tm-cell.today::after,.tm-cov.today::after{left:0;bottom:-1px}
 .tm-head>div.today::after{bottom:-1px}
 
 /* Team-Ansicht: Notiz-Symbol und „⋯“ nicht übereinander – beim Darüberfahren rückt die Notiz nach links */
@@ -1336,3 +1338,7 @@ body.dp-ctrl .team-matrix .tm-cell{cursor:cell}
 .month-team-wrap .tm-cell .calendar-assignment .standby-indicator{display:none!important}
 .month-team-wrap .tm-cell .standby-assignment .ca-code-only{display:inline-flex!important;align-items:center;gap:2px}
 .month-team-wrap .tm-cell .standby-assignment .ca-code-only::before{content:"◷";font-weight:800;font-size:calc((clamp(8px,1.1cqi,11px)) * var(--fs,1));line-height:1;color:var(--shift-fg,#fff)}
+
+/* Strg-Auswahl: einzeln gewählte Tage im Fenster */
+.picked-days{display:flex;flex-wrap:wrap;gap:6px}
+.picked-days .picked-day{cursor:default;background:var(--accent-soft);border-color:var(--accent-color);color:var(--text)}
