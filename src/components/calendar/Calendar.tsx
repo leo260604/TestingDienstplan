@@ -691,6 +691,8 @@ export function Calendar({ area }: { area: Area }) {
           /* Nur das Kürzel – Dienstname und Dienstzeit beim Darüberfahren */
           <span className="ca-shift ca-shift-row ca-code-only">
             {code ? <span className="ca-code">{code}</span> : <span className="ca-shift-name">{a.shift}</span>}
+            {/* Team-Ansicht: ausgeschriebener Dienst, wenn der Eintrag breit genug ist */}
+            {code && <span className="ca-full">{a.shift}</span>}
             {sbChips(standby)}
           </span>
         ) : (

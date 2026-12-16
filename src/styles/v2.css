@@ -1423,3 +1423,15 @@ body.dark-mode .tm-cell.has-work.is-holiday:not(.is-weekend){background-color:co
 .tm-head>div.is-holiday:not(.is-weekend):not(.today),body.dark-mode .tm-head>div.is-holiday:not(.is-weekend):not(.today){background-color:transparent}
 :is(.week-day-cell,.month-cell,.tm-cell).is-holiday.is-weekend{background-image:repeating-linear-gradient(45deg,color-mix(in srgb,var(--hol) 26%,transparent) 0 4px,transparent 4px 10px)!important}
 body.dark-mode :is(.week-day-cell,.month-cell,.tm-cell).is-holiday.is-weekend{background-image:repeating-linear-gradient(45deg,color-mix(in srgb,var(--hol) 32%,transparent) 0 4px,transparent 4px 10px)!important}
+
+/* Team-Ansicht (Woche): oben der Dienst – ausgeschrieben, wenn Platz ist, sonst Kürzel; darunter Homeoffice/Büro und Notiz; „⋯“ bleibt rechts */
+.calendar-assignment .ca-full{display:none}
+.calendar-scroll>.team-matrix-scroll .tm-cell .calendar-assignment:not(.workplace-assignment){container:tmchip/inline-size;display:flex!important;flex-wrap:wrap!important;align-content:center;align-items:center;row-gap:3px;column-gap:6px}
+.calendar-scroll>.team-matrix-scroll .tm-cell .calendar-assignment:not(.workplace-assignment)>.ca-shift{flex:1 0 100%!important;max-width:100%!important;min-width:0;padding-right:20px;justify-content:flex-start}
+.calendar-scroll>.team-matrix-scroll .tm-cell .calendar-assignment:not(.workplace-assignment)>:is(.ca-wp,.ca-note-ic){position:static!important;margin:0!important;flex:none}
+.calendar-scroll>.team-matrix-scroll .tm-cell .calendar-assignment:not(.workplace-assignment):not(:has(>:is(.ca-wp,.ca-note-ic))){flex-wrap:nowrap!important}
+.calendar-scroll>.team-matrix-scroll .tm-cell .calendar-assignment .ca-full{font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+@container tmchip (min-width:120px){
+  .calendar-scroll>.team-matrix-scroll .tm-cell .calendar-assignment .ca-code-only>.ca-code{display:none}
+  .calendar-scroll>.team-matrix-scroll .tm-cell .calendar-assignment .ca-code-only>.ca-full{display:inline-block}
+}
