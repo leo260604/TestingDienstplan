@@ -1489,3 +1489,10 @@ body:not(.dark-mode) .month-team-wrap .tm-cell .note-chip{color:#8a6500}
 /* große Bildschirme: Uhrzeit nicht am rechten Rand anschneiden (fette Ziffern ragen sonst über die enge Box) */
 .month-team-wrap .tm-cell .calendar-assignment .ca-code.is-time2{overflow:visible!important}
 @container (min-width:1200px){.month-team-wrap .tm-cell .calendar-assignment .ca-code.is-time2{letter-spacing:0!important;padding:1px 4px!important}}
+
+/* Team-Monat: Dienst oben, darunter Homeoffice/Büro und Notiz-Punkt nebeneinander – auf allen Bildschirmgrößen, nichts überlappt */
+.month-team-wrap .tm-cell .calendar-assignment:not(.workplace-assignment):not(.standby-assignment){flex-wrap:wrap!important;align-content:center!important;row-gap:1px!important;column-gap:3px!important}
+.month-team-wrap .tm-cell .calendar-assignment:not(.workplace-assignment):not(.standby-assignment)>.ca-shift{flex:0 0 100%!important;justify-content:center!important}
+.month-team-wrap .tm-cell .calendar-assignment:not(.workplace-assignment)>.ca-wp{display:inline-flex!important;padding:0!important}
+.month-team-wrap .tm-cell .calendar-assignment:not(.workplace-assignment)>.ca-wp .ic{width:clamp(8px,.9cqi,12px)!important;height:clamp(8px,.9cqi,12px)!important}
+.month-team-wrap .tm-cell .calendar-assignment>.ca-note-ic{position:static!important;width:6px!important;height:6px!important;box-shadow:none!important;align-self:center}
