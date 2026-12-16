@@ -1337,7 +1337,7 @@ body.dp-ctrl .team-matrix .tm-cell{cursor:cell}
 /* Team-Monat: Bereitschaft nur als Symbol ◷ + Kürzel (z. B. ◷ TB), mittig wie die Dienste */
 .month-team-wrap .tm-cell .calendar-assignment .standby-indicator{display:none!important}
 .month-team-wrap .tm-cell .standby-assignment .ca-code-only{display:inline-flex!important;align-items:center;gap:2px}
-.month-team-wrap .tm-cell .standby-assignment .ca-code-only::before{content:"◷";font-weight:800;font-size:calc((clamp(8px,1.1cqi,11px)) * var(--fs,1));line-height:1;color:var(--shift-fg,#fff)}
+.month-team-wrap .tm-cell .standby-assignment .ca-code-only::before{content:none;font-weight:800;font-size:calc((clamp(8px,1.1cqi,11px)) * var(--fs,1));line-height:1;color:var(--shift-fg,#fff)}
 
 /* Strg-Auswahl: einzeln gewählte Tage im Fenster */
 .picked-days{display:flex;flex-wrap:wrap;gap:6px}
@@ -1367,3 +1367,23 @@ body.dark-mode{--hol-deep:#6e1526}
 body.dark-mode :is(.week-day-cell,.month-cell,.tm-cell,.day-head,.tm-head>div).is-holiday{background-image:repeating-linear-gradient(45deg,color-mix(in srgb,var(--hol) 32%,transparent) 0 4px,color-mix(in srgb,var(--hol-deep) 55%,transparent) 4px 10px)!important}
 /* PC-Tagesansicht: „Kein Dienst“ in derselben Spalte wie die Dienste (mittig), als zurückhaltendes graues Feld */
 .dd-code.dd-code-none{background:var(--surface-3);color:var(--muted);font-weight:650;box-shadow:inset 0 0 0 1px var(--line)}
+
+/* Team-Monat: Uhr-Symbol der Bereitschaft nur bei großer Breite (wie Homeoffice/Büro) – sonst wird der Eintrag breiter als die Spalte */
+@container (min-width:1500px){.month-team-wrap .tm-cell .standby-assignment .ca-code-only::before{content:"◷"}}
+.month-team-wrap .tm-cell .standby-assignment{border-width:1.5px;overflow:hidden}
+.month-team-wrap .tm-cell .standby-assignment .ca-code-only{white-space:nowrap;max-width:100%}
+.month-team-wrap .tm-cell .standby-assignment .ca-code{background:none!important}
+
+/* Helles Design: Bereitschaft invertiert – kräftige Füllung, dunklerer Rand, heller Text */
+body:not(.dark-mode) .calendar-assignment.standby-assignment{background:var(--shift-color)!important;border-color:color-mix(in srgb,var(--shift-color) 55%,#000)!important;color:var(--shift-fg,#fff)!important}
+body:not(.dark-mode) .calendar-assignment.standby-assignment :is(.ca-code,.standby-indicator){background:color-mix(in srgb,var(--shift-color) 70%,#000)!important;color:var(--shift-fg,#fff)!important}
+body:not(.dark-mode) .month-team-wrap .tm-cell .standby-assignment .ca-code{background:none!important}
+body:not(.dark-mode) .calendar-assignment.standby-assignment :is(b,small,.ca-time,.ca-time-inline,.ca-emp){color:var(--shift-fg,#fff)!important}
+
+/* Helles Design: Homeoffice/Büro ohne Dienst in der Team-Ansicht gut lesbar */
+body:not(.dark-mode) .team-matrix .tm-cell .calendar-assignment.workplace-assignment{background:color-mix(in srgb,var(--ink) 9%,var(--surface))!important;border:1px solid color-mix(in srgb,var(--ink) 32%,transparent)!important;color:var(--ink)!important}
+body:not(.dark-mode) .team-matrix .tm-cell .calendar-assignment.workplace-assignment .ca-wp{color:var(--ink)!important;opacity:1!important}
+
+/* Strg-Markierung: dunkel weiß, hell schwarz */
+body.dp-picking .workplace-range-selected{outline:2px solid #fff!important;outline-offset:-2px;background:color-mix(in srgb,#fff 12%,transparent)!important}
+body.dp-picking:not(.dark-mode) .workplace-range-selected{outline-color:#000!important;background:color-mix(in srgb,#000 8%,transparent)!important}

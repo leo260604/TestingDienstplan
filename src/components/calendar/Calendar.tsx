@@ -903,6 +903,10 @@ export function Calendar({ area }: { area: Area }) {
   const [pick, setPick] = useState<{ emp?: string; team?: string; dates: string[] } | null>(null);
   const dayPickRef = useRef(pick);
   dayPickRef.current = pick;
+  /* Strg-Markierung eigener Stil (hell: schwarz, dunkel: weiß) */
+  useEffect(() => {
+    document.body.classList.toggle('dp-picking', !!pick?.dates.length);
+  }, [pick]);
   useEffect(() => {
     if (!range) return;
     const up = () => {
