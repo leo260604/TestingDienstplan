@@ -607,6 +607,24 @@ function TeamEditor({ team, onClose }: { team: Team; onClose: () => void }) {
                   </label>
                 </div>
               </section>
+              <section className="ts-block">
+                <div className="ts-block-head">
+                  <span className="ts-ic">
+                    <Icon name="cal" />
+                  </span>
+                  <div>
+                    <b>Dienste am Wochenende</b>
+                    <small>Ob an Samstagen und Sonntagen Dienste eingetragen werden können. Aus: Wochenenden bleiben im Dienstplan immer frei (Bereitschaften sind davon nicht betroffen).</small>
+                  </div>
+                  <label className="ts-switch">
+                    <input type="checkbox" checked={d.settings.weekendDuty} disabled={!caps.settings} onChange={(e) => setS({ weekendDuty: e.target.checked })} />
+                    <span className="ts-track">
+                      <span />
+                    </span>
+                    <b className="sr-only">Dienste am Wochenende erlaubt</b>
+                  </label>
+                </div>
+              </section>
               <SelfRule icon="cal" label="Dienste selbst eintragen" desc="Wer eigene Dienste im Dienstplan anlegen und bearbeiten darf." name="selfDuty" mode={d.settings.selfDuty} ids={d.settings.selfDutyIds} onMode={(selfDuty) => setS({ selfDuty })} onIds={(selfDutyIds) => setS({ selfDutyIds })} mem={mem} color={d.color} editable={caps.settings} />
               <SelfRule icon="moon" label="Bereitschaft selbst eintragen" desc="Wer eigene Bereitschaften anlegen und bearbeiten darf." name="selfStandby" mode={d.settings.selfStandby} ids={d.settings.selfStandbyIds} onMode={(selfStandby) => setS({ selfStandby })} onIds={(selfStandbyIds) => setS({ selfStandbyIds })} mem={mem} color={d.color} editable={caps.settings} />
               <section className="ts-block">

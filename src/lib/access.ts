@@ -18,6 +18,7 @@ export function teamSettings(t?: Team | null): TeamSettings {
   return {
     swap: v.swap !== false,
     officeLock: v.officeLock !== false,
+    weekendDuty: v.weekendDuty === true,
     selfDuty: mode(v.selfDuty),
     selfDutyIds: ids(v.selfDutyIds),
     selfStandby: mode(v.selfStandby),

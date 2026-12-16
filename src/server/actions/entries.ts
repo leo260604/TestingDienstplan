@@ -99,16 +99,17 @@ export async function saveDuty(inp: SaveDutyInput): Promise<ActionResult<{ count
     let dates: string[] = [];
     let skipped = 0;
     const only = Array.isArray(inp.only) && inp.only.length ? new Set(inp.only.filter(validDateInput)) : null;
+    /* Teamregel „Dienste am Wochenende“: aus = Sa/So nie, an = Sa/So wie Werktage */
+    const weekendOk = teamSettings(team).weekendDuty;
     for (let cur = day(inp.from); isoDate(cur) <= inp.to; cur = addDays(cur, 1)) {
-      if (only) {
-        if (only.has(isoDate(cur))) dates.push(isoDate(cur));
+      const isWe = (cur.getDay() + 6) % 7 >= 5;
+      /* bestehenden Wochenend-Dienst bearbeiten bleibt möglich */
+      if (!sb && isWe && !weekendOk && !(orig && orig.date === isoDate(cur))) {
+        if (!multiDay && !only) return fail(`Im Team ${team.name} sind am Wochenende keine Dienste vorgesehen (Teamregel „Dienste am Wochenende“).`);
+        if (!only || only.has(isoDate(cur))) skipped++;
         continue;
       }
-      /* Zeitraum: Dienste nie an Wochenenden (Sa/So) – Feiertage werden unten ausgelassen */
-      if (multiDay && !sb && (cur.getDay() + 6) % 7 >= 5) {
-        skipped++;
-        continue;
-      }
+      if (only && !only.has(isoDate(cur))) continue;
       dates.push(isoDate(cur));
     }
     if (sb && 'days' in service && standbyRestricted(service)) {

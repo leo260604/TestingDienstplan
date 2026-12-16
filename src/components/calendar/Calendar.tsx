@@ -28,6 +28,7 @@ import {
   orderedMembers,
   selfEditAllowed,
   teamNoteTeams,
+  teamSettings,
 } from '@/lib/access';
 import { canSwapDuty, swapOpenFor } from '@/lib/swaps';
 import { hasMinStaff, minStaffOn, staffedOn, understaffed } from '@/lib/staffing';
@@ -2283,7 +2284,7 @@ function TeamMatrix(props: {
           </div>
           {dates.map((date) => {
             const items = dayEntries(date).filter((a) => a.employee === p.name);
-            const canQuick = (manage || (p.id === user.id && selfEditAllowed(ctx, t.name, editArea))) && !onlyConflicts && !items.some(isWork) && !(isDuty && items.some((a) => a.kind === 'Arbeitsort')) && (isDuty || !sbOn(t.name, date)) && !(isDuty && isHoliday(date));
+            const canQuick = (manage || (p.id === user.id && selfEditAllowed(ctx, t.name, editArea))) && !onlyConflicts && !items.some(isWork) && !(isDuty && items.some((a) => a.kind === 'Arbeitsort')) && (isDuty || !sbOn(t.name, date)) && !(isDuty && isHoliday(date)) && !(isDuty && [0, 6].includes(day(date).getDay()) && !teamSettings(t).weekendDuty);
             const work = items.find(isWork) as Entry | undefined;
             const wkEnd = [0, 6].includes(day(date).getDay());
             return (

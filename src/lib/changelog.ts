@@ -13,6 +13,7 @@ export const CHANGELOG: Release[] = [
     date: '15.12.2026',
     title: 'Dienstplan am Handy neu gestaltet',
     items: [
+      ['neu', 'Administration', 'Teamregel „Dienste am Wochenende“', 'Teamleiter können unter Administration → Team → Regeln festlegen, ob am Samstag und Sonntag Dienste eingetragen werden können. Aus (Standard): Wochenenden bleiben frei, auch beim Eintragen über mehrere Tage. An: Samstag und Sonntag zählen wie Werktage. Bereitschaften sind nicht betroffen.'],
       ['neu', 'Kalender', 'Tage mit Strg auswählen', 'Solange Strg (Mac: ctrl oder ⌘) gedrückt ist, verschwinden die „+“-Felder. Mit Strg + Klick markierst du einzelne Tage einer Person – auch nicht aufeinanderfolgende (nochmals klicken hebt die Markierung auf). Beim Loslassen von Strg öffnet sich das Fenster für Büro/Homeoffice oder Dienst, eingetragen wird nur an den markierten Tagen. Esc bricht ab. Außerdem sitzt Homeoffice/Büro ohne Dienst in der Team-Monatsansicht jetzt genau mittig.'],
       ['verbessert', 'Kalender', 'Team-Ansichten passen sich der Höhe an', 'Der Kalender in der Team-Ansicht und der Team-Monatsansicht ist nur noch so hoch wie die Personen der Gruppe – keine leere Fläche mehr darunter.'],
       ['verbessert', 'Kalender', 'Team-Ansicht: Heute bündig, Notiz und ⋯ nebeneinander', 'Die Markierung des aktuellen Tages in der Team-Monatsansicht läuft durchgehend ohne Versatz und ohne Unterbrechungen zwischen den Zeilen. Beim Darüberfahren über einen Dienst rückt das Notiz-Symbol neben „⋯“, statt darunter zu liegen.'],

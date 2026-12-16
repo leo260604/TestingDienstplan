@@ -47,6 +47,8 @@ export interface TeamSettings {
   swap: boolean;
   /** Bürotag-Sperre: ab 24 Std. vor Dienstbeginn nur mit Bestätigung des Teamleiters änderbar */
   officeLock: boolean;
+  /** Dienste am Samstag und Sonntag erlaubt (sonst bleiben Wochenenden immer frei) */
+  weekendDuty: boolean;
   selfDuty: SelfMode;
   selfDutyIds: string[];
   selfStandby: SelfMode;

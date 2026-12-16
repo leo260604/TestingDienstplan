@@ -246,7 +246,7 @@ export async function saveTeam(inp: SaveTeamInput): Promise<ActionResult> {
     const before = teamSettings(t);
     if (JSON.stringify(st) !== JSON.stringify(before)) {
       data.settings = st;
-      changes.push(`Tausch ${st.swap ? 'an' : 'aus'} · Bürotag-Sperre ${st.officeLock ? 'an' : 'aus'} · Dienste selbst: ${st.selfDuty} · Bereitschaft selbst: ${st.selfStandby}`);
+      changes.push(`Tausch ${st.swap ? 'an' : 'aus'} · Bürotag-Sperre ${st.officeLock ? 'an' : 'aus'} · Wochenend-Dienste ${st.weekendDuty ? 'an' : 'aus'} · Dienste selbst: ${st.selfDuty} · Bereitschaft selbst: ${st.selfStandby}`);
       if (st.minStaff.join() !== before.minStaff.join()) changes.push(`Mindestbesetzung: ${st.minStaff.some((n) => n > 0) ? st.minStaff.map((n, i) => ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'][i] + ' ' + n).join(', ') : 'keine'}`);
     }
     if (!changes.length) return ok('Keine Änderungen.');

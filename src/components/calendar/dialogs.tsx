@@ -125,12 +125,15 @@ export function DutyDialog({ area, preset, onClose, head, modalClass = '' }: { a
     let n = 0,
       skip = 0;
     const multi = to !== from;
+    /* Teamregel „Dienste am Wochenende“ */
+    const weOk = teamSettings(data.teams.find((t) => t.name === team)).weekendDuty;
     for (const d of eachDay(from, to, 367)) {
       const wd = (day(d).getDay() + 6) % 7;
       if (preset.only && !preset.only.includes(d)) continue;
-      if (preset.only && !sb && isHoliday(d)) skip++;
+      if (!sb && wd >= 5 && !weOk && !(edit && edit.date === d)) skip++;
+      else if (preset.only && !sb && isHoliday(d)) skip++;
       else if (preset.only) n++;
-      else if ((multi && !sb && wd >= 5) || (!sb && isHoliday(d)) || (sb && 'days' in service && !standbyDayOk(service, d))) skip++;
+      else if ((!sb && isHoliday(d)) || (sb && 'days' in service && !standbyDayOk(service, d))) skip++;
       else n++;
     }
     const st = start || service.start,
@@ -144,7 +147,7 @@ export function DutyDialog({ area, preset, onClose, head, modalClass = '' }: { a
       title: `${edit ? (n === 1 ? 'Eintrag ändern' : `${n} Einträge ändern`) : `${n} ${n === 1 ? 'Eintrag' : 'Einträge'}`} · ${service.name}`,
       sub: `${employee} · ${st}–${en}${net} · ${f.fmtIsoDate(from)}${multi ? ' – ' + f.fmtIsoDate(to) : ''}${skip ? ` · ${skip} ${skip === 1 ? 'freier Tag' : 'freie Tage'} ausgelassen` : ''}`,
     };
-  }, [employee, service, from, to, start, end, sb, prefs.dutyDays, edit, f]);
+  }, [employee, service, from, to, start, end, sb, prefs.dutyDays, edit, f, team, data.teams, preset.only]);
 
   const submit = async () => {
     if (!employee) return toast('Bitte einen Mitarbeiter auswählen.');
