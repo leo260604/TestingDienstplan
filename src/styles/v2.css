@@ -1301,3 +1301,5 @@ body.dark-mode .dd-nc .ca-note-ic{color:#f0c419}
 .week-tn-cell>.day-notes:not(.is-empty)>.dn-add{position:absolute;right:5px;top:50%;transform:translateY(-50%);z-index:3;margin:0}
 /* PC-Tagesansicht: „+ Notiz“ nur, solange noch keine Teamnotiz eingetragen ist */
 .dd-desk .day-notes.dn-day:has(.dn-team)>.dn-add{display:none!important}
+/* Team-Ansicht: „+ Notiz“ nur, solange an dem Tag noch keine Teamnotiz eingetragen ist */
+.day-notes.dn-tm-head:has(.dn-team)>.dn-add{display:none!important}
