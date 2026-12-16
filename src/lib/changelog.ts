@@ -13,6 +13,7 @@ export const CHANGELOG: Release[] = [
     date: '15.12.2026',
     title: 'Dienstplan am Handy neu gestaltet',
     items: [
+      ['neu', 'Kalender', 'Arbeitsort per Rechtsklick', 'Rechtsklick auf dich selbst (Admins: auf jede Person) – z. B. in der Tagesansicht – bietet „Arbeitsort hinzufügen“ bzw. „Arbeitsort ändern“. Die Bürotag-Sperre gilt überall: Gesperrte eigene Bürotage lassen sich nur über das Fenster mit Begründung ändern oder entfernen.'],
       ['neu', 'Bereitschaft', 'Passende Bereitschaft je Wochentag automatisch', 'Gehören Bereitschaftszeiten zusammen (gleicher Name vor „ - “, z. B. „Support Center - Wochentage / - Samstag / - Feiertag“, oder gleiche Gruppe mit festen Wochentagen), wird beim Eintragen je Tag automatisch die passende eingetragen – laut den Wochentagen unter „Bereitschaft verwalten“. Das Fenster zeigt, welche Zeit an welchen Tagen gilt.'],
       ['verbessert', 'Einstellungen', 'Monatsansicht mit Vorschau wählen', 'Bei „Monatsansicht im Dienstplan“ wählst du jetzt zwischen zwei kleinen Vorschaubildern (Kalender oder Team) und siehst gleich, wie es aussieht. „Darstellung der Einträge“ (Kompakt/Erweitert) erscheint nur noch, wenn Kalender gewählt ist.'],
       ['verbessert', 'Kalender', 'Team-Ansicht: Dienst ausgeschrieben, Symbole darunter', 'In der Team-Ansicht steht oben im Eintrag der ausgeschriebene Dienst (z. B. „Spätdienst“), wenn genug Platz ist – sonst das Kürzel. Darunter folgen Homeoffice/Büro und Notiz. Das „⋯“ erscheint weiterhin beim Darüberfahren rechts.'],

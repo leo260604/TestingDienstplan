@@ -31,6 +31,7 @@ import {
   teamSettings,
 } from '@/lib/access';
 import { canSwapDuty, swapOpenFor } from '@/lib/swaps';
+import { isLockedOffice, officeLockEnabled } from '@/lib/officeLock';
 import { hasMinStaff, minStaffOn, staffedOn, understaffed } from '@/lib/staffing';
 import { deleteEntry, moveEntry, pasteEntries, type PasteItem } from '@/server/actions/entries';
 import type { Entry, TeamNote } from '@/lib/types';
@@ -387,6 +388,11 @@ export function Calendar({ area }: { area: Area }) {
       items.push({ label: 'Ganze Woche kopieren', icon: 'copy', hint: 'Strg ⇧ C', run: () => copyWeek(date), sep: true });
       if (!(isDuty && isHoliday(date))) items.push({ label: `Neuer ${isDuty ? 'Dienst' : 'Bereitschaft'}${emp ? ' für ' + emp : ''}`, icon: 'plus', run: () => setDlg({ t: 'duty', preset: { date, team, employee: emp } }) });
     }
+    /* Arbeitsort für sich selbst (Admins für alle) direkt per Rechtsklick */
+    if (isDuty && emp && (emp === user.name || user.role === 'Admin') && ![0, 6].includes(day(date).getDay()) && !isHoliday(date)) {
+      const w = data.entries.find((x) => x.kind === 'Arbeitsort' && x.employee === emp && x.date === date);
+      items.push({ label: w ? 'Arbeitsort ändern' : 'Arbeitsort hinzufügen', icon: 'home', run: () => setDlg({ t: 'workplace', preset: { from: date, to: date, employee: emp, ...(w ? { type: w.shift as 'Homeoffice' } : {}) } }), sep: true });
+    }
     if (isDuty) {
       const who = emp || (noteSelfShown ? noteSelf : '');
       if (who ? canNoteFor(ctx, who) : data.staff.some((p) => canNoteFor(ctx, p.name))) items.push({ label: emp ? `Notiz für ${emp}` : 'Notiz hinzufügen', icon: 'chat', run: () => setDlg({ t: 'note', date, forWho: who || undefined }), sep: !canAdd });
@@ -608,8 +614,13 @@ export function Calendar({ area }: { area: Area }) {
     if (!a.isAbsence && a.kind !== 'Arbeitsort' && canEditEntry(ctx, a.team, a.employee, areaOf(a)) && (a.kind === 'Bereitschaft') === !isDuty) items.push({ label: 'Bearbeiten', icon: 'edit', run: () => setDlg({ t: 'duty', preset: { edit: a } }) });
     if (canSwapDuty(ctx, a)) items.push({ label: 'Dienst tauschen', icon: 'refresh', run: () => shell.openSwapRequest(a.id) });
     if (w && (w.employee === user.name || user.role === 'Admin')) {
-      items.push({ label: 'Arbeitsort ändern', run: () => setDlg({ t: 'workplace', preset: { from: w.date, to: w.date, type: w.shift as 'Homeoffice', employee: w.employee } }) });
-      items.push({ label: 'Arbeitsort entfernen', run: () => askDelete(w) });
+      /* Bürotag-Sperre: eigener Bürotag kurz vor Dienstbeginn – Ändern/Entfernen nur über das Fenster mit Begründung (Bestätigung durch die Teamleitung) */
+      const locked = w.employee === user.name && officeLockEnabled(data, w.employee) && isLockedOffice(data.entries, w);
+      const openWp = () => setDlg({ t: 'workplace', preset: { from: w.date, to: w.date, type: w.shift as 'Homeoffice', employee: w.employee } });
+      items.push({ label: locked ? 'Arbeitsort ändern (gesperrt – mit Begründung)' : 'Arbeitsort ändern', run: openWp });
+      items.push({ label: 'Arbeitsort entfernen', run: () => (locked ? openWp() : askDelete(w)) });
+    } else if (!w && isDuty && a.kind === 'Dienstplan' && !a.isAbsence && (a.employee === user.name || user.role === 'Admin') && ![0, 6].includes(day(a.date).getDay()) && !isHoliday(a.date)) {
+      items.push({ label: 'Arbeitsort hinzufügen', icon: 'home', run: () => setDlg({ t: 'workplace', preset: { from: a.date, to: a.date, employee: a.employee } }) });
     }
     if (mayDelete(a)) items.push({ label: 'Löschen', icon: 'trash', danger: true, run: () => askDelete(a) });
     return items;
