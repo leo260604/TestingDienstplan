@@ -1590,3 +1590,5 @@ body.dark-mode .mt-tile.is-absence{background:repeating-linear-gradient(45deg,#4
 .ts-input{width:100%;margin-top:10px}
 .calendar-assignment.absence-assignment.is-pending{border-style:dashed!important;opacity:.85}
 .calendar-assignment.absence-assignment.is-pending .ca-shift{font-style:italic}
+/* Tage aus Vor-/Folgemonat: feine Linien in dieselbe Richtung wie Feiertage und Abwesenheiten (45°) */
+.month-grid.with-kw .month-cell.is-blank{background:repeating-linear-gradient(45deg,transparent 0 8px,color-mix(in srgb,var(--line) 45%,transparent) 8px 9px)}
