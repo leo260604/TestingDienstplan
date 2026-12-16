@@ -1327,3 +1327,8 @@ body.dp-ctrl .team-matrix .tm-add{display:none!important}
 body.dp-ctrl .team-matrix .tm-cell{cursor:cell}
 /* PC-Tagesansicht: Mitarbeiter ohne Dienst */
 .dd-time.dd-none{display:block;font-weight:500;color:var(--muted);font-size:calc((12.5px) * var(--fs,1))}
+/* Woche: Bereitschaft als farbiges Kürzel direkt nach dem Dienst (z. B. „2 TB“) */
+.calendar-assignment .ca-code.ca-sb-code{background:var(--sb-color)!important;color:var(--sb-fg,#fff)!important;box-shadow:0 0 0 1px color-mix(in srgb,#fff 45%,transparent);cursor:pointer}
+.calendar-assignment .ca-code.ca-sb-code:hover{filter:brightness(1.1)}
+.calendar-assignment .ca-code-only:has(.ca-sb-code){display:inline-flex;align-items:center;gap:4px}
+.calendar-assignment .ca-code-only:has(.ca-sb-code)>.ca-code{margin-right:0}

@@ -624,7 +624,27 @@ export function Calendar({ area }: { area: Area }) {
     );
   };
 
-  const dayCard = (a: Item) => {
+  /* Woche: Bereitschaft desselben Mitarbeiters als farbiges Kürzel direkt im Dienst (keine eigene Zeile) */
+  const sbChips = (list?: Entry[]) =>
+    list?.map((sb) => {
+      const c = colorOf(sb);
+      const time = sb.start && sb.end ? tRange(sb) : isVariableStandby(sb) ? 'variabel' : '';
+      return (
+        <span
+          key={sb.id}
+          className="ca-code ca-sb-code"
+          style={{ '--sb-color': c, '--sb-fg': readableOn(c) } as CSSProperties}
+          data-tip={`Bereitschaft: ${sb.shift}${time ? ' · ' + time : ''}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            setDlg({ t: 'contact', id: sb.id });
+          }}
+        >
+          {shiftCode(sb.shift) || '◷'}
+        </span>
+      );
+    });
+  const dayCard = (a: Item, standby?: Entry[]) => {
     if (a.kind === 'NotizGruppe') return noteStub(a);
     const c = conflicts.has(a.id);
     const drag = movable(a);
@@ -668,6 +688,7 @@ export function Calendar({ area }: { area: Area }) {
           /* Nur das Kürzel – Dienstname und Dienstzeit beim Darüberfahren */
           <span className="ca-shift ca-shift-row ca-code-only">
             {code ? <span className="ca-code">{code}</span> : <span className="ca-shift-name">{a.shift}</span>}
+            {sbChips(standby)}
           </span>
         ) : (
           <>
@@ -689,7 +710,7 @@ export function Calendar({ area }: { area: Area }) {
         )}
         {multiTeam && foot(<small>{a.team}</small>, null)}
         {cardNotes(a)}
-        <EntryMenu items={menuItems(a)} />
+        <EntryMenu items={standby?.length ? [...menuItems(a), ...standby.flatMap((sb) => menuItems(sb).map((m) => ({ ...m, label: `Bereitschaft: ${m.label}` })))] : menuItems(a)} />
       </div>
     );
   };
@@ -814,8 +835,23 @@ export function Calendar({ area }: { area: Area }) {
   };
 
   const dayStack = (date: string) => {
-    const all = dayEntries(date);
-    if ((view === 'Monat' || view === 'Woche') && prefs.expandedMonthView) return all.map((a) => dayCard(a));
+    let all = dayEntries(date);
+    /* Woche: Bereitschaft wandert als Kürzel in den Dienst desselben Mitarbeiters */
+    const merged = new Map<string, Entry[]>();
+    if (view === 'Woche' && isDuty) {
+      const hostOf = (sb: Item) => all.find((x) => x.kind === 'Dienstplan' && !(x as Entry).isAbsence && x.employee === sb.employee && x.team === sb.team && ((x.start && x.end) || isVariableStandby(x as Entry)));
+      const moved = new Set<string>();
+      all.forEach((sb) => {
+        if (sb.kind !== 'Bereitschaft') return;
+        const h = hostOf(sb);
+        if (!h) return;
+        merged.set(h.id, [...(merged.get(h.id) || []), sb as Entry]);
+        moved.add(sb.id);
+      });
+      all = all.filter((a) => !moved.has(a.id));
+    }
+    const card = (a: Item) => dayCard(a, merged.get(a.id));
+    if ((view === 'Monat' || view === 'Woche') && prefs.expandedMonthView) return all.map((a) => card(a));
     // Dienste mit persönlicher Notiz zuerst, damit die Notiz nicht hinter „+ x weitere“ verschwindet –
     // außer für Teams mit selbst festgelegter Reihenfolge: die hat immer Vorrang
     const ownOrder = (team: string) => (prefs.memberOrder[data.teams.find((t) => t.name === team)?.id || '']?.length || 0) > 0;
@@ -825,7 +861,7 @@ export function Calendar({ area }: { area: Area }) {
       remaining = entries.length - shown.length;
     return (
       <>
-        {shown.map((a) => dayCard(a))}
+        {shown.map((a) => card(a))}
         {remaining > 0 && (
           <button type="button" className="calendar-more" aria-label={`${remaining} weitere Einträge am ${date} anzeigen`} onClick={(e) => { e.stopPropagation(); setDlg({ t: 'day', date }); }}>
             +{remaining} weitere
