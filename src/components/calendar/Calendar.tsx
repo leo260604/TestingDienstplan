@@ -900,8 +900,8 @@ export function Calendar({ area }: { area: Area }) {
   const [range, setRange] = useState<{ a: string; b: string; emp?: string; team?: string } | null>(null);
   /* mit Strg einzeln markierte Tage */
   const [pick, setPick] = useState<{ emp?: string; team?: string; dates: string[] } | null>(null);
-  const pickRef = useRef(pick);
-  pickRef.current = pick;
+  const dayPickRef = useRef(pick);
+  dayPickRef.current = pick;
   useEffect(() => {
     if (!range) return;
     const up = () => {
@@ -949,10 +949,10 @@ export function Calendar({ area }: { area: Area }) {
     const on = (e: KeyboardEvent) => {
       const held = e.ctrlKey || e.metaKey;
       b.classList.toggle('dp-ctrl', held);
-      if (e.key === 'Escape' && pickRef.current) setPick(null);
+      if (e.key === 'Escape' && dayPickRef.current) setPick(null);
       /* Strg losgelassen: Fenster für die markierten Tage öffnen */
-      if (!held && e.type === 'keyup' && pickRef.current?.dates.length) {
-        const p = pickRef.current;
+      if (!held && e.type === 'keyup' && dayPickRef.current?.dates.length) {
+        const p = dayPickRef.current;
         const ds = [...p.dates].sort();
         setPick(null);
         setDlg({ t: 'range', from: ds[0], to: ds[ds.length - 1], emp: p.emp, team: p.team, only: ds });
