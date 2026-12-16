@@ -1498,3 +1498,13 @@ body:not(.dark-mode) .month-team-wrap .tm-cell .note-chip{color:#8a6500}
 .month-team-wrap .tm-cell .calendar-assignment:not(.workplace-assignment)>.ca-wp{display:inline-flex!important;padding:0!important}
 .month-team-wrap .tm-cell .calendar-assignment:not(.workplace-assignment)>.ca-wp .ic{width:clamp(8px,.9cqi,12px)!important;height:clamp(8px,.9cqi,12px)!important}
 .month-team-wrap .tm-cell .calendar-assignment>.ca-note-ic{position:static!important;width:6px!important;height:6px!important;box-shadow:none!important;align-self:center}
+
+/* Team-Monat: eigene Zeile für Teamnotizen – in den schmalen Spalten als gelbes Symbol (Klick öffnet die Notiz), „+“ beim Darüberfahren */
+.month-team-wrap .tm-tn{padding:3px 1px;min-height:28px;justify-content:center}
+.month-team-wrap .tm-tn>.day-notes{display:flex!important;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px}
+.month-team-wrap .tm-tn .dn-item{width:auto;min-width:0;padding:2px 3px;justify-content:center;gap:0}
+.month-team-wrap .tm-tn .dn-item .dn-text,.month-team-wrap .tm-tn .dn-add>span{display:none}
+.month-team-wrap .tm-tn .dn-item .ic{width:clamp(9px,1cqi,13px);height:clamp(9px,1cqi,13px);margin:0}
+.month-team-wrap .tm-tn .dn-add{padding:2px;min-width:0;width:auto}
+.month-team-wrap .tm-tn .day-notes:not(.is-empty)>.dn-add{display:none}
+@container (min-width:1500px){.month-team-wrap .tm-tn .dn-item .dn-text{display:inline;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-left:3px}.month-team-wrap .tm-tn .dn-item{max-width:100%}}

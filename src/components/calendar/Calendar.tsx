@@ -2467,12 +2467,11 @@ function TeamMatrix(props: {
                   </b>
                 )}
                 {holTag(date, 'hol-tm')}
-                {props.monthMode && notesStrip(date, { team: true, personal: false, cls: 'dn-tm-head' })}
               </div>
             ))}
           </div>
           {/* Eigene Zeile für Teamnotizen (auch wenn leer – „+ Notiz“ beim Darüberfahren) */}
-          {!props.monthMode && isDuty && !onlyConflicts && (
+          {isDuty && !onlyConflicts && (
             <div className="tm-row tm-tn-row">
               <div className="tm-name tm-tn-label">Teamnotiz</div>
               {dates.map((date) => (

@@ -13,6 +13,7 @@ export const CHANGELOG: Release[] = [
     date: '15.12.2026',
     title: 'Dienstplan am Handy neu gestaltet',
     items: [
+      ['neu', 'Kalender', 'Team-Monatsansicht: Zeile für Teamnotizen', 'Die Team-Monatsansicht hat jetzt wie die Team-Ansicht eine eigene Zeile „Teamnotiz“. In schmalen Spalten erscheint die Teamnotiz als gelbes Symbol, auf großen Bildschirmen mit Text. „+“ zum Hinzufügen beim Darüberfahren.'],
       ['verbessert', 'Kalender', 'Reihenfolge bleibt auch mit Notiz', 'In Woche und Monat rücken Personen mit einer neuen Notiz nicht mehr nach oben – es gilt immer die eingestellte Reihenfolge der Mitarbeiter.'],
       ['verbessert', 'Kalender', 'Team-Monatsansicht: Notizen wieder sichtbar', 'In der Team-Monatsansicht steht oben der Dienst, darunter Homeoffice/Büro und – bei einer privaten Notiz – ein gelber Punkt (Klick öffnet die Notiz). Auf allen Bildschirmgrößen, ohne Überlappung. Notizen ohne Dienst erscheinen als kleines Symbol.'],
       ['neu', 'Administration', 'Teamregel „Anzeige der Dienste“: Bezeichnung oder Uhrzeit', 'Teamleiter legen unter Administration → Team → Regeln fest, ob auf einem Dienst die Bezeichnung (Kürzel, z. B. „FD“) oder die Uhrzeit (z. B. „06:00–14:00“) steht – in Woche, Monat, Team-Ansicht und Tagesansicht. Dienste, die wie eine Uhrzeit heißen, werden nicht mehr als „::06“ abgeschnitten. Uhrzeiten stehen immer mit Minuten (06:00–14:00) und in der Team-Monatsansicht zweizeilig (Beginn oben, Ende unten).'],
