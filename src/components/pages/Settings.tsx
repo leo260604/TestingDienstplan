@@ -22,21 +22,35 @@ export function Settings() {
   /* „Daten & Sicherung“ nur für Leitungsrollen, nicht für normale Mitarbeiter */
   const showData = user.role !== 'Mitarbeiter';
   const saved = () => toast('Einstellungen gespeichert.');
-  const sections: [string, string, string][] = [
-    ['set-cal', 'cal', 'Kalender'],
-    ['set-look', 'sun', 'Darstellung'],
-    ['set-lang', 'grid', 'Sprache & Datum'],
-    ['set-notify', 'bell', 'Benachrichtigungen'],
-    ['set-app', 'phone', 'App & Push'],
+  /* [id, Icon, Titel, Kurzbeschreibung, Gruppe] – es wird immer nur ein Bereich gezeigt (kein langes Scrollen) */
+  const sections: [string, string, string, string, 'me' | 'org'][] = [
+    ['set-cal', 'cal', 'Kalender', 'Ansichten, Wochenende, Monatsansicht', 'me'],
+    ['set-look', 'sun', 'Darstellung', 'Hell/Dunkel, Farbe, Fokus', 'me'],
+    ['set-lang', 'grid', 'Sprache & Datum', 'Sprache, Datumsformat', 'me'],
+    ['set-notify', 'bell', 'Benachrichtigungen', 'E-Mail, Teams, Ereignisse', 'me'],
+    ['set-app', 'phone', 'App & Push', 'Installieren, Push auf diesem Gerät', 'me'],
     ...(admin
       ? ([
-          ['set-m365', 'build', 'Microsoft 365'],
-          ['set-feat', 'spark', 'Funktionen'],
-          ['link-admin', 'external', 'Links'],
-        ] as [string, string, string][])
+          ['set-m365', 'build', 'Microsoft 365', 'Anmeldung, Teams, Azure-Sync', 'org'],
+          ['set-feat', 'spark', 'Funktionen', 'Buttons im Dienstplan', 'org'],
+          ['link-admin', 'external', 'Links', 'Weiterleitungen', 'org'],
+        ] as [string, string, string, string, 'org'][])
       : []),
-    ...(showData ? ([['set-data', 'download', 'Daten & Sicherung']] as [string, string, string][]) : []),
+    ...(showData ? ([['set-data', 'download', 'Daten & Sicherung', 'Sicherung, Archiv', 'org']] as [string, string, string, string, 'org'][]) : []),
   ];
+  const [active, setActive] = useState('set-cal');
+  useEffect(() => {
+    const h = window.location.hash.slice(1);
+    if (h && sections.some((x) => x[0] === h)) setActive(h);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const pick = (id: string) => {
+    setActive(id);
+    try {
+      window.history.replaceState(null, '', `#${id}`);
+    } catch {}
+    window.scrollTo({ top: 0 });
+  };
   const preview = (k: ThemeMode, label: string) => (
     <button type="button" className={`theme-card ${prefs.theme === k ? 'active' : ''}`} onClick={() => setPrefs({ theme: k })}>
       <span className={`theme-prev ${k}`}>
@@ -59,15 +73,28 @@ export function Settings() {
     <>
       <Heading title="Einstellungen" />
       <div className="settings-layout">
-        <nav className="panel settings-nav">
-          {sections.map(([id, ic, l], i) => (
-            <a key={id} href={`#${id}`} className={`nav-item ${i === 0 ? 'active' : ''}`} onClick={(e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>
-              <Icon name={ic} />
-              <em>{l}</em>
-            </a>
-          ))}
+        <nav className="panel settings-nav set-tabs" aria-label="Bereiche der Einstellungen">
+          {(['me', 'org'] as const).map((g) => {
+            const list = sections.filter((x) => x[4] === g);
+            if (!list.length) return null;
+            return (
+              <div key={g} className="set-tabs-group">
+                <span className="set-tabs-h">{g === 'me' ? 'Persönlich' : 'Organisation'}</span>
+                {list.map(([id, ic, l, d]) => (
+                  <a key={id} href={`#${id}`} aria-current={active === id ? 'page' : undefined} className={`nav-item set-tab ${active === id ? 'active' : ''}`} onClick={(e) => { e.preventDefault(); pick(id); }}>
+                    <span className="set-tab-ic"><Icon name={ic} /></span>
+                    <span className="set-tab-txt">
+                      <em>{l}</em>
+                      <small>{d}</small>
+                    </span>
+                  </a>
+                ))}
+              </div>
+            );
+          })}
         </nav>
-        <div className="settings-main">
+        <div className="settings-main set-one" data-active={active}>
+          <style>{`.settings-main.set-one>.settings-card:not(#${active}){display:none}`}</style>
           <section className="settings-card" id="set-cal">
             <h2>Kalender</h2>
             <Row title="Standardansicht Dienstplan" sub="Beim Öffnen anzeigen">
