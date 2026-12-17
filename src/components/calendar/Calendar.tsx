@@ -1229,7 +1229,8 @@ export function Calendar({ area }: { area: Area }) {
                         ) : (
                           <span className="dd-code" data-tip={a.shift}>
                             <span className="dd-full">{a.shift}</span>
-                            <span className="dd-short">{codeOf(a)}</span>
+                            {/* Die Zeit steht daneben – hier immer das Kürzel der Bezeichnung (auch bei Teamregel „Uhrzeit“) */}
+                            <span className="dd-short">{shiftCode(a.shift)}</span>
                           </span>
                         )}
                         {a.start}–{a.end}
