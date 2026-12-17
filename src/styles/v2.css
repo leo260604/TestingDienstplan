@@ -1653,3 +1653,24 @@ body.dark-mode .mt-tile.is-absence{background:repeating-linear-gradient(45deg,#4
 .vac-list-span b{font-weight:600;font-variant-numeric:tabular-nums}
 .vac-list button>.ic{width:15px;height:15px;color:var(--muted);flex:none}
 .vac-banner-btn .ic,.vac-list button>.ic{transform:rotate(180deg)}
+
+/* Teamregeln ohne Scrollen: breiteres Fenster, zwei Spalten, kompakte Karten */
+.app-dialog .modal.te-modal{transition:width .2s ease}
+.app-dialog .modal.te-modal.te-wide{width:min(1120px,100%)}
+.te-sec.ts-rules{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.ts-col{display:flex;flex-direction:column;gap:8px;min-width:0}
+.ts-col-h{margin:0 0 2px 2px;font-size:calc((11.5px) * var(--fs,1));font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.ts-rules .ts-block{padding:10px 12px;gap:8px;border-radius:12px}
+.ts-rules .ts-block-head{align-items:center;gap:11px}
+.ts-rules .ts-ic{width:32px;height:32px;border-radius:9px;flex:none}
+.ts-rules .ts-ic .ic{width:16px;height:16px}
+.ts-rules .ts-block-head b{font-size:calc((13.5px) * var(--fs,1))}
+.ts-rules .ts-block-head small{font-size:calc((12px) * var(--fs,1));line-height:1.35;margin-top:1px}
+.ts-rules .ts-seg .segmented button{padding:6px 11px;font-size:calc((12.5px) * var(--fs,1))}
+.ts-rules .seg.swap-mode.ts-seg label span{padding:6px 8px;font-size:calc((12.5px) * var(--fs,1))}
+.ts-rules .seg.swap-mode.ts-seg{margin-left:43px}
+.ts-rules .ts-input{margin:0 0 0 43px;width:calc(100% - 43px);padding:8px 11px}
+.ts-rules .min-staff-grid{margin:0 0 0 43px;gap:5px}
+.ts-rules .min-staff-day input{padding:5px 4px}
+.ts-rules .ts-people{margin-left:43px}
+@media (max-width:900px){.te-sec.ts-rules{grid-template-columns:1fr}.ts-rules .seg.swap-mode.ts-seg,.ts-rules .ts-input,.ts-rules .min-staff-grid,.ts-rules .ts-people{margin-left:0;width:auto}}

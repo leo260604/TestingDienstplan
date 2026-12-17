@@ -432,7 +432,7 @@ function TeamEditor({ team, onClose }: { team: Team; onClose: () => void }) {
   const unsaved = (id: string) => !team.memberIds.includes(id);
   return (
     <div className="modal-backdrop app-dialog" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal te-modal" role="dialog" aria-modal="true" style={{ '--team': d.color } as CSSProperties}>
+      <div className={`modal te-modal${tab === 'rules' ? ' te-wide' : ''}`} role="dialog" aria-modal="true" style={{ '--team': d.color } as CSSProperties}>
         <div className="te-head">
           <span className="ta-mark">{mark(d.name)}</span>
           <div>
@@ -570,7 +570,9 @@ function TeamEditor({ team, onClose }: { team: Team; onClose: () => void }) {
             </div>
           )}
           {tab === 'rules' && (
-            <div className="te-sec">
+            <div className="te-sec ts-rules">
+              <div className="ts-col">
+                <h4 className="ts-col-h">Dienstplan</h4>
               <section className="ts-block">
                 <div className="ts-block-head">
                   <span className="ts-ic">
@@ -578,7 +580,7 @@ function TeamEditor({ team, onClose }: { team: Team; onClose: () => void }) {
                   </span>
                   <div>
                     <b>Diensttausch</b>
-                    <small>Mitarbeiter können Dienste untereinander tauschen – erst nach Bestätigung der Kollegin bzw. des Kollegen.</small>
+                    <small>Dienste untereinander tauschen – nach Bestätigung der Kollegin bzw. des Kollegen.</small>
                   </div>
                   <label className="ts-switch">
                     <input type="checkbox" checked={d.settings.swap} disabled={!caps.settings} onChange={(e) => setS({ swap: e.target.checked })} />
@@ -596,7 +598,7 @@ function TeamEditor({ team, onClose }: { team: Team; onClose: () => void }) {
                   </span>
                   <div>
                     <b>Bürotage sperren</b>
-                    <small>Ab 24 Stunden vor Dienstbeginn kann ein Bürotag nur mit Bestätigung des Teamleiters auf Homeoffice geändert oder entfernt werden.</small>
+                    <small>Ab 24 h vor Dienstbeginn nur mit Bestätigung der Teamleitung änderbar.</small>
                   </div>
                   <label className="ts-switch">
                     <input type="checkbox" checked={d.settings.officeLock} disabled={!caps.settings} onChange={(e) => setS({ officeLock: e.target.checked })} />
@@ -614,7 +616,7 @@ function TeamEditor({ team, onClose }: { team: Team; onClose: () => void }) {
                   </span>
                   <div>
                     <b>Dienste am Wochenende</b>
-                    <small>Ob an Samstagen und Sonntagen Dienste eingetragen werden können. Aus: Wochenenden bleiben im Dienstplan immer frei (Bereitschaften sind davon nicht betroffen).</small>
+                    <small>Aus: Sa/So bleiben im Dienstplan frei (Bereitschaften nicht betroffen).</small>
                   </div>
                   <label className="ts-switch">
                     <input type="checkbox" checked={d.settings.weekendDuty} disabled={!caps.settings} onChange={(e) => setS({ weekendDuty: e.target.checked })} />
@@ -632,27 +634,12 @@ function TeamEditor({ team, onClose }: { team: Team; onClose: () => void }) {
                   </span>
                   <div>
                     <b>Anzeige der Dienste</b>
-                    <small>Was im Dienstplan auf einem Dienst steht: die Bezeichnung (Kürzel, z. B. „FD“) oder die Uhrzeit (z. B. „06:00–14:00“).</small>
+                    <small>Kürzel (z. B. „FD“) oder Uhrzeit (z. B. „06:00–14:00“).</small>
                   </div>
                   <div className="ts-seg">
                     <Segmented<'name' | 'time'> value={d.settings.dutyLabel} options={[['name', 'Bezeichnung'], ['time', 'Uhrzeit']]} onChange={(v) => caps.settings && setS({ dutyLabel: v })} />
                   </div>
                 </div>
-              </section>
-              <SelfRule icon="cal" label="Dienste selbst eintragen" desc="Wer eigene Dienste im Dienstplan anlegen und bearbeiten darf." name="selfDuty" mode={d.settings.selfDuty} ids={d.settings.selfDutyIds} onMode={(selfDuty) => setS({ selfDuty })} onIds={(selfDutyIds) => setS({ selfDutyIds })} mem={mem} color={d.color} editable={caps.settings} />
-              <SelfRule icon="moon" label="Bereitschaft selbst eintragen" desc="Wer eigene Bereitschaften anlegen und bearbeiten darf." name="selfStandby" mode={d.settings.selfStandby} ids={d.settings.selfStandbyIds} onMode={(selfStandby) => setS({ selfStandby })} onIds={(selfStandbyIds) => setS({ selfStandbyIds })} mem={mem} color={d.color} editable={caps.settings} />
-              <SelfRule icon="travel" label="Urlaub selbst eintragen" desc="Wer Urlaub ohne Freigabe eintragen darf. Alle anderen tragen „Urlaub?“ ein – das geht als Anfrage an Teamleitung bzw. Stellvertretung." name="selfVacation" mode={d.settings.selfVacation} ids={d.settings.selfVacationIds} onMode={(selfVacation) => setS({ selfVacation })} onIds={(selfVacationIds) => setS({ selfVacationIds })} mem={mem} color={d.color} editable={caps.settings} />
-              <section className="ts-block">
-                <div className="ts-block-head">
-                  <span className="ts-ic">
-                    <Icon name="check" />
-                  </span>
-                  <div>
-                    <b>Nachricht bei Urlaubsfreigabe</b>
-                    <small>Erscheint nach der Bestätigung beim Urlaub im Dienstplan (beim Darüberfahren). Kann bei jeder Freigabe angepasst werden.</small>
-                  </div>
-                </div>
-                <input className="ts-input" type="text" maxLength={200} value={d.settings.vacationApprovedMsg} disabled={!caps.settings} onChange={(e) => setS({ vacationApprovedMsg: e.target.value })} placeholder="Urlaub bestätigt" />
               </section>
               <section className="ts-block">
                 <div className="ts-block-head">
@@ -661,7 +648,7 @@ function TeamEditor({ team, onClose }: { team: Team; onClose: () => void }) {
                   </span>
                   <div>
                     <b>Mindestbesetzung</b>
-                    <small>Wie viele Teammitglieder pro Tag mindestens Dienst haben sollen. Bei Unterbesetzung warnt der Dienstplan und das Dashboard.</small>
+                    <small>Mindestens so viele im Dienst – sonst warnen Dienstplan und Dashboard.</small>
                   </div>
                 </div>
                 <div className="min-staff-grid">
@@ -686,6 +673,25 @@ function TeamEditor({ team, onClose }: { team: Team; onClose: () => void }) {
                   ))}
                 </div>
               </section>
+              </div>
+              <div className="ts-col">
+                <h4 className="ts-col-h">Selbst eintragen &amp; Urlaub</h4>
+              <SelfRule icon="cal" label="Dienste selbst eintragen" desc="Eigene Dienste anlegen und bearbeiten." name="selfDuty" mode={d.settings.selfDuty} ids={d.settings.selfDutyIds} onMode={(selfDuty) => setS({ selfDuty })} onIds={(selfDutyIds) => setS({ selfDutyIds })} mem={mem} color={d.color} editable={caps.settings} />
+              <SelfRule icon="moon" label="Bereitschaft selbst eintragen" desc="Eigene Bereitschaften anlegen und bearbeiten." name="selfStandby" mode={d.settings.selfStandby} ids={d.settings.selfStandbyIds} onMode={(selfStandby) => setS({ selfStandby })} onIds={(selfStandbyIds) => setS({ selfStandbyIds })} mem={mem} color={d.color} editable={caps.settings} />
+              <SelfRule icon="travel" label="Urlaub selbst eintragen" desc="Ohne Freigabe. Alle anderen tragen „Urlaub?“ ein – geht an Teamleitung/Stellvertretung." name="selfVacation" mode={d.settings.selfVacation} ids={d.settings.selfVacationIds} onMode={(selfVacation) => setS({ selfVacation })} onIds={(selfVacationIds) => setS({ selfVacationIds })} mem={mem} color={d.color} editable={caps.settings} />
+              <section className="ts-block">
+                <div className="ts-block-head">
+                  <span className="ts-ic">
+                    <Icon name="check" />
+                  </span>
+                  <div>
+                    <b>Nachricht bei Urlaubsfreigabe</b>
+                    <small>Steht nach der Bestätigung beim Urlaub (beim Darüberfahren).</small>
+                  </div>
+                </div>
+                <input className="ts-input" type="text" maxLength={200} value={d.settings.vacationApprovedMsg} disabled={!caps.settings} onChange={(e) => setS({ vacationApprovedMsg: e.target.value })} placeholder="Urlaub bestätigt" />
+              </section>
+              </div>
             </div>
           )}
           {tab === 'ho' && canHo && <HoModelTab members={mem} value={ho} onChange={setHo} color={d.color} />}
