@@ -46,6 +46,22 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const page = pageFromPath(pathname) || 'Dashboard';
+  /* „Zurück“ in den Einstellungen führt zur Seite, von der man gekommen ist */
+  const [backTo, setBackTo] = useState<{ path: string; page: Page }>({ path: '/dashboard', page: 'Dashboard' });
+  useEffect(() => {
+    if (page !== 'Einstellungen') {
+      const v = { path: pathname + (window.location.search || ''), page };
+      setBackTo(v);
+      try {
+        sessionStorage.setItem('dp-back', JSON.stringify(v));
+      } catch {}
+    } else {
+      try {
+        const v = JSON.parse(sessionStorage.getItem('dp-back') || 'null');
+        if (v?.path && v?.page) setBackTo(v);
+      } catch {}
+    }
+  }, [page, pathname]);
   const allowed = pagesFor(ctx);
   const [openOn, setOpenOn] = useState<string | null>(null);
   const mobileOpen = openOn === pathname;
@@ -302,9 +318,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           </span>
           {keys && <ShortcutsDialog onClose={() => setKeys(false)} />}
           <header className="topbar" data-page={page}>
-            <Link className="btn back-dashboard" href="/dashboard" aria-label="Zurück zum Dashboard">
+            <Link className="btn back-dashboard" href={backTo.path} aria-label={`Zurück ${BACK_LABEL[backTo.page] || 'zum ' + backTo.page}`}>
               <Icon name="chev" />
-              <span className="bd-long">Zurück zum Dashboard</span>
+              <span className="bd-long">Zurück {BACK_LABEL[backTo.page] || 'zum ' + backTo.page}</span>
               <span className="bd-short">Zurück</span>
             </Link>
             <button className="mobile-menu" aria-label="Menü öffnen" aria-expanded={mobileOpen} onClick={() => setMobileOpen((o) => !o)}>
@@ -1076,3 +1092,18 @@ function ShortcutsDialog({ onClose }: { onClose: () => void }) {
     </Modal>
   );
 }
+
+/** Grammatik für den Zurück-Button in den Einstellungen */
+const BACK_LABEL: Partial<Record<Page, string>> = {
+  Dashboard: 'zum Dashboard',
+  Dienstplan: 'zum Dienstplan',
+  Bereitschaft: 'zur Bereitschaft',
+  Dienstzeiten: 'zu den Dienstzeiten',
+  Kontakte: 'zu den Kontakten',
+  'Berichte / Export': 'zu Berichte & Export',
+  Administration: 'zur Administration',
+  'Bereitschaft verwalten': 'zu „Bereitschaft verwalten“',
+  'Team Berechtigungen': 'zu den Team-Berechtigungen',
+  'Audit Log': 'zum Audit Log',
+  Hilfe: 'zur Hilfe',
+};
