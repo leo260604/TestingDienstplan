@@ -1676,3 +1676,25 @@ body.dark-mode .mt-tile.is-absence{background:repeating-linear-gradient(45deg,#4
 @media (max-width:900px){.te-sec.ts-rules{grid-template-columns:1fr}.ts-rules .seg.swap-mode.ts-seg,.ts-rules .ts-input,.ts-rules .min-staff-grid,.ts-rules .ts-people{margin-left:0;width:auto}}
 .ts-rules .ts-input{width:auto!important;margin:0 0 0 43px!important;align-self:stretch}
 @media (max-width:900px){.ts-rules .ts-input{margin-left:0!important}}
+
+/* Team-Fenster: immer gleich groß – Kopf und Tab-Leiste bleiben beim Wechseln an derselben Stelle */
+.app-dialog .modal.te-modal,.app-dialog .modal.te-modal.te-wide{width:min(1060px,100%);height:min(780px,calc(100vh - 32px));transition:none}
+.te-modal .te-body{flex:1;min-height:0}
+/* Allgemein: zwei Spalten */
+.te-sec.te-general{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
+.te-gcol{display:flex;flex-direction:column;gap:16px;min-width:0}
+.te-general .te-two{grid-template-columns:1fr}
+/* Mitglieder: Karten im Raster */
+.te-modal .te-mlist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border:0;padding:0;background:none;max-height:none}
+.te-modal .te-mlist>.te-member{border:1px solid var(--line);border-radius:12px;background:var(--surface-2,var(--surface));transition:border-color .15s}
+.te-modal .te-mlist>.te-member:hover{border-color:color-mix(in srgb,var(--team,var(--accent-color)) 55%,var(--line))}
+.te-modal .te-mlist>p{grid-column:1/-1}
+/* Homeoffice: zwei Spalten */
+.te-modal .ho-list{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:900px){
+  .app-dialog .modal.te-modal,.app-dialog .modal.te-modal.te-wide{height:calc(100vh - 32px)}
+  .te-sec.te-general{grid-template-columns:1fr;gap:16px}
+  .te-modal .te-mlist{grid-template-columns:1fr 1fr}
+  .te-modal .ho-list{grid-template-columns:1fr}
+}
+@media (max-width:560px){.te-modal .te-mlist{grid-template-columns:1fr}}

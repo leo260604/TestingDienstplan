@@ -432,7 +432,7 @@ function TeamEditor({ team, onClose }: { team: Team; onClose: () => void }) {
   const unsaved = (id: string) => !team.memberIds.includes(id);
   return (
     <div className="modal-backdrop app-dialog" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={`modal te-modal${tab === 'rules' ? ' te-wide' : ''}`} role="dialog" aria-modal="true" style={{ '--team': d.color } as CSSProperties}>
+      <div className="modal te-modal te-wide" role="dialog" aria-modal="true" style={{ '--team': d.color } as CSSProperties}>
         <div className="te-head">
           <span className="ta-mark">{mark(d.name)}</span>
           <div>
@@ -462,13 +462,18 @@ function TeamEditor({ team, onClose }: { team: Team; onClose: () => void }) {
         </div>
         <div className="te-body">
           {tab === 'general' && (
-            <div className="te-sec">
+            <div className="te-sec te-general">
+              <div className="te-gcol">
+              <h4 className="ts-col-h">Team</h4>
               <Field label="Teamname">
                 <input value={d.name} maxLength={60} disabled={!caps.structure} onChange={(e) => setD({ ...d, name: e.target.value })} />
               </Field>
               <Field label="Teamfarbe" note="Wird auch für die Bereitschaft verwendet. Jede Farbe gibt es nur einmal.">
                 <TeamColorChoice value={d.color} onChange={(color) => setD({ ...d, color })} swatches={freeTeamColors(others, team.id)} taken={(c) => colorClash(c, others, team.id)?.name || null} disabled={!caps.color} />
               </Field>
+              </div>
+              <div className="te-gcol">
+              <h4 className="ts-col-h">Verantwortliche</h4>
               <div className="te-two">
                 <Field label="Teamleitung">
                   <Picker value={d.leaderId} onChange={(leaderId) => setD({ ...d, leaderId })} disabled={!caps.structure} noneLabel="Nicht besetzt" options={mem.map((p) => ({ value: p.id, label: p.name, sub: roleLabel(visibleRole(p.role, user.role)), pic: 'person' }))} />
@@ -478,6 +483,7 @@ function TeamEditor({ team, onClose }: { team: Team; onClose: () => void }) {
                 </Field>
               </div>
               <small className="muted">{caps.structure ? 'Teamleitung und Stellvertretung werden aus den Mitgliedern gewählt. Wer mit der Rolle „Teamleiter“ bzw. „Stellvertretung“ als Mitglied hinzugefügt wird, übernimmt diese Funktion automatisch.' : 'Name, Verantwortliche und Mitglieder ändert die Administration.'}</small>
+              </div>
             </div>
           )}
           {tab === 'members' && (

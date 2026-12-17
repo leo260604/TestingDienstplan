@@ -14,6 +14,7 @@ export const CHANGELOG: Release[] = [
     title: 'Dienstplan am Handy neu gestaltet',
     items: [
       ['neu', 'Kalender', 'Team-Monatsansicht: Zeile für Teamnotizen', 'Die Team-Monatsansicht hat jetzt wie die Team-Ansicht eine eigene Zeile „Teamnotiz“. In schmalen Spalten erscheint die Teamnotiz als gelbes Symbol, auf großen Bildschirmen mit Text. „+“ zum Hinzufügen beim Darüberfahren.'],
+      ['verbessert', 'Administration', 'Team-Fenster überarbeitet', 'Das Team-Fenster ist jetzt immer gleich groß – Kopf und Tabs springen beim Wechseln nicht mehr. Allgemein in zwei Spalten (Team | Verantwortliche), Mitglieder als Karten im Raster, Homeoffice-Modelle in zwei Spalten.'],
       ['verbessert', 'Administration', 'Teamregeln ohne Scrollen', 'Die Teamregeln öffnen sich in einem breiteren Fenster mit zwei Spalten: links „Dienstplan“ (Diensttausch, Bürotage, Wochenende, Anzeige, Mindestbesetzung), rechts „Selbst eintragen & Urlaub“. Kompaktere Karten und kürzere Texte – alles auf einen Blick.'],
       ['verbessert', 'Kalender', 'Hinweis auf Urlaubsanträge aufgeräumt', 'Statt einer Schaltfläche pro Antrag zeigt der Dienstplan eine schlanke Zeile: Anzahl, nächster Antrag und Gesichter der Antragsteller. „Alle ansehen“ öffnet eine Liste (nach Beginn sortiert, mit Zeitraum und Anzahl der Tage), ein Klick führt direkt zur Freigabe.'],
       ['verbessert', 'Kalender', 'Urlaub freigeben: Schalter statt Checkbox', 'Im Freigabe-Fenster ist „Dienste beim Freigeben entfernen“ jetzt eine Schalter-Zeile im App-Stil mit kurzer Erklärung, was passiert.'],
