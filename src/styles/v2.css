@@ -1629,3 +1629,26 @@ body.dark-mode .mt-tile.is-absence{background:repeating-linear-gradient(45deg,#4
 .vac-remove .toggle{flex:none}
 .vac-modal .vac-msg input{font-size:calc((14px) * var(--fs,1));font-weight:500}
 .vac-modal .vac-duties ul{margin-bottom:10px}
+
+/* Urlaubsanträge-Hinweis: eine ruhige Zeile statt vieler Chips; Details im Listen-Fenster */
+.vac-banner{flex-wrap:nowrap;gap:12px;padding:8px 8px 8px 10px;margin:0 0 12px}
+.vac-banner-txt{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
+.vac-banner-txt b{font-size:calc((13.5px) * var(--fs,1));font-weight:650}
+.vac-banner-txt small{font-size:calc((12px) * var(--fs,1));color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vac-banner-faces{display:flex;align-items:center;flex:none}
+.vac-banner-faces>*{margin-left:-7px;box-shadow:0 0 0 2px var(--surface);border-radius:50%}
+.vac-banner-faces>*:first-child{margin-left:0}
+.vac-more{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--surface-2,var(--surface));color:var(--muted);font-size:11px;font-weight:700}
+.vac-banner-btn{flex:none;display:inline-flex;align-items:center;gap:4px;padding:7px 10px 7px 12px;border-radius:10px;font-weight:650;border:1px solid color-mix(in srgb,#d69b38 60%,transparent);background:var(--surface)}
+.vac-banner-btn .ic{width:14px;height:14px}
+@media (max-width:640px){.vac-banner-faces{display:none}}
+/* Liste der offenen Anträge */
+.vac-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:min(60vh,520px);overflow:auto}
+.vac-list button{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2,var(--surface));color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
+.vac-list button:hover{border-color:color-mix(in srgb,var(--accent-color) 55%,var(--line));background:color-mix(in srgb,var(--accent-color) 6%,var(--surface-2,var(--surface)))}
+.vac-list-main{display:flex;flex-direction:column;gap:1px;flex:1;min-width:0}
+.vac-list-main b{font-weight:650}
+.vac-list-main small,.vac-list-span small{color:var(--muted);font-size:calc((12px) * var(--fs,1))}
+.vac-list-span{display:flex;flex-direction:column;align-items:flex-end;gap:1px;white-space:nowrap}
+.vac-list-span b{font-weight:600;font-variant-numeric:tabular-nums}
+.vac-list button>.ic{width:15px;height:15px;color:var(--muted);flex:none}

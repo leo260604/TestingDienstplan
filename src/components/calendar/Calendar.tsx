@@ -90,6 +90,7 @@ type Dlg =
   | { t: 'order' }
   | { t: 'swapAsk'; a: string; b: string }
   | { t: 'vacation'; id: string }
+  | { t: 'vacList' }
   | { t: 'rotStandby' }
   | { t: 'rotDuty' }
   | { t: 'notes'; k: string }
@@ -617,17 +618,20 @@ export function Calendar({ area }: { area: Area }) {
   const pendingVac = useMemo(() => {
     const mayDecide = (a: Entry) => canDecideVacation(ctx, a.team, a.employee);
     const list = data.entries.filter((a) => a.approval === 'pending' && mayDecide(a)).sort((x, y) => x.employee.localeCompare(y.employee) || x.shift.localeCompare(y.shift) || x.date.localeCompare(y.date));
-    const out: { id: string; employee: string; from: string; to: string }[] = [];
-    let last: (typeof out)[number] & { shift?: string } = { id: '', employee: '', from: '', to: '' };
+    const out: { id: string; employee: string; from: string; to: string; shift: string; team: string; n: number }[] = [];
+    let last: (typeof out)[number] = { id: '', employee: '', from: '', to: '', shift: '', team: '', n: 0 };
     for (const a of list) {
-      if (last.id && last.employee === a.employee && last.shift === a.shift && Math.round((day(a.date).getTime() - day(last.to).getTime()) / 864e5) <= 3) last.to = a.date;
-      else {
-        last = { id: a.id, employee: a.employee, from: a.date, to: a.date, shift: a.shift };
+      if (last.id && last.employee === a.employee && last.shift === a.shift && Math.round((day(a.date).getTime() - day(last.to).getTime()) / 864e5) <= 3) {
+        last.to = a.date;
+        last.n++;
+      } else {
+        last = { id: a.id, employee: a.employee, from: a.date, to: a.date, shift: a.shift, team: a.team, n: 1 };
         out.push(last);
       }
     }
-    return out;
+    return out.sort((x, y) => x.from.localeCompare(y.from) || x.employee.localeCompare(y.employee));
   }, [data.entries, user, ctx]);
+  const spanLabel = (from: string, to: string) => (from === to ? f.fmtShortWd(day(from)) : `${f.fmtShortWd(day(from))} – ${f.fmtShortWd(day(to))}`);
   const menuItems = (a: Entry): MenuItem[] => {
     const w = wp.wpFor(a);
     const items: MenuItem[] = [];
@@ -1978,16 +1982,26 @@ export function Calendar({ area }: { area: Area }) {
             <span className="vac-banner-ic">
               <Icon name="travel" />
             </span>
-            <b>
-              {pendingVac.length === 1 ? '1 Urlaubsantrag wartet' : `${pendingVac.length} Urlaubsanträge warten`} auf deine Freigabe
-            </b>
-            <span className="vac-banner-list">
-              {pendingVac.map((g) => (
-                <button key={g.id} type="button" className="vac-banner-item" onClick={() => setDlg({ t: 'vacation', id: g.id })}>
-                  {g.employee} · {g.from === g.to ? f.fmtShortWd(day(g.from)) : `${f.fmtShortWd(day(g.from))} – ${f.fmtShortWd(day(g.to))}`}
-                </button>
-              ))}
+            <span className="vac-banner-txt">
+              <b>{pendingVac.length === 1 ? '1 Urlaubsantrag' : `${pendingVac.length} Urlaubsanträge`} zur Freigabe</b>
+              <small>
+                {pendingVac.length === 1
+                  ? `${pendingVac[0].employee} · ${spanLabel(pendingVac[0].from, pendingVac[0].to)}`
+                  : `Nächster: ${pendingVac[0].employee} ab ${f.fmtShortWd(day(pendingVac[0].from))}`}
+              </small>
             </span>
+            {pendingVac.length > 1 && (
+              <span className="vac-banner-faces" aria-hidden>
+                {[...new Set(pendingVac.map((g) => g.employee))].slice(0, 4).map((n) => (
+                  <Avatar key={n} name={n} size={26} />
+                ))}
+                {new Set(pendingVac.map((g) => g.employee)).size > 4 && <span className="vac-more">+{new Set(pendingVac.map((g) => g.employee)).size - 4}</span>}
+              </span>
+            )}
+            <button type="button" className="btn vac-banner-btn" onClick={() => (pendingVac.length === 1 ? setDlg({ t: 'vacation', id: pendingVac[0].id }) : setDlg({ t: 'vacList' }))}>
+              {pendingVac.length === 1 ? 'Prüfen' : 'Alle ansehen'}
+              <Icon name="chev" />
+            </button>
           </div>
         )}
         <div className="calendar-toolbar">
@@ -2079,6 +2093,30 @@ export function Calendar({ area }: { area: Area }) {
       {dlg?.t === 'absence' && <AbsenceDialog onClose={() => setDlg(null)} />}
       <HoverTip />
       {dlg?.t === 'workplace' && <WorkplaceDialog preset={dlg.preset} onClose={() => setDlg(null)} />}
+      {dlg?.t === 'vacList' && (
+        <Modal title="Urlaubsanträge zur Freigabe" sub={`${pendingVac.length} offen · nach Beginn sortiert`} icon="travel" className="vac-list-modal" onClose={() => setDlg(null)}>
+          <ul className="vac-list">
+            {pendingVac.map((g) => (
+              <li key={g.id}>
+                <button type="button" onClick={() => setDlg({ t: 'vacation', id: g.id })}>
+                  <Avatar name={g.employee} size={34} />
+                  <span className="vac-list-main">
+                    <b>{g.employee}</b>
+                    <small>
+                      {g.shift} · {g.team}
+                    </small>
+                  </span>
+                  <span className="vac-list-span">
+                    <b>{spanLabel(g.from, g.to)}</b>
+                    <small>{g.n === 1 ? '1 Tag' : `${g.n} Tage`}</small>
+                  </span>
+                  <Icon name="chev" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Modal>
+      )}
       {dlg?.t === 'vacation' &&
         (() => {
           const a = data.entries.find((x) => x.id === dlg.id);
