@@ -1698,3 +1698,50 @@ body.dark-mode .mt-tile.is-absence{background:repeating-linear-gradient(45deg,#4
   .te-modal .ho-list{grid-template-columns:1fr}
 }
 @media (max-width:560px){.te-modal .te-mlist{grid-template-columns:1fr}}
+
+/* Team-Fenster · Allgemein: Überblick unter den beiden Spalten */
+.te-sec.te-general{grid-template-rows:auto 1fr}
+.te-ov{grid-column:1/-1;display:flex;flex-direction:column;gap:12px;padding-top:20px;border-top:1px solid var(--line)}
+.te-ov-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.te-stat{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface-2,var(--surface));color:var(--ink);font:inherit;text-align:left}
+button.te-stat{cursor:pointer;transition:border-color .15s,transform .15s}
+button.te-stat:hover{border-color:color-mix(in srgb,var(--team,var(--accent-color)) 60%,var(--line))}
+.te-stat-ic{grid-row:1/3;display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:color-mix(in srgb,var(--team,var(--accent-color)) 16%,transparent);color:var(--team,var(--accent-color))}
+.te-stat-ic .ic{width:18px;height:18px}
+.te-stat b{font-size:calc((22px) * var(--fs,1));font-weight:750;line-height:1.1;font-variant-numeric:tabular-nums}
+.te-stat small{font-size:calc((12px) * var(--fs,1));color:var(--muted)}
+.te-stat.is-warn .te-stat-ic{background:color-mix(in srgb,#d69b38 18%,transparent);color:#d69b38}
+.te-stat.is-warn b{color:#d69b38}
+.te-ov-rules{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px}
+.te-ov-rules-l{flex:none;padding-top:5px;font-size:calc((12.5px) * var(--fs,1));font-weight:650;color:var(--muted);min-width:90px}
+.te-rule-chips{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+.te-rule-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;border:1px dashed var(--line);color:var(--muted);font-size:calc((12px) * var(--fs,1));font-weight:550}
+.te-rule-chip .ic{width:13px;height:13px}
+.te-rule-chip.on{border-style:solid;border-color:color-mix(in srgb,var(--team,var(--accent-color)) 45%,var(--line));background:color-mix(in srgb,var(--team,var(--accent-color)) 10%,transparent);color:var(--ink)}
+.te-ov-rules .btn{flex:none;display:inline-flex;align-items:center;gap:4px}
+.te-ov-rules .btn .ic,.te-td-go .ic{transform:rotate(180deg);width:14px;height:14px}
+/* Mitglieder als Tabelle */
+.te-table{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.te-tr{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1.2fr) minmax(0,1.3fr) minmax(0,1.6fr) 28px;align-items:center;gap:14px;padding:10px 16px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;width:100%}
+.te-tr:first-child{border-top:0}
+button.te-tr{cursor:pointer;transition:background .12s}
+button.te-tr:hover:not(:disabled){background:color-mix(in srgb,var(--team,var(--accent-color)) 7%,transparent)}
+button.te-tr:disabled{cursor:default}
+.te-th{padding:9px 16px;background:var(--surface-2,var(--surface));font-size:calc((11.5px) * var(--fs,1));font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.te-td-person{display:flex;align-items:center;gap:10px;min-width:0}
+.te-td-person b{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.te-td-muted{color:var(--muted);font-size:calc((13px) * var(--fs,1))}
+.te-fn{margin:0}
+.te-fn.is-lead{background:color-mix(in srgb,var(--team,var(--accent-color)) 22%,transparent);color:var(--ink)}
+.te-td-teams{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.te-team-dot{display:inline-flex;align-items:center;gap:6px;font-size:calc((12.5px) * var(--fs,1));color:var(--ink-2,var(--ink))}
+.te-team-dot::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+.te-td-go{color:var(--muted);display:grid;place-items:center}
+.te-table>p{padding:14px 16px;margin:0}
+@media (max-width:900px){
+  .te-ov-stats{grid-template-columns:1fr 1fr}
+  .te-ov-rules{flex-wrap:wrap}
+  .te-tr{grid-template-columns:minmax(0,1fr) auto 20px;row-gap:4px}
+  .te-tr>:nth-child(2),.te-tr>:nth-child(4){display:none}
+  .te-th{display:none}
+}

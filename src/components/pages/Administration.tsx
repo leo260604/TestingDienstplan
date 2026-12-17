@@ -407,6 +407,29 @@ function TeamEditor({ team, onClose }: { team: Team; onClose: () => void }) {
     const on = teamNames.includes(team.name);
     if (on !== d.memberIds.includes(id)) toggleMember(id, on);
   };
+  /* Überblick für „Allgemein“ */
+  const ov = (() => {
+    const now = new Date();
+    const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const mine = data.entries.filter((e) => e.team === team.name);
+    const duties = mine.filter((e) => e.kind === 'Dienstplan' && !e.isAbsence && e.date.startsWith(ym)).length;
+    const pendingDays = mine.filter((e) => e.approval === 'pending');
+    const pendingPeople = new Set(pendingDays.map((e) => e.employee)).size;
+    const hoCount = d.memberIds.filter((id) => ho[id]).length;
+    const monthName = now.toLocaleDateString('de-AT', { month: 'long' });
+    const modeTxt = (m: string, ids: string[]) => (m === 'all' ? 'alle' : m === 'selected' ? `${ids.length} ausgewählt` : 'niemand');
+    const rules: [string, string, boolean][] = [
+      ['refresh', 'Diensttausch', d.settings.swap],
+      ['work', 'Bürotage gesperrt', d.settings.officeLock],
+      ['cal', 'Dienste am Wochenende', d.settings.weekendDuty],
+      ['clock', d.settings.dutyLabel === 'time' ? 'Anzeige: Uhrzeit' : 'Anzeige: Kürzel', true],
+      ['cal', `Dienste selbst: ${modeTxt(d.settings.selfDuty, d.settings.selfDutyIds)}`, d.settings.selfDuty !== 'none'],
+      ['moon', `Bereitschaft selbst: ${modeTxt(d.settings.selfStandby, d.settings.selfStandbyIds)}`, d.settings.selfStandby !== 'none'],
+      ['travel', `Urlaub ohne Freigabe: ${modeTxt(d.settings.selfVacation, d.settings.selfVacationIds)}`, d.settings.selfVacation !== 'none'],
+    ];
+    const minSum = (d.settings.minStaff || []).some((n) => n > 0);
+    return { duties, pendingPeople, pendingDays: pendingDays.length, hoCount, monthName, rules, minSum };
+  })();
   const setS = (patch: Partial<TeamSettings>) => setD({ ...d, settings: { ...d.settings, ...patch } });
   const toggleMember = (id: string, on: boolean) => {
     const p = data.staff.find((x) => x.id === id);
@@ -484,6 +507,60 @@ function TeamEditor({ team, onClose }: { team: Team; onClose: () => void }) {
               </div>
               <small className="muted">{caps.structure ? 'Teamleitung und Stellvertretung werden aus den Mitgliedern gewählt. Wer mit der Rolle „Teamleiter“ bzw. „Stellvertretung“ als Mitglied hinzugefügt wird, übernimmt diese Funktion automatisch.' : 'Name, Verantwortliche und Mitglieder ändert die Administration.'}</small>
               </div>
+              <div className="te-ov">
+                <h4 className="ts-col-h">Auf einen Blick</h4>
+                <div className="te-ov-stats">
+                  <button type="button" className="te-stat" onClick={() => setTab('members')}>
+                    <span className="te-stat-ic"><Icon name="users" /></span>
+                    <b>{d.memberIds.length}</b>
+                    <small>Mitglieder</small>
+                  </button>
+                  <div className="te-stat">
+                    <span className="te-stat-ic"><Icon name="cal" /></span>
+                    <b>{ov.duties}</b>
+                    <small>Dienste im {ov.monthName}</small>
+                  </div>
+                  <div className={`te-stat${ov.pendingPeople ? ' is-warn' : ''}`}>
+                    <span className="te-stat-ic"><Icon name="travel" /></span>
+                    <b>{ov.pendingPeople}</b>
+                    <small>{ov.pendingPeople === 1 ? 'Urlaubsantrag offen' : 'Urlaubsanträge offen'}</small>
+                  </div>
+                  {canHo ? (
+                    <button type="button" className="te-stat" onClick={() => setTab('ho')}>
+                      <span className="te-stat-ic"><Icon name="home" /></span>
+                      <b>{ov.hoCount}</b>
+                      <small>mit Homeoffice-Modell</small>
+                    </button>
+                  ) : (
+                    <div className="te-stat">
+                      <span className="te-stat-ic"><Icon name="shield" /></span>
+                      <b>{ov.rules.filter((r) => r[2]).length}</b>
+                      <small>aktive Regeln</small>
+                    </div>
+                  )}
+                </div>
+                <div className="te-ov-rules">
+                  <span className="te-ov-rules-l">Teamregeln</span>
+                  <span className="te-rule-chips">
+                    {ov.rules.map(([ic, l, on]) => (
+                      <span key={l} className={`te-rule-chip${on ? ' on' : ''}`}>
+                        <Icon name={ic} />
+                        {on || ic === 'clock' ? l : l.replace(/^Dienste am Wochenende$/, 'Kein Wochenende').replace(/^Diensttausch$/, 'Kein Diensttausch').replace(/^Bürotage gesperrt$/, 'Bürotage frei')}
+                      </span>
+                    ))}
+                    {ov.minSum && (
+                      <span className="te-rule-chip on">
+                        <Icon name="users" />
+                        Mindestbesetzung {WEEKDAYS_SHORT.map((w, i) => (d.settings.minStaff?.[i] ? `${w} ${d.settings.minStaff[i]}` : '')).filter(Boolean).slice(0, 3).join(', ')}
+                      </span>
+                    )}
+                  </span>
+                  <button type="button" className="btn small" onClick={() => setTab('rules')}>
+                    Bearbeiten
+                    <Icon name="chev" />
+                  </button>
+                </div>
+              </div>
             </div>
           )}
           {tab === 'members' && (
@@ -501,34 +578,42 @@ function TeamEditor({ team, onClose }: { team: Team; onClose: () => void }) {
                   </button>
                 )}
               </div>
-              <div className={`ts-list te-mlist ${caps.structure ? '' : 'te-ro'}`}>
+              <div className={`te-table ${caps.structure ? '' : 'te-ro'}`} role="table">
+                <div className="te-tr te-th" role="row">
+                  <span role="columnheader">Mitglied</span>
+                  <span role="columnheader">Rolle</span>
+                  <span role="columnheader">Funktion im Team</span>
+                  <span role="columnheader">Auch in</span>
+                  <span />
+                </div>
                 {people.map((p) => {
-                  const other = data.teams.filter((o) => o.id !== team.id && o.memberIds.includes(p.id)).map((o) => o.name).join(', ');
+                  const otherTeams = data.teams.filter((o) => o.id !== team.id && o.memberIds.includes(p.id));
                   const role = d.leaderId === p.id ? 'Teamleitung' : d.deputyId === p.id ? 'Stellvertretung' : '';
                   return (
-                    <div className="ts-person te-member" key={p.id}>
-                      <button
-                        type="button"
-                        className="te-member-open"
-                        disabled={!canEmp && !caps.structure}
-                        title={canEmp ? 'Mitarbeiter bearbeiten' : caps.structure ? 'Aus dem Team entfernen' : undefined}
-                        onClick={async () => {
-                          if (canEmp) return setEmp({ person: p, preset: [] });
-                          if (caps.structure && (await ask(`${p.name} aus dem Team entfernen? Wird mit „Speichern“ übernommen.`, 'Entfernen'))) toggleMember(p.id, false);
-                        }}
-                      >
-                        <Avatar name={p.name} color={d.color} size={28} />
-                        <span className="pp-txt">
-                          <b>{p.name}</b>
-                          <small>
-                            {roleLabel(p.role)}
-                            {other ? ' · auch in ' + other : ''}
-                          </small>
-                        </span>
+                    <button
+                      type="button"
+                      role="row"
+                      key={p.id}
+                      className="te-tr"
+                      disabled={!canEmp && !caps.structure}
+                      title={canEmp ? 'Mitarbeiter bearbeiten' : caps.structure ? 'Aus dem Team entfernen' : undefined}
+                      onClick={async () => {
+                        if (canEmp) return setEmp({ person: p, preset: [] });
+                        if (caps.structure && (await ask(`${p.name} aus dem Team entfernen? Wird mit „Speichern“ übernommen.`, 'Entfernen'))) toggleMember(p.id, false);
+                      }}
+                    >
+                      <span className="te-td-person">
+                        <Avatar name={p.name} color={d.color} size={30} />
+                        <b>{p.name}</b>
                         {unsaved(p.id) && <em className="pp-badge is-new" title="Wird mit „Speichern“ übernommen">Neu</em>}
-                        {role && <em className="pp-badge">{role}</em>}
-                      </button>
-                    </div>
+                      </span>
+                      <span className="te-td-muted">{roleLabel(p.role)}</span>
+                      <span>{role ? <em className={`pp-badge te-fn${role === 'Teamleitung' ? ' is-lead' : ''}`}>{role}</em> : <span className="te-td-muted">Mitglied</span>}</span>
+                      <span className="te-td-teams">
+                        {otherTeams.length ? otherTeams.map((o) => <span key={o.id} className="te-team-dot" style={{ '--c': teamColor(o) } as CSSProperties}>{o.name}</span>) : <span className="te-td-muted">—</span>}
+                      </span>
+                      <span className="te-td-go">{canEmp || caps.structure ? <Icon name="chev" /> : null}</span>
+                    </button>
                   );
                 })}
                 {!people.length && <p className="muted small">{mq ? 'Kein Mitglied gefunden.' : 'Noch keine Mitglieder – über „Hinzufügen“ ergänzen.'}</p>}
