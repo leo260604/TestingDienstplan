@@ -1745,3 +1745,7 @@ button.te-tr:disabled{cursor:default}
   .te-tr>:nth-child(2),.te-tr>:nth-child(4){display:none}
   .te-th{display:none}
 }
+
+/* Tagesansicht: Dienst ohne eigenes Kürzel (Name = Uhrzeit) → schmale Farbmarke statt doppelter Zeit */
+.dd-time>.dd-code.dd-code-dot{width:6px;min-width:6px;height:22px;padding:0;border-radius:3px;justify-self:center}
+.dd-code .dd-full{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}

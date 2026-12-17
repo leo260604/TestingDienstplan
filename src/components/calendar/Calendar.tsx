@@ -760,7 +760,8 @@ export function Calendar({ area }: { area: Area }) {
               ) : (
                 <>
                   {a.isAbsence ? 'Abwesenheit: ' : ''}
-                  {a.shift}
+                  {/* Name = Uhrzeit und schon als Kürzel sichtbar → nicht doppelt */}
+                  {code && code.includes(':') && /^\s*\d{1,2}[:.]?\d{0,2}\s*[-–]/.test(String(a.shift)) ? null : a.shift}
                 </>
               )}
             </span>
@@ -1214,10 +1215,15 @@ export function Calendar({ area }: { area: Area }) {
                       <span className="dd-nc">{cardNotes(a, 'dd-note')}</span>
                       <span className="dd-time">
                         {/* Bei genug Platz ausgeschrieben, sonst Kürzel (Dienst beim Darüberfahren) */}
-                        <span className="dd-code" data-tip={a.shift}>
-                          <span className="dd-full">{a.shift}</span>
-                          <span className="dd-short">{codeOf(a)}</span>
-                        </span>
+                        {/^\s*\d{1,2}[:.]?\d{0,2}\s*[-–]/.test(String(a.shift)) || codeOf(a).includes(':') ? (
+                          /* Dienstname ist selbst eine Uhrzeit → nur Farbmarke, die Zeit steht daneben (keine doppelte Uhrzeit) */
+                          <span className="dd-code dd-code-dot" data-tip={a.shift} aria-hidden />
+                        ) : (
+                          <span className="dd-code" data-tip={a.shift}>
+                            <span className="dd-full">{a.shift}</span>
+                            <span className="dd-short">{codeOf(a)}</span>
+                          </span>
+                        )}
                         {a.start}–{a.end}
                       </span>
                       <span className="dd-tl">
