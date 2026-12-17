@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useApp } from '../AppProvider';
-import { Avatar, FocusButton, Icon, PickerPop, Toggle, resizeImage, useClientDate, useOutside } from '../ui';
+import { Avatar, FocusButton, Icon, Modal, PickerPop, Toggle, resizeImage, useClientDate, useOutside } from '../ui';
 import { SwapCenter, SwapRequestDialog } from '../calendar/Swap';
 import { MobileTables, PageTopButton } from './PageExtras';
 import { PAGE_ROUTES, pageFromPath, roleLabel, visibleRole } from '@/lib/permissions';
@@ -100,7 +100,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         toggleHidden();
       } else if (!e.ctrlKey && !e.metaKey && !e.altKey && !typing && !document.querySelector('.modal-backdrop,.ctx-menu')) {
         /* Fokusmodus auf jeder Seite: F schaltet um, Esc beendet (außer der Kalender braucht Esc gerade selbst) */
-        if (e.key === 'f' || e.key === 'F') {
+        if (e.key === '?') {
+          e.preventDefault();
+          setKeys(true);
+        } else if (e.key === 'f' || e.key === 'F') {
           e.preventDefault();
           window.dispatchEvent(new CustomEvent('dp-focus', { detail: !document.body.classList.contains('focus-mode') }));
         } else if (e.key === 'Escape' && !e.defaultPrevented && document.body.classList.contains('focus-mode') && !document.querySelector('.ca-selected,.is-selected')) {
@@ -168,6 +171,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
   const enter = () => clearTimeout(peekTimer.current);
   const openWhatsNew = () => setWhatsNew(true);
+  const [keys, setKeys] = useState(false);
 
   return (
     <ShellContext.Provider value={api}>
@@ -273,6 +277,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Icon name="search" />
             </button>
             <Notifications place="top" />
+            <button type="button" className="top-icon-btn" title="Tastenkürzel (?)" aria-label="Tastenkürzel anzeigen" onClick={() => setKeys(true)}>
+              <Icon name="keyboard" />
+            </button>
             {allowed.includes('Hilfe') && (
               <Link href={PAGE_ROUTES['Hilfe']} className={`top-icon-btn ${page === 'Hilfe' ? 'active' : ''}`} title="Hilfe" aria-label="Hilfe">
                 <Icon name="help" />
@@ -293,6 +300,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </button>
             <AccountMenu place="top" />
           </span>
+          {keys && <ShortcutsDialog onClose={() => setKeys(false)} />}
           <header className="topbar" data-page={page}>
             <Link className="btn back-dashboard" href="/dashboard" aria-label="Zurück zum Dashboard">
               <Icon name="chev" />
@@ -989,3 +997,82 @@ function WhatsNew({ onClose }: { onClose: () => void }) {
   );
 }
 
+
+/* ======================= Tastenkürzel-Übersicht ======================= */
+function ShortcutsDialog({ onClose }: { onClose: () => void }) {
+  const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent);
+  const M = mac ? '⌘' : 'Strg';
+  const groups: { title: string; icon: string; rows: [string[], string][] }[] = [
+    {
+      title: 'Überall',
+      icon: 'grid',
+      rows: [
+        [[M, 'K'], 'Suche öffnen'],
+        [[M, 'B'], 'Seitenleiste ein-/ausblenden'],
+        [['F'], 'Fokusmodus ein/aus'],
+        [['Esc'], 'Fokusmodus beenden · Fenster und Menüs schließen'],
+        [['?'], 'Diese Übersicht öffnen'],
+      ],
+    },
+    {
+      title: 'Dienstplan & Bereitschaft',
+      icon: 'cal',
+      rows: [
+        [[M, 'Z'], 'Letzte eigene Änderung rückgängig'],
+        [[M, 'C'], 'Dienst unter der Maus kopieren'],
+        [[M, '⇧', 'C'], 'Ganze Woche kopieren'],
+        [[M, 'V'], 'Einfügen am Tag unter der Maus'],
+        [[M, '⇧', 'V'], 'Kopierten Dienst für die Woche einfügen'],
+        [[M, 'D'], 'Dienst auf den nächsten Arbeitstag duplizieren'],
+        [['Entf'], 'Ausgewählten Eintrag löschen'],
+        [['Esc'], 'Auswahl aufheben'],
+      ],
+    },
+    {
+      title: 'Tage auswählen',
+      icon: 'week',
+      rows: [
+        [[M, 'Klick'], 'Einzelne Tage einer Person markieren (auch nicht zusammenhängend)'],
+        [[M, 'loslassen'], 'Markierte Tage eintragen'],
+        [['Esc'], 'Markierung verwerfen'],
+        [['Ziehen'], 'Mehrere Tage am Stück auswählen'],
+      ],
+    },
+    {
+      title: 'Listen & Felder',
+      icon: 'sliders',
+      rows: [
+        [['↑', '↓'], 'In der Suche durch die Treffer gehen'],
+        [['Enter'], 'Treffer bzw. Auswahl öffnen'],
+        [['Alt', '↑', '↓'], 'Reihenfolge in Listen verschieben'],
+        [['←', '→', '↑', '↓'], 'Farbe im Farbwähler fein einstellen'],
+      ],
+    },
+  ];
+  return (
+    <Modal title="Tastenkürzel" sub={mac ? 'Auf dem Mac mit ⌘ (Befehlstaste)' : 'Unter Windows mit Strg'} icon="keyboard" className="keys-modal" onClose={onClose}>
+      <div className="keys-grid">
+        {groups.map((g) => (
+          <section key={g.title} className="keys-group">
+            <h4>
+              <Icon name={g.icon} />
+              {g.title}
+            </h4>
+            <ul>
+              {g.rows.map(([k, label]) => (
+                <li key={label}>
+                  <span className="keys-combo">
+                    {k.map((x, i) => (
+                      <kbd key={i}>{x}</kbd>
+                    ))}
+                  </span>
+                  <span>{label}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </Modal>
+  );
+}
