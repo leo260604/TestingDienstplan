@@ -1652,3 +1652,4 @@ body.dark-mode .mt-tile.is-absence{background:repeating-linear-gradient(45deg,#4
 .vac-list-span{display:flex;flex-direction:column;align-items:flex-end;gap:1px;white-space:nowrap}
 .vac-list-span b{font-weight:600;font-variant-numeric:tabular-nums}
 .vac-list button>.ic{width:15px;height:15px;color:var(--muted);flex:none}
+.vac-banner-btn .ic,.vac-list button>.ic{transform:rotate(180deg)}
