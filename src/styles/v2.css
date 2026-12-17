@@ -1752,3 +1752,11 @@ button.te-tr:disabled{cursor:default}
 /* Tagesansicht: Bezeichnung „06:00-14:30“ zweizeilig im Kästchen statt einer Zeile, die in die Zeit läuft */
 .dd-time>.dd-code.dd-code-t2{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:3px 6px;line-height:1.05;font-size:calc((10.5px) * var(--fs,1));font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:0;white-space:nowrap;width:auto;min-width:0;height:auto}
 .dd-code.dd-code-t2>span:last-child:not(:first-child){font-weight:550;opacity:.85}
+
+/* Woche/Monat: „⋯“ nicht dauerhaft – erst beim Darüberfahren über dem Dienstfeld (nimmt keinen Platz weg, wird nicht abgeschnitten) */
+@media (hover:hover) and (pointer:fine){
+  :is(.month-cell,.week-day-cell) .calendar-assignment{position:relative}
+  :is(.month-cell,.week-day-cell) .calendar-assignment>.duty-actions{position:absolute;right:3px;top:50%;transform:translateY(-50%);margin:0;z-index:2;opacity:0;pointer-events:none;transition:opacity .12s;background:inherit;border-radius:7px;box-shadow:-6px 0 8px -2px rgba(0,0,0,.18)}
+  :is(.month-cell,.week-day-cell) .calendar-assignment:is(:hover,:focus-within)>.duty-actions,
+  :is(.month-cell,.week-day-cell) .calendar-assignment>.duty-actions.open{opacity:1;pointer-events:auto}
+}
