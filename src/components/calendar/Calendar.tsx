@@ -1215,7 +1215,7 @@ export function Calendar({ area }: { area: Area }) {
                       <span className="dd-nc">{cardNotes(a, 'dd-note')}</span>
                       <span className="dd-time">
                         {/* Bei genug Platz ausgeschrieben, sonst Kürzel (Dienst beim Darüberfahren) */}
-                        {/^\s*\d{1,2}[:.]?\d{0,2}\s*[-–]/.test(String(a.shift)) || codeOf(a).includes(':') ? (
+                        {/^\s*\d{1,2}[:.]?\d{0,2}\s*[-–]/.test(String(a.shift)) ? (
                           /* Dienstname ist selbst eine Uhrzeit → Bezeichnung zweizeilig im Kästchen (Beginn über Ende), überlappt nicht */
                           (() => {
                             const parts = String(a.shift).split(/\s*[-–]\s*/);
