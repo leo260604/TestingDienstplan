@@ -1674,3 +1674,5 @@ body.dark-mode .mt-tile.is-absence{background:repeating-linear-gradient(45deg,#4
 .ts-rules .min-staff-day input{padding:5px 4px}
 .ts-rules .ts-people{margin-left:43px}
 @media (max-width:900px){.te-sec.ts-rules{grid-template-columns:1fr}.ts-rules .seg.swap-mode.ts-seg,.ts-rules .ts-input,.ts-rules .min-staff-grid,.ts-rules .ts-people{margin-left:0;width:auto}}
+.ts-rules .ts-input{width:auto!important;margin:0 0 0 43px!important;align-self:stretch}
+@media (max-width:900px){.ts-rules .ts-input{margin-left:0!important}}
