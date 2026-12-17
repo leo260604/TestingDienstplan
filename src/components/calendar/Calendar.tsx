@@ -1216,8 +1216,16 @@ export function Calendar({ area }: { area: Area }) {
                       <span className="dd-time">
                         {/* Bei genug Platz ausgeschrieben, sonst Kürzel (Dienst beim Darüberfahren) */}
                         {/^\s*\d{1,2}[:.]?\d{0,2}\s*[-–]/.test(String(a.shift)) || codeOf(a).includes(':') ? (
-                          /* Dienstname ist selbst eine Uhrzeit → nur Farbmarke, die Zeit steht daneben (keine doppelte Uhrzeit) */
-                          <span className="dd-code dd-code-dot" data-tip={a.shift} aria-hidden />
+                          /* Dienstname ist selbst eine Uhrzeit → Bezeichnung zweizeilig im Kästchen (Beginn über Ende), überlappt nicht */
+                          (() => {
+                            const parts = String(a.shift).split(/\s*[-–]\s*/);
+                            return (
+                              <span className="dd-code dd-code-t2" data-tip={a.shift}>
+                                <span>{parts[0]}</span>
+                                {parts[1] && <span>{parts[1]}</span>}
+                              </span>
+                            );
+                          })()
                         ) : (
                           <span className="dd-code" data-tip={a.shift}>
                             <span className="dd-full">{a.shift}</span>
