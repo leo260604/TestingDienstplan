@@ -1,6 +1,6 @@
 'use client';
 /* Dienstzeiten: Schichtmodelle pro Team */
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useApp } from '../AppProvider';
 import { ColorChoice, Field, Heading, Icon, Meter, Modal, ModalActions, Picker, TimeRange, Toggle } from '../ui';
 import { durationHours, hoursOf, WD_SHORT } from '@/lib/dates';
@@ -23,6 +23,33 @@ export function ShiftTimes() {
     });
     return u;
   }, [data.entries]);
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const [edge, setEdge] = useState({ l: false, r: false });
+  useEffect(() => {
+    const el = tabsRef.current;
+    if (!el) return;
+    const upd = () => setEdge({ l: el.scrollLeft > 4, r: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 });
+    const wheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && el.scrollWidth > el.clientWidth) {
+        e.preventDefault();
+        el.scrollLeft += e.deltaY;
+      }
+    };
+    upd();
+    el.addEventListener('scroll', upd, { passive: true });
+    el.addEventListener('wheel', wheel, { passive: false });
+    const ro = new ResizeObserver(upd);
+    ro.observe(el);
+    return () => {
+      el.removeEventListener('scroll', upd);
+      el.removeEventListener('wheel', wheel);
+      ro.disconnect();
+    };
+  }, [visibleTeams.length]);
+  useEffect(() => {
+    tabsRef.current?.querySelector<HTMLElement>('.dz-tab.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+  }, [tab]);
+  const scrollTabs = (d: number) => tabsRef.current?.scrollBy({ left: d * Math.max(200, (tabsRef.current?.clientWidth || 400) * 0.7), behavior: 'smooth' });
   if (!visibleTeams.length)
     return (
       <>
@@ -123,7 +150,13 @@ export function ShiftTimes() {
         <div className="dz-main">
           <div className="dz-bar">
             {multi && (
-              <div className="dz-tabs" role="tablist" aria-label="Team auswählen">
+              <div className={`dz-tabs-wrap${edge.l ? ' fl' : ''}${edge.r ? ' fr' : ''}`}>
+              {edge.l && (
+                <button type="button" className="dz-tabs-arrow l" aria-label="Weitere Teams links" onClick={() => scrollTabs(-1)}>
+                  <Icon name="chev" />
+                </button>
+              )}
+              <div className="dz-tabs" role="tablist" aria-label="Team auswählen" ref={tabsRef}>
                 <button type="button" role="tab" aria-selected={!cur} className={`dz-tab${!cur ? ' on' : ''}`} onClick={() => setTab('')}>
                   Alle Teams <em>{inScope.length}</em>
                 </button>
@@ -140,6 +173,12 @@ export function ShiftTimes() {
                     <em className={countOf(t.name) ? '' : 'zero'}>{countOf(t.name)}</em>
                   </button>
                 ))}
+              </div>
+              {edge.r && (
+                <button type="button" className="dz-tabs-arrow r" aria-label="Weitere Teams rechts" onClick={() => scrollTabs(1)}>
+                  <Icon name="chev" />
+                </button>
+              )}
               </div>
             )}
             <label className="search-field dz-search">

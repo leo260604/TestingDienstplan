@@ -1961,7 +1961,15 @@ body:not(.dark-mode) .cell-selected{outline-color:#000!important;background:colo
 
 /* Dienstzeiten: Team-Reiter + Suche */
 .dz-bar{display:flex;align-items:flex-end;gap:16px;border-bottom:1px solid var(--line);margin-bottom:2px}
-.dz-tabs{display:flex;align-items:stretch;gap:4px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);padding-right:32px}
+.dz-tabs-wrap{position:relative;flex:1;min-width:0;display:flex}
+.dz-tabs{display:flex;align-items:stretch;gap:2px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;scroll-behavior:smooth}
+.dz-tabs-wrap.fl .dz-tabs{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 48px);mask-image:linear-gradient(90deg,transparent 0,#000 48px)}
+.dz-tabs-wrap.fr .dz-tabs{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent)}
+.dz-tabs-wrap.fl.fr .dz-tabs{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 48px,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 48px,#000 calc(100% - 48px),transparent)}
+.dz-tabs-arrow{position:absolute;top:50%;z-index:2;width:28px;height:28px;margin-top:-14px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:grid;place-items:center;cursor:pointer;box-shadow:var(--shadow-sm)}
+.dz-tabs-arrow:hover{border-color:color-mix(in srgb,var(--accent-color) 50%,var(--line));color:var(--accent-color)}
+.dz-tabs-arrow svg,.dz-tabs-arrow .icon{width:14px;height:14px}
+.dz-tabs-arrow.l{left:0}.dz-tabs-arrow.r{right:0}.dz-tabs-arrow.r svg,.dz-tabs-arrow.r .icon{transform:rotate(180deg)}
 .dz-tabs::-webkit-scrollbar{display:none}
 .dz-tab{position:relative;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 12px;border:0;background:none;color:var(--muted);font:inherit;font-size:calc((14px) * var(--fs,1));font-weight:600;white-space:nowrap;cursor:pointer;border-radius:8px 8px 0 0;transition:color .15s,background .15s}
 .dz-tab:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 4%,transparent)}
