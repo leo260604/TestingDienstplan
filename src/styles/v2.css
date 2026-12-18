@@ -1823,3 +1823,17 @@ body.dark-mode .ctx-item.primary{color:var(--accent-color)}
 body:not(.dark-mode) .cell-selected{outline-color:#000!important;background:color-mix(in srgb,#000 5%,transparent)!important}
 /* Monatsansicht Team: steht schon eine Notiz da, kein zusätzliches Notiz-Symbol beim Darüberfahren */
 .month-team-wrap .tm-cell.has-note>.day-notes>.dn-add{display:none!important}
+
+/* Excel-Kopierrahmen: kopierte/ausgeschnittene Zellen mit „laufender“ gestrichelter Linie bis Esc */
+.cell-copied{position:relative}
+.cell-copied::before{content:"";position:absolute;inset:1px;z-index:5;pointer-events:none;border-radius:3px;--ants:var(--accent-color);
+  background:
+    linear-gradient(90deg,var(--ants) 50%,transparent 0) repeat-x top left/8px 2px,
+    linear-gradient(90deg,var(--ants) 50%,transparent 0) repeat-x bottom left/8px 2px,
+    linear-gradient(0deg,var(--ants) 50%,transparent 0) repeat-y top left/2px 8px,
+    linear-gradient(0deg,var(--ants) 50%,transparent 0) repeat-y top right/2px 8px;
+  animation:dpAnts .6s linear infinite}
+@keyframes dpAnts{to{background-position:8px 0,-8px 100%,0 -8px,100% 8px}}
+@media (prefers-reduced-motion:reduce){.cell-copied::before{animation:none}}
+/* Markierte Zellen (Excel): Mehrfachauswahl gut erkennbar */
+.cell-selected{user-select:none}

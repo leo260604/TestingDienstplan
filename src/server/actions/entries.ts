@@ -234,6 +234,24 @@ function mayChangeEntry(c: Ctx, item: Entry, opts: { ignoreLock?: boolean } = {}
 }
 
 /* ---------------- Löschen ---------------- */
+/** Mehrere Einträge auf einmal löschen (Markierung + Entf) */
+export async function deleteEntries(ids: string[]): Promise<ActionResult<{ count: number }>> {
+  return withCtx(async (c) => {
+    const list = c.data.entries.filter((a) => (ids || []).slice(0, 500).includes(a.id));
+    const ok_ = list.filter((a) => mayChangeEntry(c, a) && !selfLockedOffice(c, a));
+    if (!ok_.length) return fail(list.length ? 'Du darfst diese Einträge nicht löschen.' : 'Die Einträge wurden nicht gefunden.');
+    await prisma.entry.deleteMany({ where: { id: { in: ok_.map((a) => a.id) } } });
+    const dates = [...new Set(ok_.map((a) => a.date))].sort();
+    const area = ok_[0].kind === 'Bereitschaft' ? 'Bereitschaft' : 'Dienstplan';
+    await audit(c, 'Gelöscht', area, `${ok_.length} ${ok_.length === 1 ? 'Eintrag' : 'Einträge'} · ${F.fmtIsoDate(dates[0])}${dates.length > 1 ? ' – ' + F.fmtIsoDate(dates[dates.length - 1]) : ''}`, {
+      title: 'Einträge gelöscht',
+      object: [...new Set(ok_.map((a) => a.employee))].slice(0, 6).join(', '),
+    });
+    const skipped = list.length - ok_.length;
+    return ok(`${ok_.length} ${ok_.length === 1 ? 'Eintrag' : 'Einträge'} gelöscht${skipped ? ` (${skipped} ohne Berechtigung ausgelassen)` : ''}.`, { count: ok_.length });
+  });
+}
+
 export async function deleteEntry(id: string): Promise<ActionResult> {
   return withCtx(async (c) => {
     const item = c.data.entries.find((a) => a.id === id);
@@ -798,7 +816,7 @@ export interface PasteItem {
 
 /** Kopierte Dienste/Bereitschaften einfügen. Mit „replace“ wird ein vorhandener Eintrag derselben Art am selben Tag ersetzt,
     sonst wird der Platz übersprungen. Feiertage (Dienste), ganztägige Abwesenheiten und nicht erlaubte Bereitschaftstage werden ausgelassen. */
-export async function pasteEntries(inp: { items: PasteItem[]; replace?: boolean; label?: string }): Promise<ActionResult<{ count: number; skipped: number }>> {
+export async function pasteEntries(inp: { items: PasteItem[]; replace?: boolean; label?: string; move?: string[] }): Promise<ActionResult<{ count: number; skipped: number }>> {
   return withCtx(async (c) => {
     const items = (inp.items || []).slice(0, 500);
     if (!items.length) return fail('Es gibt nichts zum Einfügen.');
@@ -856,6 +874,11 @@ export async function pasteEntries(inp: { items: PasteItem[]; replace?: boolean;
     }
     if (removeIds.length) await prisma.entry.deleteMany({ where: { id: { in: removeIds } } });
     const created = await insertEntries(c, toCreate.map((e) => ({ ...e, id: '' })));
+    /* Ausschneiden (Strg X): Quell-Einträge nach erfolgreichem Einfügen entfernen */
+    if (created.length && Array.isArray(inp.move) && inp.move.length) {
+      const moveIds = c.data.entries.filter((a) => inp.move!.includes(a.id) && !removeIds.includes(a.id) && mayChangeEntry(c, a) && !selfLockedOffice(c, a)).map((a) => a.id);
+      if (moveIds.length) await prisma.entry.deleteMany({ where: { id: { in: moveIds } } });
+    }
     const skipped = skip.taken + skip.absent + skip.holiday + skip.rights + skip.day;
     if (created.length) {
       const area = created[0].kind === 'Bereitschaft' ? 'Bereitschaft' : 'Dienstplan';

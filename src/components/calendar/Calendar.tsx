@@ -9,7 +9,7 @@ import { Avatar, DayPickerPop, Dot, Icon, InfoDialog, Modal, ModalActions, Month
 import { AbsenceDialog, DutyDialog, DutyRotationDialog, StandbyRotationDialog, WorkplaceDialog, type DutyPreset } from './dialogs';
 import { WeekTemplatesDialog } from './templates';
 import { NoteDialog, NoteTip, NotesPopup, TeamNoteDialog, TeamNotesPopup, noteKey } from './notes';
-import { addDays, day, durationHours, isoDate, isoWeek, weekStart } from '@/lib/dates';
+import { addDays, day, daysBetween, durationHours, isoDate, isoWeek, weekStart } from '@/lib/dates';
 import { holidayName, isHoliday } from '@/lib/holidays';
 import { buildWpIndex, compactTime, groupRuns, computeConflicts, distinctShiftColors, entryColor, isVariableStandby, readableOn, shiftCode, shiftDayOk, tRange } from '@/lib/entries';
 import {
@@ -34,15 +34,19 @@ import {
 import { canSwapDuty, swapOpenFor } from '@/lib/swaps';
 import { isLockedOffice, officeLockEnabled } from '@/lib/officeLock';
 import { hasMinStaff, minStaffOn, staffedOn, understaffed } from '@/lib/staffing';
-import { decideVacation, deleteEntry, moveEntry, pasteEntries, swapEntries, type PasteItem } from '@/server/actions/entries';
+import { decideVacation, deleteEntries, deleteEntry, moveEntry, pasteEntries, swapEntries, type PasteItem } from '@/server/actions/entries';
 import type { Entry, TeamNote } from '@/lib/types';
 
 type Area = 'Dienstplan' | 'Bereitschaft';
 
 /* ---------- Zwischenablage für Dienste (bleibt beim Wechsel der Ansicht erhalten) ---------- */
-type ClipItem = Omit<PasteItem, 'date'> & { d: number };
+type ClipItem = Omit<PasteItem, 'date'> & { d: number; r?: number };
 interface Clip {
-  mode: 'entry' | 'week';
+  mode: 'entry' | 'week' | 'block';
+  /** block: Zeilen (Personen) relativ zur obersten markierten Zeile mitkopiert */
+  rows?: boolean;
+  /** Strg X: diese Einträge werden beim Einfügen verschoben */
+  cut?: string[];
   area: Area;
   items: ClipItem[];
   label: string;
@@ -50,6 +54,44 @@ interface Clip {
   person?: string;
 }
 let clipStore: Clip | null = null;
+/* ---------- Raster für die Markierung (aus den sichtbaren Zellen gelesen) ---------- */
+const GRID_CELL = '.tm-cell,.week-day-cell,.month-cell';
+const ck = (date: string, emp?: string, team?: string) => `${emp || ''}|${team || ''}|${date}`;
+const parseCk = (k: string) => {
+  const [emp, team, date] = k.split('|');
+  return { emp: emp || undefined, team: team || undefined, date };
+};
+const cellKeyOf = (el: HTMLElement) => ck(el.dataset.calendarDay || '', el.dataset.emp, el.dataset.team);
+type Grid = { rows: string[]; cols: string[]; keys: Set<string> };
+const readGrid = (): Grid => {
+  const rows: string[] = [];
+  const cols = new Set<string>();
+  const keys = new Set<string>();
+  document.querySelectorAll<HTMLElement>('[data-calendar-day]').forEach((el) => {
+    if (!el.matches(GRID_CELL) || !el.offsetParent) return;
+    const r = `${el.dataset.emp || ''}|${el.dataset.team || ''}`;
+    if (!rows.includes(r)) rows.push(r);
+    cols.add(el.dataset.calendarDay || '');
+    keys.add(cellKeyOf(el));
+  });
+  return { rows, cols: [...cols].sort(), keys };
+};
+const gridHasRows = (g: Grid) => g.rows.some((r) => r !== '|');
+const posOf = (g: Grid, k: string) => {
+  const i = k.lastIndexOf('|');
+  return { r: Math.max(0, g.rows.indexOf(k.slice(0, i))), c: g.cols.indexOf(k.slice(i + 1)) };
+};
+const rectCells = (g: Grid, a: string, b: string) => {
+  const pa = posOf(g, a),
+    pb = posOf(g, b);
+  const out: string[] = [];
+  for (let r = Math.min(pa.r, pb.r); r <= Math.max(pa.r, pb.r); r++)
+    for (let c = Math.min(pa.c, pb.c); c <= Math.max(pa.c, pb.c); c++) {
+      const k = `${g.rows[r]}|${g.cols[c]}`;
+      if (g.keys.has(k)) out.push(k);
+    }
+  return out;
+};
 const readClip = (): Clip | null => {
   if (clipStore) return clipStore;
   try {
@@ -306,14 +348,15 @@ export function Calendar({ area }: { area: Area }) {
     setClip({ mode: 'week', area, person: emp, items: list.map((a) => toItem(a, dates.indexOf(a.date))), label: `${kw}${emp ? ' · ' + emp : ''} · ${list.length} ${isDuty ? 'Dienste' : 'Bereitschaften'}` });
     toast(`${kw}${emp ? ' von ' + emp : ''} kopiert (${list.length} ${list.length === 1 ? 'Eintrag' : 'Einträge'}) – in einer anderen Woche mit Strg V einfügen.`);
   };
-  const doPaste = async (items: PasteItem[], replace: boolean, label: string) => {
+  const doPaste = async (items: PasteItem[], replace: boolean, label: string, move?: string[]) => {
     if (!items.length) return;
-    await run(pasteEntries({ items, replace, label }), { undo: label, undoHint: true });
+    return run(pasteEntries({ items, replace, label, move }), { undo: label, undoHint: true });
   };
   /** Kopierten Dienst bzw. kopierte Woche an einem Tag einfügen (optional für eine bestimmte Person/Team) */
   const pasteAt = (date: string, emp?: string, team?: string) => {
     const c = readClip();
     if (!clipFits(c) || !c) return toast(`Zuerst ${isDuty ? 'einen Dienst' : 'eine Bereitschaft'} oder eine Woche kopieren (Rechtsklick → Kopieren oder Strg C).`);
+    if (c.mode === 'block') return pasteBlockAt(ck(date, emp, team));
     if (c.mode === 'week') {
       const dates = weekDatesOf(date);
       /* Woche einer Person in die Zeile einer anderen Person einfügen → für diese Person */
@@ -386,6 +429,7 @@ export function Calendar({ area }: { area: Area }) {
     if (!canAdd) return [];
     /* Nichts kopiert → kein ausgegrauter Eintrag (wirkt wie kaputt); „Einfügen“ erscheint erst nach dem Kopieren */
     if (!c) return [];
+    if (c.mode === 'block') return [{ label: `Einfügen (${c.label})`, icon: 'paste', hint: 'Strg V', run: () => void pasteBlockAt(ck(date, emp, team)) }];
     if (c.mode === 'week') return [{ label: `Woche einfügen${c.person && emp && emp !== c.person ? ' für ' + emp : ''} (${c.label})`, icon: 'paste', hint: 'Strg V', run: () => void pasteAt(date, emp, team) }];
     const who = emp && emp !== c.items[0].employee ? ` für ${emp}` : '';
     return [
@@ -437,11 +481,35 @@ export function Calendar({ area }: { area: Area }) {
       const k = e.key.toLowerCase();
       const h = hover.current;
       const entry = data.entries.find((x) => x.id === (h.entryId || selected));
-      /* Esc: Kopierten Dienst bzw. kopierte Woche verwerfen */
+      /* Esc: Kopierten Dienst bzw. kopierte Woche verwerfen (Laufrahmen weg), sonst Markierung aufheben */
       if (e.key === 'Escape' && !mod && readClip()) {
         setClip(null);
+        setCopySrc([]);
         toast('Kopieren aufgehoben.');
         return;
+      }
+      const s0 = selRef.current;
+      if (e.key === 'Escape' && !mod && s0) {
+        setSel(null);
+        if (!selected) return;
+      }
+      /* Markierung (Excel): Pfeiltasten, Strg C / X / V, Entf */
+      if (s0 && !mod && !e.altKey && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
+        e.preventDefault();
+        return moveSel(e.key, e.shiftKey);
+      }
+      if (s0 && mod && !e.altKey && !e.shiftKey && (k === 'c' || k === 'x')) {
+        if (window.getSelection()?.toString()) return;
+        e.preventDefault();
+        return copySel(k === 'x');
+      }
+      if (s0 && mod && !e.altKey && !e.shiftKey && k === 'v') {
+        e.preventDefault();
+        return pasteSel();
+      }
+      if (s0 && !mod && (e.key === 'Delete' || e.key === 'Backspace')) {
+        e.preventDefault();
+        return deleteSel();
       }
       if (mod && !e.altKey && k === 'c' && !e.shiftKey) {
         if (window.getSelection()?.toString()) return;
@@ -989,21 +1057,160 @@ export function Calendar({ area }: { area: Area }) {
 
   /* Arbeitsort-Zeitraum per Ziehen über mehrere Tage markieren (Woche/Monat, Dienstplan) */
   const [range, setRange] = useState<{ a: string; b: string; emp?: string; team?: string } | null>(null);
-  /* Einfacher Klick in eine Zelle wählt sie aus (weiße bzw. schwarze Umrandung) */
-  const [cellSel, setCellSel] = useState<{ date: string; emp?: string } | null>(null);
+  /* ===== Markierung wie in Excel: Klick = Zelle, Shift+Klick = Bereich, Strg+Klick = einzelne Zellen dazu,
+     Pfeiltasten bewegen, Strg C/X/V kopieren/ausschneiden/einfügen, Entf löscht, Esc hebt auf ===== */
+  const [sel, setSel] = useState<{ cells: string[]; anchor: string; focus: string } | null>(null);
+  const selRef = useRef(sel);
+  selRef.current = sel;
+  const [copySrc, setCopySrc] = useState<string[]>([]);
+  const ctrlUsedRef = useRef(false);
   useEffect(() => {
-    if (!cellSel) return;
     const down = (e: PointerEvent) => {
-      if (!(e.target as HTMLElement).closest('[data-calendar-day]')) setCellSel(null);
+      if (e.button !== 0 || e.pointerType === 'touch') return;
+      const t = e.target as HTMLElement;
+      if (t.closest('.ctx-menu,.modal-backdrop,.cp-layer,.dpk-pop,.toast,.toasts')) return;
+      const cell = t.closest<HTMLElement>('[data-calendar-day]');
+      if (!cell || !cell.matches(GRID_CELL)) {
+        if (selRef.current && !t.closest('.calendar-toolbar,.clip-bar,.top-tools,.topbar')) setSel(null);
+        return;
+      }
+      if (t.closest('.day-notes,details,a,input,select')) return;
+      /* Woche/Monat: Klick auf einen Dienst wählt den Dienst, nicht den ganzen Tag */
+      if (t.closest('[data-entry-id]') && !cell.dataset.emp) {
+        if (!e.shiftKey && !(e.ctrlKey || e.metaKey)) setSel(null);
+        return;
+      }
+      const k = cellKeyOf(cell);
+      const cur = selRef.current;
+      if (e.ctrlKey || e.metaKey) {
+        const cells = cur?.cells.includes(k) ? cur.cells.filter((x) => x !== k) : [...(cur?.cells || []), k];
+        setSel(cells.length ? { cells, anchor: k, focus: k } : null);
+        return;
+      }
+      if (e.shiftKey && cur) {
+        e.preventDefault();
+        setSel({ cells: rectCells(readGrid(), cur.anchor, k), anchor: cur.anchor, focus: k });
+        return;
+      }
+      setSel({ cells: [k], anchor: k, focus: k });
     };
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && setCellSel(null);
     document.addEventListener('pointerdown', down);
-    window.addEventListener('keydown', key);
-    return () => {
-      document.removeEventListener('pointerdown', down);
-      window.removeEventListener('keydown', key);
-    };
-  }, [cellSel]);
+    return () => document.removeEventListener('pointerdown', down);
+  }, []);
+  /* Einträge in einer markierten Zelle */
+  const entriesInCell = (k: string, filter: (a: Entry) => boolean) => {
+    const { emp, team, date } = parseCk(k);
+    return visible.filter((a) => a.date === date && filter(a) && (!emp || (a.employee === emp && (!team || a.team === team))));
+  };
+  const copySel = (cut: boolean) => {
+    const s0 = selRef.current;
+    if (!s0) return;
+    const g = readGrid();
+    const pos = s0.cells.map((k) => ({ k, ...posOf(g, k), date: parseCk(k).date }));
+    const minR = Math.min(...pos.map((p) => p.r));
+    const minDate = pos.map((p) => p.date).sort()[0];
+    const hasRows = gridHasRows(g);
+    const items: ClipItem[] = [];
+    const ids: string[] = [];
+    for (const p of pos)
+      for (const a of entriesInCell(p.k, copyable)) {
+        items.push({ ...toItem(a, daysBetween(minDate, a.date)), ...(hasRows ? { r: p.r - minR } : {}) });
+        if (cut && movable(a)) ids.push(a.id);
+      }
+    if (!items.length) return toast(`In der Markierung gibt es keine ${isDuty ? 'Dienste' : 'Bereitschaften'}.`);
+    const what = `${items.length} ${items.length === 1 ? (isDuty ? 'Dienst' : 'Bereitschaft') : isDuty ? 'Dienste' : 'Bereitschaften'}`;
+    setClip({ mode: 'block', area, rows: hasRows, items, label: what, ...(cut ? { cut: ids } : {}) });
+    setCopySrc(s0.cells);
+    toast(`${what} ${cut ? 'ausgeschnitten' : 'kopiert'} – Zelle markieren und Strg V drücken. Esc bricht ab.`);
+  };
+  /** Kopierten Block einfügen: oberste/linke Zelle = Ziel (wie in Excel) */
+  const pasteBlockAt = async (target: string, fillCells?: string[]) => {
+    const c = readClip();
+    if (!c || !clipFits(c)) return toast('Zuerst etwas kopieren (Strg C).');
+    const g = readGrid();
+    const tgt = parseCk(target);
+    const tr = posOf(g, target).r;
+    const targetRows = gridHasRows(g);
+    const persons = [...new Set(c.items.map((it) => it.employee + '|' + it.team))];
+    let items: PasteItem[];
+    if (c.mode === 'block') {
+      items = c.items
+        .map(({ d, r, ...it }) => {
+          let employee = it.employee,
+            team = it.team;
+          if (targetRows) {
+            const rk = c.rows && r !== undefined ? g.rows[tr + r] : persons.length === 1 ? g.rows[tr] : undefined;
+            if (c.rows && r !== undefined && !rk) return null;
+            if (rk) [employee, team] = rk.split('|');
+          }
+          return { ...it, employee, team: team || it.team, date: isoDate(addDays(day(tgt.date), d)) };
+        })
+        .filter((x): x is PasteItem => !!x);
+    } else {
+      /* einzelner Dienst: in jede markierte Zelle (Excel: eine Zelle in einen Bereich einfügen füllt ihn) */
+      const { d: _d, r: _r, ...it } = c.items[0];
+      void _d;
+      void _r;
+      items = (fillCells?.length ? fillCells : [target]).map((k) => {
+        const p = parseCk(k);
+        return { ...it, employee: p.emp || it.employee, team: p.team || it.team, date: p.date };
+      });
+    }
+    items = items.filter((it) => dutyDayOk(it.shift, it.team, it.date));
+    if (!items.length) return toast('An dieser Stelle passt nichts davon (Wochenende, Feiertag oder nicht vorgesehene Tage).');
+    const res = await doPaste(items, true, c.cut?.length ? 'Verschoben' : 'Eingefügt', c.cut);
+    if (res?.ok && c.cut?.length) {
+      setClip(null);
+      setCopySrc([]);
+    }
+  };
+  const pasteSel = () => {
+    const s0 = selRef.current;
+    if (!s0) return;
+    const c = readClip();
+    if (!c || !clipFits(c)) return toast('Zuerst etwas kopieren (Strg C).');
+    const g = readGrid();
+    /* Ziel = obere linke Zelle der Markierung */
+    const tl = [...s0.cells].sort((a, b) => posOf(g, a).r - posOf(g, b).r || parseCk(a).date.localeCompare(parseCk(b).date))[0];
+    if (c.mode === 'week') {
+      const p = parseCk(tl);
+      return void pasteAt(p.date, p.emp, p.team);
+    }
+    void pasteBlockAt(tl, c.mode === 'entry' ? s0.cells : undefined);
+  };
+  const deleteSel = () => {
+    const s0 = selRef.current;
+    if (!s0) return;
+    const list = s0.cells.flatMap((k) => entriesInCell(k, (a) => copyable(a) && mayDelete(a)));
+    if (!list.length) return;
+    if (list.length === 1) return void askDelete(list[0]);
+    void run(deleteEntries(list.map((a) => a.id)), { undo: `${list.length} Einträge gelöscht`, undoHint: true });
+  };
+  const moveSel = (key: string, extend: boolean) => {
+    const s0 = selRef.current;
+    if (!s0) return;
+    const g = readGrid();
+    const p = posOf(g, s0.focus);
+    const single = !gridHasRows(g);
+    let { r, c } = p;
+    if (key === 'ArrowLeft') c--;
+    if (key === 'ArrowRight') c++;
+    const vStep = view === 'Monat' ? n : 0;
+    if (key === 'ArrowUp') {
+      if (single) c -= vStep;
+      else r--;
+    }
+    if (key === 'ArrowDown') {
+      if (single) c += vStep;
+      else r++;
+    }
+    r = Math.max(0, Math.min(g.rows.length - 1, r));
+    c = Math.max(0, Math.min(g.cols.length - 1, c));
+    const k = `${g.rows[r]}|${g.cols[c]}`;
+    if (!g.keys.has(k)) return;
+    setSel(extend ? { cells: rectCells(g, s0.anchor, k), anchor: s0.anchor, focus: k } : { cells: [k], anchor: k, focus: k });
+    document.querySelector(`[data-calendar-day="${g.cols[c]}"]${parseCk(k).emp ? `[data-emp="${CSS.escape(parseCk(k).emp!)}"]` : ''}`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  };
   /* mit Strg einzeln markierte Tage */
   const [pick, setPick] = useState<{ emp?: string; team?: string; dates: string[] } | null>(null);
   const dayPickRef = useRef(pick);
@@ -1019,9 +1226,9 @@ export function Calendar({ area }: { area: Area }) {
       setRange(null);
       document.body.classList.remove('dp-range-dragging');
       if (from !== to) {
-        setCellSel(null);
+        setSel(null);
         setDlg({ t: 'range', from, to, emp: range.emp, team: range.team });
-      } else setCellSel({ date: from, emp: range.emp });
+      }
     };
     document.addEventListener('pointerup', up);
     return () => document.removeEventListener('pointerup', up);
@@ -1041,6 +1248,8 @@ export function Calendar({ area }: { area: Area }) {
               return;
             }
             if ((e.target as HTMLElement).closest('button:not(.tm-add),details,a,input,select,[draggable="true"]')) return;
+            /* Shift+Klick erweitert die Markierung (wie in Excel) */
+            if (e.shiftKey) return;
             e.preventDefault();
             document.body.classList.add('dp-range-dragging');
             setRange({ a: date, b: date, emp, team });
@@ -1062,16 +1271,25 @@ export function Calendar({ area }: { area: Area }) {
     const on = (e: KeyboardEvent) => {
       const held = e.ctrlKey || e.metaKey;
       b.classList.toggle('dp-ctrl', held);
+      /* Strg + Taste (z. B. C, X, V) → kein Eintrag-Fenster beim Loslassen */
+      if (held && e.type === 'keydown' && e.key !== 'Control' && e.key !== 'Meta') ctrlUsedRef.current = true;
       if (e.key === 'Escape' && dayPickRef.current) {
         dayPickRef.current = null;
         setPick(null);
       }
       /* Strg losgelassen: Fenster für die markierten Tage öffnen */
-      if (!held && e.type === 'keyup' && dayPickRef.current?.dates.length) {
-        const p = dayPickRef.current;
-        const ds = [...p.dates].sort();
-        setPick(null);
-        setDlg({ t: 'range', from: ds[0], to: ds[ds.length - 1], emp: p.emp, team: p.team, only: ds });
+      if (!held && e.type === 'keyup') {
+        const used = ctrlUsedRef.current;
+        ctrlUsedRef.current = false;
+        if (dayPickRef.current?.dates.length) {
+          const p = dayPickRef.current;
+          const ds = [...p.dates].sort();
+          setPick(null);
+          if (!used) {
+            setSel(null);
+            setDlg({ t: 'range', from: ds[0], to: ds[ds.length - 1], emp: p.emp, team: p.team, only: ds });
+          }
+        }
       }
     };
     const off = () => {
@@ -1088,7 +1306,10 @@ export function Calendar({ area }: { area: Area }) {
       off();
     };
   }, []);
-  const isCellSel = (date: string, emp?: string) => !!cellSel && cellSel.date === date && (cellSel.emp || '') === (emp || '') && !range;
+  const cellCls = (date: string, emp?: string, team?: string) => {
+    const k = ck(date, emp, team);
+    return `${sel && !range && sel.cells.includes(k) ? ' cell-selected' : ''}${copySrc.includes(k) ? ' cell-copied' : ''}`;
+  };
   const inRange = (date: string, emp?: string) => (!!pick && pick.emp === emp && pick.dates.includes(date)) || !!range && range.emp === emp && date >= (range.a < range.b ? range.a : range.b) && date <= (range.a < range.b ? range.b : range.a);
 
   /* ---------- Ansichten ---------- */
@@ -1433,7 +1654,7 @@ export function Calendar({ area }: { area: Area }) {
               </div>
             ))}
           {dates.map((date) => (
-            <div key={date} className={`week-day-cell ${date === today ? 'today' : ''}${holCls(date)}${wkCls(date)}${dropCls(date)}${inRange(date) ? ' workplace-range-selected' : ''}${isCellSel(date) ? ' cell-selected' : ''}`} data-calendar-day={date} {...dropProps(date)} {...rangeProps(date)} onContextMenu={(e) => cellCtx(e, date)}>
+            <div key={date} className={`week-day-cell ${date === today ? 'today' : ''}${holCls(date)}${wkCls(date)}${dropCls(date)}${inRange(date) ? ' workplace-range-selected' : ''}${cellCls(date)}`} data-calendar-day={date} {...dropProps(date)} {...rangeProps(date)} onContextMenu={(e) => cellCtx(e, date)}>
               {notesStrip(date, {})}
               {dayEntries(date).length ? dayStack(date) : <span className="calendar-empty">—</span>}
             </div>
@@ -1489,7 +1710,7 @@ export function Calendar({ area }: { area: Area }) {
             dropCls={dropCls}
             rangeProps={rangeProps}
             inRange={inRange}
-            cellSel={isCellSel}
+            cellCls={cellCls}
             mobileDate={mobileDate}
             onSelectDay={selectDay}
             onQuickAdd={(team, emp, date) => setDlg({ t: 'duty', preset: { team, employee: emp, date } })}
@@ -1525,7 +1746,7 @@ export function Calendar({ area }: { area: Area }) {
                   !date ? (
                     <div className="month-cell is-blank" key={'b' + i + j} />
                   ) : (
-                    <div key={date} className={`month-cell ${date === today ? 'today' : ''}${holCls(date)}${wkCls(date)}${dropCls(date)}${inRange(date) ? ' workplace-range-selected' : ''}${isCellSel(date) ? ' cell-selected' : ''}${bdayPeople(date).length ? ' has-bday' : ''}`} data-calendar-day={date} {...dropProps(date)} {...rangeProps(date)} onContextMenu={(e) => cellCtx(e, date)}>
+                    <div key={date} className={`month-cell ${date === today ? 'today' : ''}${holCls(date)}${wkCls(date)}${dropCls(date)}${inRange(date) ? ' workplace-range-selected' : ''}${cellCls(date)}${bdayPeople(date).length ? ' has-bday' : ''}`} data-calendar-day={date} {...dropProps(date)} {...rangeProps(date)} onContextMenu={(e) => cellCtx(e, date)}>
                       <div className="date">{day(date).getDate()}</div>
                       {bdayMark(date, 'bday-month')}
                       {underMark(date, 'under-month')}
@@ -1628,7 +1849,7 @@ export function Calendar({ area }: { area: Area }) {
         dropCls={dropCls}
         rangeProps={rangeProps}
         inRange={inRange}
-        cellSel={isCellSel}
+        cellCls={cellCls}
         mobileDate={mobileDate}
         onSelectDay={selectDay}
         onQuickAdd={(team, emp, date) => setDlg({ t: 'duty', preset: { team, employee: emp, date } })}
@@ -2103,7 +2324,10 @@ export function Calendar({ area }: { area: Area }) {
             <span className="clip-pill" title="Kopiert – Strg V fügt an der Stelle ein, auf die die Maus zeigt (Rechtsklick für weitere Möglichkeiten)">
               <Icon name="paste" />
               <span>{clipLabel}</span>
-              <button type="button" aria-label="Zwischenablage leeren" onClick={() => setClip(null)}>
+              <button type="button" aria-label="Zwischenablage leeren" onClick={() => {
+                  setClip(null);
+                  setCopySrc([]);
+                }}>
                 ×
               </button>
             </span>
@@ -2364,7 +2588,7 @@ function TeamMatrix(props: {
   dropCls: (date: string, emp?: string) => string;
   rangeProps?: (date: string, emp?: string, team?: string) => object;
   inRange?: (date: string, emp?: string) => boolean;
-  cellSel?: (date: string, emp?: string) => boolean;
+  cellCls?: (date: string, emp?: string, team?: string) => string;
   mobileDate: string;
   onSelectDay: (d: string) => void;
   onQuickAdd: (team: string, emp: string, date: string) => void;
@@ -2509,7 +2733,7 @@ function TeamMatrix(props: {
             return (
               <div
                 key={date}
-                className={`tm-cell ${date === today ? 'today' : ''}${holCls(date)}${wkEnd ? ' is-weekend' : ''}${props.monthMode && day(date).getDay() === 1 ? ' wk-start' : ''}${work ? ' has-work' : ''}${dropCls(date, p.name)}${props.inRange?.(date, p.name) ? ' workplace-range-selected' : ''}${props.cellSel?.(date, p.name) ? ' cell-selected' : ''}${noteAt.has(p.name + '|' + date) ? ' has-note' : ''}`}
+                className={`tm-cell ${date === today ? 'today' : ''}${holCls(date)}${wkEnd ? ' is-weekend' : ''}${props.monthMode && day(date).getDay() === 1 ? ' wk-start' : ''}${work ? ' has-work' : ''}${dropCls(date, p.name)}${props.inRange?.(date, p.name) ? ' workplace-range-selected' : ''}${props.cellCls?.(date, p.name, t.name) || ''}${noteAt.has(p.name + '|' + date) ? ' has-note' : ''}`}
                 style={work ? ({ '--cell-color': props.colorOf(work) } as CSSProperties) : undefined}
                 data-calendar-day={date}
                 data-emp={p.name}
