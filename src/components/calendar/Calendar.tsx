@@ -46,6 +46,8 @@ interface Clip {
   area: Area;
   items: ClipItem[];
   label: string;
+  /** Woche nur einer Person kopiert → beim Einfügen in einer anderen Zeile auf diese Person übertragen */
+  person?: string;
 }
 let clipStore: Clip | null = null;
 const readClip = (): Clip | null => {
@@ -295,12 +297,14 @@ export function Calendar({ area }: { area: Area }) {
     const w = weekStart(day(date));
     return Array.from({ length: n }, (_, i) => isoDate(addDays(w, i)));
   };
-  const copyWeek = (date: string) => {
+  /** Woche kopieren – mit Person nur deren Woche, sonst alle sichtbaren Einträge */
+  const copyWeek = (date: string, emp?: string) => {
     const dates = weekDatesOf(date);
-    const list = visible.filter((a) => dates.includes(a.date) && copyable(a));
-    if (!list.length) return toast(`In dieser Woche gibt es keine ${isDuty ? 'Dienste' : 'Bereitschaften'} zum Kopieren.`);
-    setClip({ mode: 'week', area, items: list.map((a) => toItem(a, dates.indexOf(a.date))), label: `KW ${isoWeek(day(dates[0]))} · ${list.length} ${isDuty ? 'Dienste' : 'Bereitschaften'}` });
-    toast(`KW ${isoWeek(day(dates[0]))} kopiert (${list.length} Einträge) – in einer anderen Woche mit Strg V einfügen.`);
+    const list = visible.filter((a) => dates.includes(a.date) && copyable(a) && (!emp || a.employee === emp));
+    const kw = `KW ${isoWeek(day(dates[0]))}`;
+    if (!list.length) return toast(`${emp ? emp + ' hat' : 'In dieser Woche gibt es'} keine ${isDuty ? 'Dienste' : 'Bereitschaften'} ${emp ? 'in dieser Woche ' : ''}zum Kopieren.`);
+    setClip({ mode: 'week', area, person: emp, items: list.map((a) => toItem(a, dates.indexOf(a.date))), label: `${kw}${emp ? ' · ' + emp : ''} · ${list.length} ${isDuty ? 'Dienste' : 'Bereitschaften'}` });
+    toast(`${kw}${emp ? ' von ' + emp : ''} kopiert (${list.length} ${list.length === 1 ? 'Eintrag' : 'Einträge'}) – in einer anderen Woche mit Strg V einfügen.`);
   };
   const doPaste = async (items: PasteItem[], replace: boolean, label: string) => {
     if (!items.length) return;
@@ -312,8 +316,10 @@ export function Calendar({ area }: { area: Area }) {
     if (!clipFits(c) || !c) return toast(`Zuerst ${isDuty ? 'einen Dienst' : 'eine Bereitschaft'} oder eine Woche kopieren (Rechtsklick → Kopieren oder Strg C).`);
     if (c.mode === 'week') {
       const dates = weekDatesOf(date);
+      /* Woche einer Person in die Zeile einer anderen Person einfügen → für diese Person */
+      const to = c.person && emp && emp !== c.person ? { employee: emp, ...(team ? { team } : {}) } : {};
       return doPaste(
-        c.items.filter((it) => it.d < dates.length).map(({ d, ...it }) => ({ ...it, date: dates[d] })),
+        c.items.filter((it) => it.d < dates.length).map(({ d, ...it }) => ({ ...it, ...to, date: dates[d] })),
         false,
         `Woche eingefügt (KW ${isoWeek(day(dates[0]))})`,
       );
@@ -369,7 +375,7 @@ export function Calendar({ area }: { area: Area }) {
     if (!canAdd) return [];
     /* Nichts kopiert → kein ausgegrauter Eintrag (wirkt wie kaputt); „Einfügen“ erscheint erst nach dem Kopieren */
     if (!c) return [];
-    if (c.mode === 'week') return [{ label: `Woche einfügen (${c.label})`, icon: 'paste', hint: 'Strg V', run: () => void pasteAt(date, emp, team) }];
+    if (c.mode === 'week') return [{ label: `Woche einfügen${c.person && emp && emp !== c.person ? ' für ' + emp : ''} (${c.label})`, icon: 'paste', hint: 'Strg V', run: () => void pasteAt(date, emp, team) }];
     const who = emp && emp !== c.items[0].employee ? ` für ${emp}` : '';
     return [
       { label: `${isDuty ? 'Dienst' : 'Bereitschaft'} einfügen${who}`, icon: 'paste', hint: 'Strg V', run: () => void pasteAt(date, emp, team) },
@@ -386,7 +392,7 @@ export function Calendar({ area }: { area: Area }) {
       items.push({ label: 'Auf nächsten Arbeitstag duplizieren', icon: 'dup', hint: 'Strg D', run: () => duplicateNext(a) });
       items.push({ label: 'Für restliche Woche wiederholen', icon: 'week', run: () => repeatRestOfWeek(a) });
     }
-    if (canAdd) items.push({ label: 'Ganze Woche kopieren', icon: 'copy', hint: 'Strg ⇧ C', run: () => copyWeek(a.date), sep: true });
+    if (canAdd) items.push({ label: `Woche von ${a.employee.split(' ')[0]} kopieren`, icon: 'copy', hint: 'Strg ⇧ C', run: () => copyWeek(a.date, a.employee), sep: true });
     const rest = menuItems(a).map((m, i): CtxItem => ({ label: m.label, icon: m.icon, danger: m.danger, run: m.run, sep: i === 0, hint: m.danger ? 'Entf' : undefined }));
     openCtx(e, `${a.employee} · ${a.shift}`, [...items, ...rest]);
   };
@@ -397,7 +403,7 @@ export function Calendar({ area }: { area: Area }) {
     if (canAdd && !(isDuty && isHoliday(date))) items.push({ label: `${isDuty ? 'Dienst' : 'Bereitschaft'} eintragen${emp ? ' für ' + emp : ''}`, icon: 'plus', primary: true, run: () => setDlg({ t: 'duty', preset: { date, team, employee: emp } }) });
     const paste = pasteItems(date, emp, team);
     if (paste.length) items.push({ ...paste[0], sep: items.length > 0 }, ...paste.slice(1));
-    if (canAdd) items.push({ label: 'Ganze Woche kopieren', icon: 'copy', hint: 'Strg ⇧ C', run: () => copyWeek(date), sep: true });
+    if (canAdd) items.push({ label: emp ? `Woche von ${emp.split(' ')[0]} kopieren` : 'Ganze Woche kopieren', icon: 'copy', hint: 'Strg ⇧ C', run: () => copyWeek(date, emp), sep: true });
     /* Arbeitsort für sich selbst (Admins für alle) direkt per Rechtsklick */
     if (isDuty && emp && (emp === user.name || user.role === 'Admin') && ![0, 6].includes(day(date).getDay()) && !isHoliday(date)) {
       const w = data.entries.find((x) => x.kind === 'Arbeitsort' && x.employee === emp && x.date === date);
@@ -429,7 +435,7 @@ export function Calendar({ area }: { area: Area }) {
         const date = h.date || entry?.date;
         if (!date) return;
         e.preventDefault();
-        copyWeek(date);
+        copyWeek(date, h.emp || entry?.employee);
       } else if (mod && !e.altKey && k === 'v') {
         const date = h.date || entry?.date;
         if (!date || !clipFits(readClip())) return;
