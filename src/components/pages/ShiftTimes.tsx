@@ -2,19 +2,20 @@
 /* Dienstzeiten: Schichtmodelle pro Team */
 import { useMemo, useState, type CSSProperties } from 'react';
 import { useApp } from '../AppProvider';
-import { ColorChoice, Dot, Field, Heading, Icon, Modal, ModalActions, Picker, TeamFilter, TimeRange } from '../ui';
+import { ColorChoice, Field, Heading, Icon, Meter, Modal, ModalActions, Picker, TimeRange, Toggle } from '../ui';
 import { durationHours, hoursOf, WD_SHORT } from '@/lib/dates';
-import { LUNCH_MIN, scaleSegments, shiftHexColor, shiftMulti, SHIFT_SWATCHES, tRange } from '@/lib/entries';
+import { LUNCH_MIN, scaleSegments, shiftHexColor, shiftMulti, SHIFT_SWATCHES, standbyWdLabel, tRange } from '@/lib/entries';
 import { currentUserTeamNames, manageableTeams } from '@/lib/access';
 import { deleteShiftType, duplicateShiftType, saveShiftType } from '@/server/actions/admin';
 import type { ShiftType } from '@/lib/types';
 
 export function ShiftTimes() {
-  const { ctx, data, user, run, ask, teamColor } = useApp();
+  const { ctx, data, user, run, teamColor } = useApp();
   const editable = manageableTeams(ctx, 'Dienstzeiten');
-  const visibleTeams = editable.length ? editable : data.teams.filter((t) => user.role === 'Admin' || currentUserTeamNames(ctx).includes(t.name));
+  const visibleTeams = (editable.length ? editable : data.teams.filter((t) => user.role === 'Admin' || currentUserTeamNames(ctx).includes(t.name))).slice().sort((a, b) => a.name.localeCompare(b.name));
   const [q, setQ] = useState('');
-  const [sel, setSel] = useState<string[]>([]);
+  const [tq, setTq] = useState('');
+  const [team, setTeam] = useState('');
   const [edit, setEdit] = useState<Partial<ShiftType> | null>(null);
   const usage = useMemo(() => {
     const u: Record<string, number> = {};
@@ -27,127 +28,265 @@ export function ShiftTimes() {
     return (
       <>
         <Heading title="Dienstzeiten" />
-        <section className="settings-card">
-          <p>Für dich sind keine Teams zur Bearbeitung zugeordnet. Bitte wende dich an die Administration.</p>
+        <section className="panel st-empty-page">
+          <span className="st-empty-ic">
+            <Icon name="clock" />
+          </span>
+          <b>Noch keinem Team zugeordnet</b>
+          <p className="muted">Sobald du einem Team angehörst oder eines leitest, siehst du hier dessen Dienstzeiten.</p>
         </section>
       </>
     );
-  const rows = data.shiftTypes
-    .filter((x) => visibleTeams.some((t) => t.name === x.team) && (!sel.length || sel.includes(x.team)) && (!q || (x.name + ' ' + x.team).toLowerCase().includes(q.toLowerCase())))
-    .sort((a, b) => a.team.localeCompare(b.team) || a.start.localeCompare(b.start));
-  let last = '';
+  const multi = visibleTeams.length > 1;
+  const canEdit = (n: string) => editable.some((t) => t.name === n);
+  const inScope = data.shiftTypes.filter((x) => visibleTeams.some((t) => t.name === x.team));
+  const countOf = (n: string) => inScope.filter((x) => x.team === n).length;
+  const covered = visibleTeams.filter((t) => countOf(t.name)).length;
+  const top = inScope.map((x) => ({ x, n: usage[x.team + '|' + x.name] || 0 })).sort((a, b) => b.n - a.n)[0];
+  const shownTeams = visibleTeams.filter((t) => !team || t.name === team);
+  const match = (x: ShiftType) => !q || (x.name + ' ' + x.team + ' ' + tRange(x, '-')).toLowerCase().includes(q.toLowerCase());
+  const groups = shownTeams
+    .map((t) => ({ t, rows: inScope.filter((x) => x.team === t.name && match(x)).sort((a, b) => a.start.localeCompare(b.start) || a.name.localeCompare(b.name)) }))
+    .filter((g) => !q || g.rows.length);
+  const total = groups.reduce((n, g) => n + g.rows.length, 0);
+  const newFor = (n?: string) => setEdit({ team: n && canEdit(n) ? n : editable.find((t) => t.name === team)?.name || editable[0].name, start: '06:00', end: '14:12', multi: true, color: '#3974c6' });
+  const railTeams = visibleTeams.filter((t) => !tq || t.name.toLowerCase().includes(tq.toLowerCase()));
+  const staffName = (id: string) => data.staff.find((p) => p.id === id)?.name;
   return (
     <>
       <Heading
         title="Dienstzeiten"
         actions={
           editable.length > 0 && (
-            <button className="btn primary" onClick={() => setEdit({ team: editable.find((t) => sel.includes(t.name))?.name || editable[0].name, start: '06:00', end: '14:12', multi: true, color: '#3974c6' })}>
+            <button className="btn primary" onClick={() => newFor()}>
               <Icon name="plus" />
               Dienstzeit erstellen
             </button>
           )
         }
       />
-      <div className="split-layout no-side">
-        <section className="panel flush">
-          <div className="panel-toolbar">
+      {!editable.length && (
+        <div className="readonly-note">
+          <Icon name="eye" />
+          Dienstzeiten kann die Teamleitung, die Abteilungsleitung oder ein Admin ändern.
+        </div>
+      )}
+      <div className="stats sb-stats">
+        <div className="stat-card">
+          <div>
+            <div className="stat-label">Dienstzeiten</div>
+            <div className="stat-value">{inScope.length}</div>
+            <div className="stat-note">{multi ? `in ${covered} ${covered === 1 ? 'Team' : 'Teams'}` : visibleTeams[0].name}</div>
+          </div>
+        </div>
+        <div className="stat-card">
+          <div>
+            <div className="stat-label">{multi ? 'Teams mit Dienstzeiten' : 'Nur an bestimmten Tagen'}</div>
+            {multi ? (
+              <>
+                <div className="stat-value">
+                  {covered} / {visibleTeams.length}
+                </div>
+                <Meter pct={(covered / visibleTeams.length) * 100} warn={covered < visibleTeams.length} />
+              </>
+            ) : (
+              <>
+                <div className="stat-value">{inScope.filter((x) => x.days && x.days.length < 7).length}</div>
+                <div className="stat-note">Rest an jedem Wochentag möglich</div>
+              </>
+            )}
+          </div>
+        </div>
+        <div className="stat-card">
+          <div>
+            <div className="stat-label">Am häufigsten eingeteilt</div>
+            {top && top.n ? (
+              <>
+                <div className="stat-value st-top">
+                  <span className="st-top-name">{top.x.name}</span> <small>{top.n}×</small>
+                </div>
+                <div className="stat-note">{multi ? top.x.team : tRange(top.x, ' – ')}</div>
+              </>
+            ) : (
+              <>
+                <div className="stat-value">–</div>
+                <div className="stat-note">Noch nichts eingeteilt</div>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+      <div className={`st-layout${multi ? ' has-rail' : ''}`}>
+        {multi && (
+          <nav className="panel st-rail" aria-label="Teams">
+            <div className="st-rail-head">
+              <b>Teams</b>
+              <span className="muted">{visibleTeams.length}</span>
+            </div>
+            {visibleTeams.length > 7 && (
+              <label className="search-field st-rail-search">
+                <Icon name="search" />
+                <input type="search" placeholder="Team suchen …" value={tq} onChange={(e) => setTq(e.target.value)} />
+              </label>
+            )}
+            <div className="st-rail-list">
+              <button type="button" className={`st-rail-item${!team ? ' active' : ''}`} aria-pressed={!team} onClick={() => setTeam('')}>
+                <span className="st-rail-ic">
+                  <Icon name="users" />
+                </span>
+                <span className="st-rail-txt">
+                  <b>Alle Teams</b>
+                </span>
+                <em>{inScope.length}</em>
+              </button>
+              {railTeams.map((t) => {
+                const k = countOf(t.name);
+                return (
+                  <button type="button" key={t.id} className={`st-rail-item${team === t.name ? ' active' : ''}`} aria-pressed={team === t.name} onClick={() => setTeam(team === t.name ? '' : t.name)}>
+                    <span className="st-rail-dot" style={{ background: teamColor(t) }} />
+                    <span className="st-rail-txt">
+                      <b>{t.name}</b>
+                      <small className={k ? '' : 'warn'}>{k ? `${k} ${k === 1 ? 'Dienstzeit' : 'Dienstzeiten'}` : 'Noch keine Dienstzeiten'}</small>
+                    </span>
+                    {!canEdit(t.name) && <Icon name="eye" />}
+                    <em>{k}</em>
+                  </button>
+                );
+              })}
+              {!railTeams.length && <p className="muted small st-rail-none">Kein Team gefunden.</p>}
+            </div>
+          </nav>
+        )}
+        <div className="st-main">
+          <div className="panel st-toolbar">
             <label className="search-field">
               <Icon name="search" />
-              <input type="search" placeholder="Dienstzeit suchen …" value={q} onChange={(e) => setQ(e.target.value)} />
+              <input type="search" placeholder="Dienstzeit suchen (Name oder Uhrzeit) …" value={q} onChange={(e) => setQ(e.target.value)} />
             </label>
-            <TeamFilter teams={visibleTeams.map((t) => ({ name: t.name, color: teamColor(t) }))} selected={sel} onChange={setSel} count={(n) => data.shiftTypes.filter((x) => x.team === n).length} />
-            <span className="muted small push-right">{rows.length} Modelle</span>
+            <span className="muted small push-right">
+              {total} {total === 1 ? 'Dienstzeit' : 'Dienstzeiten'}
+              {team ? ` · ${team}` : ''}
+            </span>
           </div>
-          <div className="table-wrap borderless shift-times-table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Bezeichnung</th>
-                  <th>Zeit</th>
-                  <th>Dauer</th>
-                  <th className="hide-sm scale-head">
-                    <div className="scale-labels">
-                      <span>00</span>
-                      <span>06</span>
-                      <span>12</span>
-                      <span>18</span>
-                      <span>24</span>
-                    </div>
-                  </th>
-                  <th className="hide-sm">Genutzt</th>
-                </tr>
-              </thead>
-              <tbody>
+          {groups.map(({ t, rows }) => {
+            const ed = canEdit(t.name);
+            const lead = staffName(t.leaderId);
+            return (
+              <section className="panel flush st-team" key={t.id} style={{ '--team': teamColor(t) } as CSSProperties}>
+                <header className="st-team-head">
+                  <span className="st-team-bar" />
+                  <div className="st-team-title">
+                    <h2>{t.name}</h2>
+                    <small className="muted">
+                      {countOf(t.name)} {countOf(t.name) === 1 ? 'Dienstzeit' : 'Dienstzeiten'}
+                      {lead ? ` · Leitung: ${lead}` : ''}
+                    </small>
+                  </div>
+                  {ed && (
+                    <button type="button" className="btn small st-team-add" onClick={() => newFor(t.name)}>
+                      <Icon name="plus" />
+                      <span>Dienstzeit</span>
+                    </button>
+                  )}
+                </header>
                 {rows.length ? (
-                  rows.map((x) => {
-                    const head =
-                      x.team !== last ? (
-                        <tr className="group-row" key={'g' + x.team}>
-                          <td colSpan={5}>
-                            <Dot color={teamColor(x.team)} /> <b>{x.team}</b> <span className="muted">· {rows.filter((r) => r.team === x.team).length} Modelle</span>
-                          </td>
-                        </tr>
-                      ) : null;
-                    last = x.team;
-                    const canE = editable.some((t) => t.name === x.team);
-                    const net = Math.max(0, durationHours(x.start, x.end) * 60 - LUNCH_MIN);
-                    const color = shiftHexColor(x.color);
-                    const over = hoursOf(x.end) <= hoursOf(x.start);
-                    return [
-                      head,
-                      <tr
-                        key={x.id}
-                        className={canE ? 'sb-row-edit' : ''}
-                        tabIndex={canE ? 0 : undefined}
-                        title={canE ? `${x.name} bearbeiten` : undefined}
-                        onClick={canE ? () => setEdit(x) : undefined}
-                        onKeyDown={canE ? (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setEdit(x)) : undefined}
-                      >
-                        <td>
-                          <span className="shift-color-tag" style={{ '--shift-color': color } as CSSProperties}>
-                            <i />
-                            {x.name}
-                          </span>
-                          {!shiftMulti(x) && (
-                            <>
-                              {' '}
-                              <span className="pill" title="Nur einmal pro Tag und Team">
-                                1× pro Tag
-                              </span>
-                            </>
-                          )}
-                        </td>
-                        <td>
-                          {tRange(x, ' – ')}
-                          {over && <> <span className="pill">über Mitternacht</span></>}
-                        </td>
-                        <td>
-                          {Math.floor(net / 60)} Std. {Math.round(net % 60)} Min.
-                          <small className="muted block">abzgl. {LUNCH_MIN} Min. Mittagspause</small>
-                        </td>
-                        <td className="hide-sm">
-                          <div className="mini-scale">
-                            {scaleSegments(x.start, x.end).map(([a, b]) => (
-                              <i key={a} style={{ left: `${(a / 24) * 100}%`, width: `${((b - a) / 24) * 100}%`, background: color }} />
-                            ))}
+                  <table className="st-table">
+                    <thead>
+                      <tr>
+                        <th>Bezeichnung</th>
+                        <th>Zeit</th>
+                        <th>Wochentage</th>
+                        <th className="st-col-scale">
+                          <div className="scale-labels">
+                            <span>00</span>
+                            <span>06</span>
+                            <span>12</span>
+                            <span>18</span>
+                            <span>24</span>
                           </div>
-                        </td>
-                        <td className="hide-sm muted">{usage[x.team + '|' + x.name] || 0}×</td>
-                      </tr>,
-                    ];
-                  })
+                        </th>
+                        <th className="st-col-use">Eingeteilt</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows.map((x) => {
+                        const net = Math.max(0, durationHours(x.start, x.end) * 60 - LUNCH_MIN);
+                        const color = shiftHexColor(x.color);
+                        const over = hoursOf(x.end) <= hoursOf(x.start);
+                        const days = x.days?.length ? x.days : [0, 1, 2, 3, 4, 5, 6];
+                        const n = usage[x.team + '|' + x.name] || 0;
+                        return (
+                          <tr
+                            key={x.id}
+                            className={ed ? 'st-row-edit' : ''}
+                            tabIndex={ed ? 0 : undefined}
+                            title={ed ? `${x.name} bearbeiten` : undefined}
+                            onClick={ed ? () => setEdit(x) : undefined}
+                            onKeyDown={ed ? (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setEdit(x)) : undefined}
+                          >
+                            <td className="st-c-name">
+                              <span className="shift-color-tag" style={{ '--shift-color': color } as CSSProperties}>
+                                <i />
+                                {x.name}
+                              </span>
+                              {!shiftMulti(x) && (
+                                <span className="pill st-once" title="Wird pro Tag und Team nur einer Person zugeteilt">
+                                  1× pro Tag
+                                </span>
+                              )}
+                            </td>
+                            <td className="st-c-time">
+                              <b>
+                                {tRange(x, ' – ')}
+                                {over && <sup title="Endet am Folgetag"> +1</sup>}
+                              </b>
+                              <small className="muted">
+                                {Math.floor(net / 60)} Std.{net % 60 ? ` ${Math.round(net % 60)} Min.` : ''} netto
+                              </small>
+                            </td>
+                            <td className="st-c-days">
+                              <span className={`pill sb-days${days.length < 7 ? ' part' : ''}`}>{days.length === 7 ? 'Täglich' : standbyWdLabel(days)}</span>
+                            </td>
+                            <td className="st-col-scale">
+                              <div className="mini-scale">
+                                {scaleSegments(x.start, x.end).map(([a, b]) => (
+                                  <i key={a} style={{ left: `${(a / 24) * 100}%`, width: `${((b - a) / 24) * 100}%`, background: color }} />
+                                ))}
+                              </div>
+                            </td>
+                            <td className="st-col-use">{n ? <b>{n}×</b> : <span className="muted">–</span>}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 ) : (
-                  <tr>
-                    <td colSpan={5} className="empty-note">
-                      Für diese Auswahl sind noch keine Dienstzeiten angelegt.
-                    </td>
-                  </tr>
+                  <div className="st-team-empty">
+                    <span className="muted">Für {t.name} sind noch keine Dienstzeiten angelegt.</span>
+                    {ed && (
+                      <button type="button" className="btn small primary" onClick={() => newFor(t.name)}>
+                        <Icon name="plus" />
+                        Erste Dienstzeit anlegen
+                      </button>
+                    )}
+                  </div>
                 )}
-              </tbody>
-            </table>
-          </div>
-        </section>
+              </section>
+            );
+          })}
+          {!groups.length && (
+            <div className="panel st-team-empty st-none">
+              <span className="muted">Keine Dienstzeit passt zu „{q}“.</span>
+              <button type="button" className="btn small" onClick={() => setQ('')}>
+                Suche zurücksetzen
+              </button>
+            </div>
+          )}
+          <p className="muted small st-foot">
+            <Icon name="news" />
+            Zeitangaben netto, also abzüglich {LUNCH_MIN} Min. Mittagspause. „Eingeteilt“ zählt die eingetragenen Dienste dieser Dienstzeit.
+          </p>
+        </div>
       </div>
       {edit && (
         <ShiftEditor
@@ -164,18 +303,26 @@ export function ShiftTimes() {
   );
 }
 
+const DAY_PRESETS: [string, number[]][] = [
+  ['Täglich', [0, 1, 2, 3, 4, 5, 6]],
+  ['Mo–Fr', [0, 1, 2, 3, 4]],
+  ['Sa–So', [5, 6]],
+];
+const same = (a: number[], b: number[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+
 function ShiftEditor({ value, onClose, onDuplicate }: { value: Partial<ShiftType>; onClose: () => void; onDuplicate: (x: Partial<ShiftType>) => void }) {
   const { ctx, data, run, ask, teamColor } = useApp();
   const editable = manageableTeams(ctx, 'Dienstzeiten');
   const [v, setV] = useState({ id: value.id, team: value.team || editable[0]?.name || '', name: value.name || '', start: value.start || '06:00', end: value.end || '14:12', multi: value.multi !== false, color: shiftHexColor(value.color), days: value.days?.length ? value.days : [0, 1, 2, 3, 4, 5, 6] });
   const m = Math.max(0, Math.round(durationHours(v.start, v.end) * 60) - LUNCH_MIN);
+  const over = hoursOf(v.end) <= hoursOf(v.start);
   return (
     <Modal
       title={v.id ? `${value.name} bearbeiten` : 'Neue Dienstzeit'}
       sub="Steht beim Einteilen als Auswahl zur Verfügung."
       icon="clock"
       headStyle={{ ['--sc' as string]: v.color }}
-      className="shift-modal"
+      className="shift-modal st-modal"
       onClose={onClose}
       onSubmit={async () => {
         const r = await run(saveShiftType(v));
@@ -209,56 +356,74 @@ function ShiftEditor({ value, onClose, onDuplicate }: { value: Partial<ShiftType
         />
       }
     >
-      <div className="te-two">
-        <Field label="Team">
-          <Picker
-            value={v.team}
-            onChange={(team) => setV({ ...v, team })}
-            search="Team suchen …"
-            options={editable.map((t) => {
-              const k = data.shiftTypes.filter((x) => x.team === t.name).length;
-              return { value: t.name, label: t.name, sub: `${t.memberIds.length} Mitglieder · ${k} ${k === 1 ? 'Dienstzeit' : 'Dienstzeiten'}`, pic: 'team', color: teamColor(t) };
-            })}
-          />
-        </Field>
-        <Field label="Bezeichnung">
-          <input placeholder="z. B. 1A Dienst" required maxLength={60} value={v.name} autoFocus onChange={(e) => setV({ ...v, name: e.target.value })} />
-        </Field>
-      </div>
-      <Field label="Arbeitszeit">
-        <TimeRange start={v.start} end={v.end} onStart={(start) => setV({ ...v, start })} onEnd={(end) => setV({ ...v, end })} />
-      </Field>
-      <div className="wp-summary shift-net">
-        <span className="wp-sum-ic">
-          <Icon name="clock" />
-        </span>
-        <div>
-          <b>
-            {Math.floor(m / 60)} Std. {m % 60} Min.{hoursOf(v.end) <= hoursOf(v.start) ? ' · endet am Folgetag' : ''}
-          </b>
-          <small>Netto-Arbeitszeit · abzüglich {LUNCH_MIN} Min. fixer Mittagspause</small>
+      <div className="st-edit">
+        <div className="st-edit-col">
+          <Field label="Team">
+            <Picker
+              value={v.team}
+              onChange={(team) => setV({ ...v, team })}
+              search="Team suchen …"
+              options={editable.map((t) => {
+                const k = data.shiftTypes.filter((x) => x.team === t.name).length;
+                return { value: t.name, label: t.name, sub: `${t.memberIds.length} Mitglieder · ${k} ${k === 1 ? 'Dienstzeit' : 'Dienstzeiten'}`, pic: 'team', color: teamColor(t) };
+              })}
+            />
+          </Field>
+          <Field label="Bezeichnung">
+            <input placeholder="z. B. Frühdienst" required maxLength={60} value={v.name} autoFocus onChange={(e) => setV({ ...v, name: e.target.value })} />
+          </Field>
+          <Field label="Arbeitszeit">
+            <TimeRange start={v.start} end={v.end} onStart={(start) => setV({ ...v, start })} onEnd={(end) => setV({ ...v, end })} />
+          </Field>
+          <div className="wp-summary st-edit-sum" style={{ ['--sc' as string]: v.color }}>
+            <span className="wp-sum-ic">
+              <Icon name="clock" />
+            </span>
+            <div className="st-edit-sum-txt">
+              <b>
+                {Math.floor(m / 60)} Std.{m % 60 ? ` ${m % 60} Min.` : ''} netto{over ? ' · endet am Folgetag' : ''}
+              </b>
+              <small>abzüglich {LUNCH_MIN} Min. fixer Mittagspause</small>
+              <div className="mini-scale">
+                {scaleSegments(v.start, v.end).map(([a, b]) => (
+                  <i key={a} style={{ left: `${(a / 24) * 100}%`, width: `${((b - a) / 24) * 100}%`, background: v.color }} />
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div className="st-edit-col">
+          <Field label="Mögliche Tage" note={!v.days.length ? 'Bitte mindestens einen Wochentag auswählen.' : v.days.length === 7 ? 'An jedem Tag möglich – am Wochenende nur, wenn die Teamregel es erlaubt.' : `Wird nur ${standbyWdLabel(v.days)} eingetragen, z. B. beim Einfügen für die ganze Woche.`}>
+            <div className="wd-chips">
+              {WD_SHORT.map((d, i) => (
+                <label className="wd-chip" key={d}>
+                  <input type="checkbox" checked={v.days.includes(i)} onChange={(e) => setV({ ...v, days: e.target.checked ? [...v.days, i].sort() : v.days.filter((x) => x !== i) })} />
+                  <span>{d}</span>
+                </label>
+              ))}
+            </div>
+            <div className="st-presets">
+              {DAY_PRESETS.map(([l, d]) => (
+                <button type="button" key={l} className={`st-preset${same(v.days, d) ? ' on' : ''}`} onClick={() => setV({ ...v, days: d })}>
+                  {l}
+                </button>
+              ))}
+            </div>
+          </Field>
+          <div className={`vac-remove st-multi${v.multi ? ' on' : ''}`} onClick={() => setV({ ...v, multi: !v.multi })}>
+            <span className="vac-remove-txt">
+              <b>Mehrfach am Tag besetzbar</b>
+              <small>{v.multi ? 'Mehrere Personen können diesen Dienst am selben Tag haben.' : 'Pro Tag und Team bekommt nur eine Person diesen Dienst. Die automatische Rotation besetzt ihn mindestens einmal.'}</small>
+            </span>
+            <span onClick={(e) => e.stopPropagation()}>
+              <Toggle on={v.multi} label="Mehrfach am Tag besetzbar" onChange={(multi) => setV({ ...v, multi })} />
+            </span>
+          </div>
+          <Field label="Farbe" className="shift-color-field">
+            <ColorChoice value={v.color} onChange={(color) => setV({ ...v, color })} swatches={SHIFT_SWATCHES} />
+          </Field>
         </div>
       </div>
-      <label className="check shift-multi wp-check">
-        <input type="checkbox" checked={v.multi} onChange={(e) => setV({ ...v, multi: e.target.checked })} />
-        <span>
-          <b>Mehrfach am Tag besetzbar</b>
-          <small className="muted block">Aus: Dieser Dienst wird pro Tag und Team nur einer Person zugeteilt. Bei „Rotation automatisch planen“ wird jeder Dienst mindestens einmal besetzt.</small>
-        </span>
-      </label>
-      <Field label="Mögliche Tage" note={!v.days.length ? 'Bitte mindestens einen Wochentag auswählen.' : v.days.length === 7 ? 'Kann an jedem Tag eingetragen werden (Wochenende nur, wenn die Teamregel es erlaubt).' : `Wird nur an ${v.days.map((d) => WD_SHORT[d]).join(', ')} eingetragen – z. B. beim Einfügen für die ganze Woche.`}>
-        <div className="wd-chips">
-          {WD_SHORT.map((d, i) => (
-            <label className="wd-chip" key={d}>
-              <input type="checkbox" checked={v.days.includes(i)} onChange={(e) => setV({ ...v, days: e.target.checked ? [...v.days, i].sort() : v.days.filter((x) => x !== i) })} />
-              <span>{d}</span>
-            </label>
-          ))}
-        </div>
-      </Field>
-      <Field label="Farbe" className="shift-color-field">
-        <ColorChoice value={v.color} onChange={(color) => setV({ ...v, color })} swatches={SHIFT_SWATCHES} />
-      </Field>
     </Modal>
   );
 }
