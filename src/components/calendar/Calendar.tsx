@@ -2456,7 +2456,6 @@ function TeamMatrix(props: {
           </div>
           {dates.map((date) => {
             const items = dayEntries(date).filter((a) => a.employee === p.name);
-            const canQuick = (manage || (p.id === user.id && selfEditAllowed(ctx, t.name, editArea))) && !onlyConflicts && !items.some(isWork) && !(isDuty && items.some((a) => a.kind === 'Arbeitsort')) && (isDuty || !sbOn(t.name, date)) && !(isDuty && isHoliday(date)) && !(isDuty && [0, 6].includes(day(date).getDay()) && !teamSettings(t).weekendDuty);
             const work = items.find(isWork) as Entry | undefined;
             const wkEnd = [0, 6].includes(day(date).getDay());
             return (
@@ -2473,12 +2472,7 @@ function TeamMatrix(props: {
               >
                 {notesStrip(date, { emp: p.name, cls: 'dn-tm' })}
                 {items.map((a) => dayCard(a))}
-                {/* Monatsansicht Team: kein „+“ beim Darüberfahren – Eintragen über „Eintrag erstellen“ oder Rechtsklick */}
-                {canQuick && !props.monthMode && (
-                  <button type="button" className="tm-add" title={`${isDuty ? 'Dienst' : 'Bereitschaft'} für ${p.name} am ${date} anlegen`} aria-label={`${isDuty ? 'Dienst' : 'Bereitschaft'} anlegen`} onClick={() => props.onQuickAdd(t.name, p.name, date)}>
-                    +
-                  </button>
-                )}
+                {/* Team-Ansichten (Woche und Monat): kein „+“ – Eintragen über „Eintrag erstellen“ oder Rechtsklick */}
               </div>
             );
           })}
