@@ -1959,19 +1959,26 @@ body:not(.dark-mode) .cell-selected{outline-color:#000!important;background:colo
   .dz-team-add span{display:none}
 }
 
-/* Dienstzeiten: Filterleiste */
-.dz-filter{padding:12px 14px;display:flex;flex-direction:column;gap:10px}
-.dz-filter-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.dz-search{flex:1 1 260px;max-width:440px;margin:0}
-.dz-filter .team-dd-btn,.dz-mine{height:38px}
-.dz-mine .icon,.dz-mine svg{width:14px;height:14px}
-.dz-count{margin-left:auto;font-size:calc((12.5px) * var(--fs,1));color:var(--muted);white-space:nowrap}
-.dz-count b{color:var(--ink);font-weight:700}
-.dz-active{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--line)}
-.dz-tag{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 4px 0 10px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);font-size:calc((12.5px) * var(--fs,1));font-weight:600;color:var(--ink)}
-.dz-tag i{width:8px;height:8px;border-radius:50%}
-.dz-tag button{width:20px;height:20px;border:0;border-radius:50%;background:none;color:var(--muted);font-size:15px;line-height:1;cursor:pointer;display:grid;place-items:center}
-.dz-tag button:hover{background:var(--surface-3);color:var(--ink)}
-.dz-reset{border:0;background:none;color:var(--accent-color);font:inherit;font-size:calc((12.5px) * var(--fs,1));font-weight:600;cursor:pointer;padding:4px 6px;margin-left:2px}
-.dz-reset:hover{text-decoration:underline}
-@media (max-width:700px){.dz-search{flex-basis:100%;max-width:none}.dz-count{margin-left:0;width:100%}}
+/* Dienstzeiten: Team-Reiter + Suche */
+.dz-bar{display:flex;align-items:flex-end;gap:16px;border-bottom:1px solid var(--line);margin-bottom:2px}
+.dz-tabs{display:flex;align-items:stretch;gap:4px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);padding-right:32px}
+.dz-tabs::-webkit-scrollbar{display:none}
+.dz-tab{position:relative;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 12px;border:0;background:none;color:var(--muted);font:inherit;font-size:calc((14px) * var(--fs,1));font-weight:600;white-space:nowrap;cursor:pointer;border-radius:8px 8px 0 0;transition:color .15s,background .15s}
+.dz-tab:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.dz-tab:focus-visible{outline:2px solid var(--accent-color);outline-offset:-2px}
+.dz-tab::after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:2px;border-radius:2px;background:var(--accent-color);transform:scaleX(0);transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+.dz-tab.on{color:var(--ink)}
+.dz-tab.on::after{transform:scaleX(1)}
+.dz-tab i{width:8px;height:8px;border-radius:50%;flex:none}
+.dz-tab em{font-style:normal;font-size:calc((12px) * var(--fs,1));font-weight:700;min-width:22px;height:20px;padding:0 6px;border-radius:999px;display:inline-grid;place-items:center;background:var(--surface-3);color:var(--muted);font-variant-numeric:tabular-nums}
+.dz-tab.on em{background:color-mix(in srgb,var(--accent-color) 18%,transparent);color:var(--accent-color)}
+.dz-tab em.zero{background:color-mix(in srgb,var(--amber,#c58a1a) 16%,transparent);color:var(--amber,#c58a1a)}
+.dz-tab-sep{width:1px;align-self:center;height:20px;background:var(--line);margin:0 6px;flex:none}
+.dz-search{flex:none;width:240px;margin:0 0 6px}
+.dz-search input{height:36px}
+@media (prefers-reduced-motion:reduce){.dz-tab::after{transition:none}}
+@media (max-width:700px){
+  .dz-bar{flex-direction:column-reverse;align-items:stretch;gap:8px}
+  .dz-search{width:100%;margin:0}
+  .dz-tab{height:42px;padding:0 10px}
+}
