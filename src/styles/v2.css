@@ -1858,7 +1858,7 @@ body:not(.dark-mode) .cell-selected{outline-color:#000!important;background:colo
 
 /* Tastenkürzel v2: Bereiche links, rechts große gut lesbare Liste (kein Scrollen, auch auf 13") */
 .modal-backdrop>.modal.keys-modal.keys-v2{width:min(860px,calc(100vw - 32px))}
-.kx{display:grid;grid-template-columns:230px minmax(0,1fr);gap:18px;min-height:430px}
+.kx{display:grid;grid-template-columns:250px minmax(0,1fr);gap:18px;min-height:430px}
 .kx-nav{display:flex;flex-direction:column;gap:4px;padding-right:16px;border-right:1px solid var(--line)}
 .kx-tab{display:flex;align-items:center;gap:11px;padding:10px 12px;border:0;border-radius:12px;background:transparent;color:var(--ink-2,var(--ink));font:inherit;font-size:15px;font-weight:600;text-align:left;cursor:pointer;transition:background .15s,color .15s}
 .kx-tab:hover{background:var(--surface-2,var(--surface))}
@@ -1873,8 +1873,8 @@ body:not(.dark-mode) .cell-selected{outline-color:#000!important;background:colo
 .kx-row:last-child{border-bottom:0}
 .kx-label{font-size:15px;line-height:1.35;color:var(--ink)}
 .kx-keys{display:flex;align-items:center;gap:6px;flex:none}
-.kx-keys kbd{display:inline-grid;place-items:center;min-width:32px;height:32px;padding:0 9px;border-radius:8px;border:1px solid var(--line);border-bottom-width:3px;background:var(--surface-2,var(--surface));color:var(--ink);font:700 14px/1 inherit;font-family:inherit;white-space:nowrap}
-.kx-keys kbd.wide{font-size:13px;font-weight:600}
+.kx-keys kbd{display:inline-grid;place-items:center;min-width:32px;height:32px;padding:0 9px;border-radius:8px;border:1px solid var(--line);border-bottom-width:3px;background:var(--surface-2,var(--surface));color:var(--ink);font-family:inherit;font-weight:700;font-size:15px;line-height:1;white-space:nowrap}
+.kx-keys kbd.wide{font-size:13.5px;font-weight:600}
 @media (max-width:720px){
   .kx{grid-template-columns:1fr;min-height:0}
   .kx-nav{flex-direction:row;overflow-x:auto;padding:0 0 10px;border-right:0;border-bottom:1px solid var(--line)}

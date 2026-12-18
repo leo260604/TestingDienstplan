@@ -1039,7 +1039,7 @@ function ShortcutsDialog({ onClose }: { onClose: () => void }) {
       ],
     },
     {
-      title: 'Markieren (wie Excel)',
+      title: 'Markieren',
       icon: 'week',
       rows: [
         [['Klick'], 'Zelle markieren'],
