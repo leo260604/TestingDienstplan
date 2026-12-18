@@ -366,7 +366,8 @@ export function Calendar({ area }: { area: Area }) {
   const pasteItems = (date: string, emp?: string, team?: string): CtxItem[] => {
     const c = clipFits(clip) ? clip : null;
     if (!canAdd) return [];
-    if (!c) return [{ label: `${isDuty ? 'Dienst' : 'Bereitschaft'} einfügen`, icon: 'paste', hint: 'Strg V', disabled: true }];
+    /* Nichts kopiert → kein ausgegrauter Eintrag (wirkt wie kaputt); „Einfügen“ erscheint erst nach dem Kopieren */
+    if (!c) return [];
     if (c.mode === 'week') return [{ label: `Woche einfügen (${c.label})`, icon: 'paste', hint: 'Strg V', run: () => void pasteAt(date, emp, team) }];
     const who = emp && emp !== c.items[0].employee ? ` für ${emp}` : '';
     return [
@@ -390,11 +391,12 @@ export function Calendar({ area }: { area: Area }) {
   };
   const cellCtx = (e: React.MouseEvent, date: string, emp?: string, team?: string) => {
     if ((e.target as HTMLElement).closest('[data-entry-id],.day-notes button')) return;
-    const items: CtxItem[] = [...pasteItems(date, emp, team)];
-    if (canAdd) {
-      items.push({ label: 'Ganze Woche kopieren', icon: 'copy', hint: 'Strg ⇧ C', run: () => copyWeek(date), sep: true });
-      if (!(isDuty && isHoliday(date))) items.push({ label: `Neuer ${isDuty ? 'Dienst' : 'Bereitschaft'}${emp ? ' für ' + emp : ''}`, icon: 'plus', run: () => setDlg({ t: 'duty', preset: { date, team, employee: emp } }) });
-    }
+    const items: CtxItem[] = [];
+    /* Neu eintragen steht oben – das ist der häufigste Weg per Rechtsklick */
+    if (canAdd && !(isDuty && isHoliday(date))) items.push({ label: `${isDuty ? 'Dienst' : 'Bereitschaft'} eintragen${emp ? ' für ' + emp : ''}`, icon: 'plus', run: () => setDlg({ t: 'duty', preset: { date, team, employee: emp } }) });
+    const paste = pasteItems(date, emp, team);
+    if (paste.length) items.push({ ...paste[0], sep: items.length > 0 }, ...paste.slice(1));
+    if (canAdd) items.push({ label: 'Ganze Woche kopieren', icon: 'copy', hint: 'Strg ⇧ C', run: () => copyWeek(date), sep: true });
     /* Arbeitsort für sich selbst (Admins für alle) direkt per Rechtsklick */
     if (isDuty && emp && (emp === user.name || user.role === 'Admin') && ![0, 6].includes(day(date).getDay()) && !isHoliday(date)) {
       const w = data.entries.find((x) => x.kind === 'Arbeitsort' && x.employee === emp && x.date === date);
