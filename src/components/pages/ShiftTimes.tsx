@@ -2,7 +2,7 @@
 /* Dienstzeiten: Schichtmodelle pro Team */
 import { useMemo, useState, type CSSProperties } from 'react';
 import { useApp } from '../AppProvider';
-import { ColorChoice, Field, Heading, Icon, Meter, Modal, ModalActions, Picker, TimeRange, Toggle } from '../ui';
+import { ColorChoice, Field, Heading, Icon, Meter, Modal, ModalActions, Picker, TeamFilter, TimeRange, Toggle } from '../ui';
 import { durationHours, hoursOf, WD_SHORT } from '@/lib/dates';
 import { LUNCH_MIN, scaleSegments, shiftHexColor, shiftMulti, SHIFT_SWATCHES, standbyWdLabel, tRange } from '@/lib/entries';
 import { currentUserTeamNames, manageableTeams } from '@/lib/access';
@@ -14,8 +14,7 @@ export function ShiftTimes() {
   const editable = manageableTeams(ctx, 'Dienstzeiten');
   const visibleTeams = (editable.length ? editable : data.teams.filter((t) => user.role === 'Admin' || currentUserTeamNames(ctx).includes(t.name))).slice().sort((a, b) => a.name.localeCompare(b.name));
   const [q, setQ] = useState('');
-  const [tq, setTq] = useState('');
-  const [team, setTeam] = useState('');
+  const [sel, setSel] = useState<string[]>([]);
   const [edit, setEdit] = useState<Partial<ShiftType> | null>(null);
   const usage = useMemo(() => {
     const u: Record<string, number> = {};
@@ -43,14 +42,17 @@ export function ShiftTimes() {
   const countOf = (n: string) => inScope.filter((x) => x.team === n).length;
   const covered = visibleTeams.filter((t) => countOf(t.name)).length;
   const top = inScope.map((x) => ({ x, n: usage[x.team + '|' + x.name] || 0 })).sort((a, b) => b.n - a.n)[0];
-  const shownTeams = visibleTeams.filter((t) => !team || t.name === team);
+  const selected = sel.filter((n) => visibleTeams.some((t) => t.name === n));
+  const shownTeams = visibleTeams.filter((t) => !selected.length || selected.includes(t.name));
+  const mine = currentUserTeamNames(ctx).filter((n) => visibleTeams.some((t) => t.name === n));
+  const mineOn = mine.length > 0 && selected.length === mine.length && mine.every((n) => selected.includes(n));
+  const filtered = selected.length > 0 || !!q;
   const match = (x: ShiftType) => !q || (x.name + ' ' + x.team + ' ' + tRange(x, '-')).toLowerCase().includes(q.toLowerCase());
   const groups = shownTeams
     .map((t) => ({ t, rows: inScope.filter((x) => x.team === t.name && match(x)).sort((a, b) => a.start.localeCompare(b.start) || a.name.localeCompare(b.name)) }))
     .filter((g) => !q || g.rows.length);
   const total = groups.reduce((n, g) => n + g.rows.length, 0);
-  const newFor = (n?: string) => setEdit({ team: n && canEdit(n) ? n : editable.find((t) => t.name === team)?.name || editable[0].name, start: '06:00', end: '14:12', multi: true, color: '#3974c6' });
-  const railTeams = visibleTeams.filter((t) => !tq || t.name.toLowerCase().includes(tq.toLowerCase()));
+  const newFor = (n?: string) => setEdit({ team: n && canEdit(n) ? n : editable.find((t) => selected.includes(t.name))?.name || editable[0].name, start: '06:00', end: '14:12', multi: true, color: '#3974c6' });
   const staffName = (id: string) => data.staff.find((p) => p.id === id)?.name;
   return (
     <>
@@ -116,57 +118,66 @@ export function ShiftTimes() {
           </div>
         </div>
       </div>
-      <div className={`dz-layout${multi ? ' has-rail' : ''}`}>
-        {multi && (
-          <nav className="panel dz-rail" aria-label="Teams">
-            <div className="dz-rail-head">
-              <b>Teams</b>
-              <span className="muted">{visibleTeams.length}</span>
-            </div>
-            {visibleTeams.length > 7 && (
-              <label className="search-field dz-rail-search">
-                <Icon name="search" />
-                <input type="search" placeholder="Team suchen …" value={tq} onChange={(e) => setTq(e.target.value)} />
-              </label>
-            )}
-            <div className="dz-rail-list">
-              <button type="button" className={`dz-rail-item${!team ? ' active' : ''}`} aria-pressed={!team} onClick={() => setTeam('')}>
-                <span className="dz-rail-ic">
-                  <Icon name="users" />
-                </span>
-                <span className="dz-rail-txt">
-                  <b>Alle Teams</b>
-                </span>
-                <em>{inScope.length}</em>
-              </button>
-              {railTeams.map((t) => {
-                const k = countOf(t.name);
-                return (
-                  <button type="button" key={t.id} className={`dz-rail-item${team === t.name ? ' active' : ''}`} aria-pressed={team === t.name} onClick={() => setTeam(team === t.name ? '' : t.name)}>
-                    <span className="dz-rail-dot" style={{ background: teamColor(t) }} />
-                    <span className="dz-rail-txt">
-                      <b>{t.name}</b>
-                      <small className={k ? '' : 'warn'}>{k ? `${k} ${k === 1 ? 'Dienstzeit' : 'Dienstzeiten'}` : 'Noch keine Dienstzeiten'}</small>
-                    </span>
-                    {!canEdit(t.name) && <Icon name="eye" />}
-                    <em>{k}</em>
-                  </button>
-                );
-              })}
-              {!railTeams.length && <p className="muted small dz-rail-none">Kein Team gefunden.</p>}
-            </div>
-          </nav>
-        )}
+      <div className="dz-layout">
         <div className="dz-main">
-          <div className="panel dz-toolbar">
-            <label className="search-field">
-              <Icon name="search" />
-              <input type="search" placeholder="Dienstzeit oder Uhrzeit suchen …" value={q} onChange={(e) => setQ(e.target.value)} />
-            </label>
-            <span className="muted small push-right">
-              {total} {total === 1 ? 'Dienstzeit' : 'Dienstzeiten'}
-              {team ? ` · ${team}` : ''}
-            </span>
+          <div className="panel dz-filter">
+            <div className="dz-filter-row">
+              <label className="search-field dz-search">
+                <Icon name="search" />
+                <input type="search" placeholder="Dienstzeit oder Uhrzeit suchen …" value={q} onChange={(e) => setQ(e.target.value)} />
+              </label>
+              {multi && (
+                <>
+                  <TeamFilter teams={visibleTeams.map((t) => ({ name: t.name, color: teamColor(t) }))} selected={selected} onChange={setSel} count={countOf} />
+                  {mine.length > 0 && mine.length < visibleTeams.length && (
+                    <button type="button" className={`chip dz-mine${mineOn ? ' active' : ''}`} aria-pressed={mineOn} onClick={() => setSel(mineOn ? [] : mine)}>
+                      <Icon name="user" />
+                      Meine Teams
+                    </button>
+                  )}
+                </>
+              )}
+              <span className="dz-count">
+                <b>{total}</b> {total === 1 ? 'Dienstzeit' : 'Dienstzeiten'}
+                {multi && (
+                  <>
+                    {' '}
+                    in <b>{groups.length}</b> {groups.length === 1 ? 'Team' : 'Teams'}
+                  </>
+                )}
+              </span>
+            </div>
+            {filtered && (
+              <div className="dz-active">
+                {selected.map((n) => (
+                  <span className="dz-tag" key={n}>
+                    <i style={{ background: teamColor(n) }} />
+                    {n}
+                    <button type="button" aria-label={`${n} aus dem Filter entfernen`} onClick={() => setSel(selected.filter((x) => x !== n))}>
+                      ×
+                    </button>
+                  </span>
+                ))}
+                {q && (
+                  <span className="dz-tag">
+                    „{q}“
+                    <button type="button" aria-label="Suche entfernen" onClick={() => setQ('')}>
+                      ×
+                    </button>
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className="dz-reset"
+                  onClick={() => {
+                    setSel([]);
+                    setQ('');
+                  }}
+                >
+                  Alle Filter zurücksetzen
+                </button>
+              </div>
+            )}
           </div>
           {groups.map(({ t, rows }) => {
             const ed = canEdit(t.name);
@@ -276,9 +287,9 @@ export function ShiftTimes() {
           })}
           {!groups.length && (
             <div className="panel dz-team-empty dz-none">
-              <span className="muted">Keine Dienstzeit passt zu „{q}“.</span>
-              <button type="button" className="btn small" onClick={() => setQ('')}>
-                Suche zurücksetzen
+              <span className="muted">{q ? `Keine Dienstzeit passt zu „${q}“.` : 'Keine Dienstzeiten für diese Auswahl.'}</span>
+              <button type="button" className="btn small" onClick={() => (setQ(''), setSel([]))}>
+                Filter zurücksetzen
               </button>
             </div>
           )}
