@@ -235,3 +235,16 @@ export function orderedMembers(t: Team, staff: Person[], order: string[] = []): 
   };
   return list.slice().sort((a, b) => ix(a) - ix(b));
 }
+
+/** Arbeitsort (Büro/Homeoffice) für jemanden eintragen/ändern:
+ *  immer für sich selbst, Admins für alle, Teamleiter für alle Mitarbeiter ihrer Teams. */
+export function canSetWorkplaceFor(c: Ctx, employee: string): boolean {
+  if (employee === c.user.name || c.user.role === 'Admin') return true;
+  const p = c.data.staff.find((x) => x.name === employee);
+  return !!p && c.data.teams.some((t) => t.leaderId === c.user.id && t.memberIds.includes(p.id));
+}
+
+/** Für wen darf die angemeldete Person Arbeitsorte eintragen? (für Auswahllisten) */
+export function workplacePeople(c: Ctx): Person[] {
+  return c.data.staff.filter((p) => canSetWorkplaceFor(c, p.name));
+}

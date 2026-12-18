@@ -30,6 +30,7 @@ import {
   selfEditAllowed,
   teamNoteTeams,
   teamSettings,
+  canSetWorkplaceFor,
 } from '@/lib/access';
 import { canSwapDuty, swapOpenFor } from '@/lib/swaps';
 import { isLockedOffice, officeLockEnabled } from '@/lib/officeLock';
@@ -286,7 +287,7 @@ export function Calendar({ area }: { area: Area }) {
   const mayDelete = (a: Entry) => {
     const own = a.kind === 'Arbeitsort' && a.employee === user.name;
     const absenceOk = !!a.isAbsence && canCreateAbsenceFor(ctx, data.staff.find((p) => p.name === a.employee));
-    if (a.kind === 'Arbeitsort') return own || user.role === 'Admin';
+    if (a.kind === 'Arbeitsort') return own || canSetWorkplaceFor(ctx, a.employee);
     if (!a.isAbsence && user.role === 'Mitarbeiter') return false;
     return canManageTeam(ctx, a.team) || own || absenceOk || (!a.isAbsence && canEditEntry(ctx, a.team, a.employee, areaOf(a)));
   };
@@ -459,8 +460,8 @@ export function Calendar({ area }: { area: Area }) {
     const paste = pasteItems(date, emp, team);
     if (paste.length) items.push({ ...paste[0], sep: items.length > 0 }, ...paste.slice(1));
     if (canAdd) items.push({ label: emp ? `Woche von ${emp.split(' ')[0]} kopieren` : 'Ganze Woche kopieren', icon: 'copy', hint: 'Strg ⇧ C', run: () => copyWeek(date, emp), sep: true });
-    /* Arbeitsort für sich selbst (Admins für alle) direkt per Rechtsklick */
-    if (isDuty && emp && (emp === user.name || user.role === 'Admin') && ![0, 6].includes(day(date).getDay()) && !isHoliday(date)) {
+    /* Arbeitsort direkt per Rechtsklick: für sich selbst, Admins für alle, Teamleiter für ihre Teammitglieder */
+    if (isDuty && emp && canSetWorkplaceFor(ctx, emp) && ![0, 6].includes(day(date).getDay()) && !isHoliday(date)) {
       const w = data.entries.find((x) => x.kind === 'Arbeitsort' && x.employee === emp && x.date === date);
       items.push({ label: w ? 'Arbeitsort ändern' : 'Arbeitsort hinzufügen', icon: 'home', run: () => setDlg({ t: 'workplace', preset: { from: date, to: date, employee: emp, ...(w ? { type: w.shift as 'Homeoffice' } : {}) } }), sep: true });
     }
@@ -735,13 +736,13 @@ export function Calendar({ area }: { area: Area }) {
     if (isDuty && canNoteFor(ctx, a.employee)) items.push({ label: 'Notiz hinzufügen', icon: 'chat', run: () => setDlg({ t: 'note', date: a.date, forWho: a.employee }) });
     if (!a.isAbsence && a.kind !== 'Arbeitsort' && canEditEntry(ctx, a.team, a.employee, areaOf(a)) && (a.kind === 'Bereitschaft') === !isDuty) items.push({ label: 'Bearbeiten', icon: 'edit', run: () => setDlg({ t: 'duty', preset: { edit: a } }) });
     if (canSwapDuty(ctx, a)) items.push({ label: 'Dienst tauschen', icon: 'refresh', run: () => shell.openSwapRequest(a.id) });
-    if (w && (w.employee === user.name || user.role === 'Admin')) {
+    if (w && canSetWorkplaceFor(ctx, w.employee)) {
       /* Bürotag-Sperre: eigener Bürotag kurz vor Dienstbeginn – Ändern/Entfernen nur über das Fenster mit Begründung (Bestätigung durch die Teamleitung) */
       const locked = w.employee === user.name && officeLockEnabled(data, w.employee) && isLockedOffice(data.entries, w);
       const openWp = () => setDlg({ t: 'workplace', preset: { from: w.date, to: w.date, type: w.shift as 'Homeoffice', employee: w.employee } });
       items.push({ label: locked ? 'Arbeitsort ändern (gesperrt – mit Begründung)' : 'Arbeitsort ändern', run: openWp });
       items.push({ label: 'Arbeitsort entfernen', run: () => (locked ? openWp() : askDelete(w)) });
-    } else if (!w && isDuty && a.kind === 'Dienstplan' && !a.isAbsence && (a.employee === user.name || user.role === 'Admin') && ![0, 6].includes(day(a.date).getDay()) && !isHoliday(a.date)) {
+    } else if (!w && isDuty && a.kind === 'Dienstplan' && !a.isAbsence && canSetWorkplaceFor(ctx, a.employee) && ![0, 6].includes(day(a.date).getDay()) && !isHoliday(a.date)) {
       items.push({ label: 'Arbeitsort hinzufügen', icon: 'home', run: () => setDlg({ t: 'workplace', preset: { from: a.date, to: a.date, employee: a.employee } }) });
     }
     if (mayDelete(a)) items.push({ label: 'Löschen', icon: 'trash', danger: true, run: () => askDelete(a) });

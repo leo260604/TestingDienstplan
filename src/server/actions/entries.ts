@@ -19,7 +19,7 @@ import {
   selfEditAllowed,
   canChangeTeamNote,
   teamNoteTeams,
-  currentUserTeamNames, standbyRotationMembers, teamSettings, isVacationKind, vacationDirect, canDecideVacation } from '@/lib/access';
+  currentUserTeamNames, standbyRotationMembers, teamSettings, isVacationKind, vacationDirect, canDecideVacation, canSetWorkplaceFor } from '@/lib/access';
 import { isVariableStandby, sameSeries, shiftHexColor, shiftDayOk, standbyDayOk, standbyDaysLabel, standbyForDay, standbyRestricted, standbySiblings, standbyTimeByName, standbyTimeForTeam, TIMED_ABSENCES } from '@/lib/entries';
 import { planDutyRotation, planStandbyRotation } from '@/lib/rotation';
 import { isLockedOffice, OFFICE_LOCK_MSG, officeLockEnabled, vacationApprovers, workplaceApprovers, WP_TARGET_TEXT } from '@/lib/officeLock';
@@ -229,7 +229,7 @@ function mayChangeEntry(c: Ctx, item: Entry, opts: { ignoreLock?: boolean } = {}
   const own = item.kind === 'Arbeitsort' && item.employee === c.user.name;
   const absenceOk = !!item.isAbsence && canCreateAbsenceFor(c, c.data.staff.find((p) => p.name === item.employee));
   const noteOk = item.kind === 'Notiz' && canNoteFor(c, item.employee);
-  if (item.kind === 'Arbeitsort') return own || c.user.role === 'Admin';
+  if (item.kind === 'Arbeitsort') return own || canSetWorkplaceFor(c, item.employee);
   return canManageTeam(c, item.team) || own || absenceOk || noteOk || (!item.isAbsence && canEditEntry(c, item.team, item.employee, areaOf(item)));
 }
 
@@ -311,7 +311,7 @@ export async function moveEntry(id: string, date: string, employee?: string): Pr
       if (st && !standbyDayOk(st, date)) return fail(`„${st.name}“ ist nur an diesen Tagen möglich: ${standbyDaysLabel(st)}.`);
     }
     if (item.kind === 'Arbeitsort') {
-      if (c.user.role !== 'Admin' && (item.employee !== c.user.name || target !== item.employee)) return fail('Den Arbeitsort anderer Mitarbeiter kann nur ein Admin ändern.');
+      if (!canSetWorkplaceFor(c, item.employee) || !canSetWorkplaceFor(c, target)) return fail('Den Arbeitsort anderer Mitarbeiter können nur Admins und deren Teamleiter ändern.');
     } else if (!canEditEntry(c, item.team, item.employee, areaOf(item)) || (target !== item.employee && !managesTeam(c, item.team, areaOf(item))))
       return fail('Du darfst Einträge dieses Teams nicht bearbeiten.');
     const team = c.data.teams.find((t) => t.name === item.team);
@@ -454,8 +454,7 @@ function workdays(from: string, to: string): string[] | null {
   for (let c = day(from); isoDate(c) <= to && out.length < 400; c = addDays(c, 1)) if (c.getDay() !== 0 && c.getDay() !== 6 && !isHoliday(isoDate(c))) out.push(isoDate(c));
   return out;
 }
-/** Arbeitsort anderer Mitarbeiter: nur Admins (alle anderen nur den eigenen) */
-const workplaceManager = (role: string) => role === 'Admin';
+/* Arbeitsort anderer Mitarbeiter: Admins für alle, Teamleiter für die Mitarbeiter ihrer Teams (siehe canSetWorkplaceFor) */
 
 /** Für gesperrte eigene Bürotage eine Bestätigung bei Teamleiter/Stellvertretung anfragen */
 async function requestOfficeChange(c: Ctx, person: { id: string; name: string }, dates: string[], target: 'Homeoffice' | 'Entfernen', reason: string): Promise<string | null> {
@@ -474,7 +473,7 @@ async function requestOfficeChange(c: Ctx, person: { id: string; name: string },
 
 export async function saveWorkplace(inp: { employee: string; type: 'Homeoffice' | 'Büro'; from: string; to: string; remove?: boolean; reason?: string; only?: string[] }): Promise<ActionResult> {
   return withCtx(async (c) => {
-    const person = workplaceManager(c.user.role) ? c.data.staff.find((p) => p.name === inp.employee) : c.data.staff.find((p) => p.id === c.user.id);
+    const person = inp.employee && canSetWorkplaceFor(c, inp.employee) ? c.data.staff.find((p) => p.name === inp.employee) : c.data.staff.find((p) => p.id === c.user.id);
     if (!person) return fail('Der Mitarbeiter konnte nicht zugeordnet werden.');
     const d0 = workdays(inp.from, inp.to || inp.from);
     if (!d0) return fail('Bitte einen gültigen Zeitraum auswählen.');

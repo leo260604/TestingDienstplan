@@ -26,7 +26,7 @@ import {
   sameSeries,
   groupRuns,
 } from '@/lib/entries';
-import { absenceTeamFor, absenceTeams, canCreateAbsenceFor, entryTeams, manageableTeams, rotationMembers, selfOnly, standbyRotationMembers, teamSettings, isVacationKind, vacationDirect } from '@/lib/access';
+import { absenceTeamFor, absenceTeams, canCreateAbsenceFor, workplacePeople, entryTeams, manageableTeams, rotationMembers, selfOnly, standbyRotationMembers, teamSettings, isVacationKind, vacationDirect } from '@/lib/access';
 import { createAbsence, deleteEntriesFor, deleteEntryRange, runDutyRotation, runStandbyRotation, saveDuty, saveRotationSettings, saveWorkplace } from '@/server/actions/entries';
 import type { Entry } from '@/lib/types';
 import { hoProblem, hoQuota, HO_MODEL_LABEL, type HoModel, type HoQuota } from '@/lib/homeoffice';
@@ -499,15 +499,16 @@ function PickedDays({ dates }: { dates: string[] }) {
 }
 
 export function WorkplaceDialog({ preset, onClose, head, modalClass = '' }: { preset: { from?: string; to?: string; type?: 'Homeoffice' | 'Büro'; employee?: string; only?: string[] }; onClose: () => void; head?: ReactNode; modalClass?: string }) {
-  const { data, user, f, run, ask, teamColor, toast } = useApp();
-  /* Arbeitsort anderer Mitarbeiter: nur Admins */
-  const manager = user.role === 'Admin';
+  const { ctx, data, user, f, run, ask, teamColor, toast } = useApp();
+  /* Arbeitsort anderer Mitarbeiter: Admins für alle, Teamleiter für die Mitarbeiter ihrer Teams */
+  const people = useMemo(() => workplacePeople(ctx), [ctx]);
+  const manager = people.some((p) => p.name !== user.name);
   const [reason, setReason] = useState('');
   const [employee, setEmployee] = useState(preset.employee || user.name);
   const [type, setType] = useState<'Homeoffice' | 'Büro'>(preset.type || 'Homeoffice');
   const [from, setFrom] = useState(preset.from || today());
   const [to, setTo] = useState(preset.to || preset.from || today());
-  const name = manager ? employee : user.name;
+  const name = manager && people.some((p) => p.name === employee) ? employee : user.name;
   const days = useMemo(() => (validDateInput(from) && validDateInput(to) && to >= from ? eachDay(from, to).filter((d) => ![0, 6].includes(day(d).getDay()) && !isHoliday(d) && (!preset.only || preset.only.includes(d))) : null), [from, to, preset.only]);
   const withDuty = days ? days.filter((x) => data.entries.some((a) => a.kind === 'Dienstplan' && !a.isAbsence && a.employee === name && a.date === x)).length : 0;
   const existing = days ? days.filter((x) => data.entries.some((a) => a.kind === 'Arbeitsort' && a.employee === name && a.date === x)).length : 0;
@@ -591,7 +592,7 @@ export function WorkplaceDialog({ preset, onClose, head, modalClass = '' }: { pr
             value={employee}
             onChange={setEmployee}
             search="Name oder Team suchen …"
-            options={[...data.staff].sort((a, b) => a.name.localeCompare(b.name, 'de')).map((p) => {
+            options={[...people].sort((a, b) => a.name.localeCompare(b.name, 'de')).map((p) => {
               const ts = data.teams.filter((t) => t.memberIds.includes(p.id));
               return { value: p.name, label: p.name, sub: ts.map((t) => t.name).join(', '), pic: 'person', color: teamColor(ts[0]) };
             })}
