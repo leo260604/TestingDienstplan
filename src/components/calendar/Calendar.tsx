@@ -2470,7 +2470,8 @@ function TeamMatrix(props: {
               >
                 {notesStrip(date, { emp: p.name, cls: 'dn-tm' })}
                 {items.map((a) => dayCard(a))}
-                {canQuick && (
+                {/* Monatsansicht Team: kein „+“ beim Darüberfahren – Eintragen über „Eintrag erstellen“ oder Rechtsklick */}
+                {canQuick && !props.monthMode && (
                   <button type="button" className="tm-add" title={`${isDuty ? 'Dienst' : 'Bereitschaft'} für ${p.name} am ${date} anlegen`} aria-label={`${isDuty ? 'Dienst' : 'Bereitschaft'} anlegen`} onClick={() => props.onQuickAdd(t.name, p.name, date)}>
                     +
                   </button>
