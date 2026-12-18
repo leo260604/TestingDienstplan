@@ -13,7 +13,7 @@ const T = /^\d\d:\d\d$/;
 const MAX_TEAMS = 20;
 
 /* ======================= Dienstzeiten ======================= */
-export async function saveShiftType(inp: { id?: string; team: string; name: string; start: string; end: string; multi: boolean; color: string }): Promise<ActionResult<{ id: string }>> {
+export async function saveShiftType(inp: { id?: string; team: string; name: string; start: string; end: string; multi: boolean; color: string; days?: number[] }): Promise<ActionResult<{ id: string }>> {
   return withCtx(async (c) => {
     const team = manageableTeams(c, 'Dienstzeiten').find((t) => t.name === inp.team);
     if (!team) return fail('Du darfst nur Dienstzeiten deiner zugeordneten Teams bearbeiten.');
@@ -24,10 +24,13 @@ export async function saveShiftType(inp: { id?: string; team: string; name: stri
     if (c.data.shiftTypes.some((x) => x.id !== inp.id && x.team === team.name && x.name.toLowerCase() === name.toLowerCase())) return fail('Diese Bezeichnung gibt es in diesem Team bereits.');
     const old = inp.id ? c.data.shiftTypes.find((x) => x.id === inp.id) : undefined;
     if (inp.id && (!old || !manageableTeams(c, 'Dienstzeiten').some((t) => t.name === old.team))) return fail('Du darfst diese Dienstzeit nicht bearbeiten.');
-    const data = { teamId: team.id, name, start: inp.start, end: inp.end, multi: inp.multi, color: shiftHexColor(inp.color), pauseMin: 30 };
+    const days = [...new Set((inp.days || [0, 1, 2, 3, 4, 5, 6]).filter((x) => Number.isInteger(x) && x >= 0 && x <= 6))].sort();
+    if (!days.length) return fail('Bitte mindestens einen Wochentag auswählen.');
+    const data = { teamId: team.id, name, start: inp.start, end: inp.end, multi: inp.multi, color: shiftHexColor(inp.color), pauseMin: 30, days: days.join(',') };
     const row = old ? await prisma.shiftType.update({ where: { id: old.id }, data }) : await prisma.shiftType.create({ data });
     if (old && old.name !== name) await prisma.entry.updateMany({ where: { kind: 'DIENSTPLAN', teamId: old.teamId, shift: old.name }, data: { shift: name } });
-    const after = `${name} ${inp.start}–${inp.end}${inp.multi ? '' : ' · 1× pro Tag'}`;
+    const dayTxt = days.length === 7 ? '' : ' · ' + days.map((d) => ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'][d]).join(', ');
+    const after = `${name} ${inp.start}–${inp.end}${inp.multi ? '' : ' · 1× pro Tag'}${dayTxt}`;
     await audit(c, old ? 'Geändert' : 'Erstellt', 'Dienstzeiten', `${team.name} · ${name} (${inp.start}–${inp.end})`, {
       title: old ? 'Dienstzeit geändert' : 'Dienstzeit erstellt',
       object: team.name,
@@ -44,7 +47,7 @@ export async function duplicateShiftType(id: string): Promise<ActionResult<{ id:
     if (!x || !manageableTeams(c, 'Dienstzeiten').some((t) => t.name === x.team)) return fail('Du darfst diese Dienstzeit nicht duplizieren.');
     let name = x.name + ' (Kopie)';
     for (let i = 2; c.data.shiftTypes.some((s) => s.team === x.team && s.name === name); i++) name = `${x.name} (Kopie ${i})`;
-    const row = await prisma.shiftType.create({ data: { teamId: x.teamId, name, start: x.start, end: x.end, multi: x.multi, color: x.color, pauseMin: x.pause } });
+    const row = await prisma.shiftType.create({ data: { teamId: x.teamId, name, start: x.start, end: x.end, multi: x.multi, color: x.color, pauseMin: x.pause, days: (x.days || [0, 1, 2, 3, 4, 5, 6]).join(',') } });
     await audit(c, 'Erstellt', 'Dienstzeiten', `${x.team} · ${name}`, { title: 'Dienstzeit dupliziert', object: x.team, after: `${name} ${tRange(x)}` });
     return ok('Dienstzeit dupliziert – Bezeichnung jetzt anpassen.', { id: row.id });
   });

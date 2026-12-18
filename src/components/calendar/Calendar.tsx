@@ -11,7 +11,7 @@ import { WeekTemplatesDialog } from './templates';
 import { NoteDialog, NoteTip, NotesPopup, TeamNoteDialog, TeamNotesPopup, noteKey } from './notes';
 import { addDays, day, durationHours, isoDate, isoWeek, weekStart } from '@/lib/dates';
 import { holidayName, isHoliday } from '@/lib/holidays';
-import { buildWpIndex, compactTime, groupRuns, computeConflicts, distinctShiftColors, entryColor, isVariableStandby, readableOn, shiftCode, tRange } from '@/lib/entries';
+import { buildWpIndex, compactTime, groupRuns, computeConflicts, distinctShiftColors, entryColor, isVariableStandby, readableOn, shiftCode, shiftDayOk, tRange } from '@/lib/entries';
 import {
   absenceTeams,
   areaOf,
@@ -328,6 +328,14 @@ export function Calendar({ area }: { area: Area }) {
     void _d;
     return doPaste([{ ...it, employee: emp || it.employee, team: team || it.team, date }], true, `${it.shift} eingefügt`);
   };
+  /** Darf dieser Dienst an diesem Tag stehen? (Feiertag, Teamregel Wochenende, „Mögliche Tage“ der Dienstzeit) */
+  const dutyDayOk = (shift: string, teamName: string, dt: string) => {
+    if (!isDuty) return true;
+    if (isHoliday(dt)) return false;
+    const t = data.teams.find((x) => x.name === teamName);
+    if ([0, 6].includes(day(dt).getDay()) && !teamSettings(t).weekendDuty) return false;
+    return shiftDayOk(data.shiftTypes.find((x) => x.team === teamName && x.name === shift), dt);
+  };
   /** Kopierten Dienst an allen Tagen der Woche einfügen */
   const pasteWeekFill = (date: string, emp?: string, team?: string) => {
     const c = readClip();
@@ -335,7 +343,8 @@ export function Calendar({ area }: { area: Area }) {
     if (c.mode === 'week') return pasteAt(date, emp, team);
     const { d: _d, ...it } = c.items[0];
     void _d;
-    const dates = weekDatesOf(date);
+    const dates = weekDatesOf(date).filter((dt) => dutyDayOk(it.shift, team || it.team, dt));
+    if (!dates.length) return toast(`${it.shift} ist in dieser Woche an keinem Tag vorgesehen.`);
     return doPaste(
       dates.map((dt) => ({ ...it, employee: emp || it.employee, team: team || it.team, date: dt })),
       false,
@@ -351,14 +360,16 @@ export function Calendar({ area }: { area: Area }) {
   const duplicateNext = (a: Entry) => {
     if (!copyable(a)) return toast('Dieser Eintrag lässt sich nicht duplizieren.');
     const it = toItem(a, 0);
-    const target = nextWorkday(a.date);
+    /* nächster Tag, an dem dieser Dienst erlaubt ist */
+    let target = nextWorkday(a.date);
+    for (let i = 0; i < 14 && !dutyDayOk(a.shift, a.team, target); i++) target = nextWorkday(target);
     void doPaste([{ ...it, date: target }], false, `${a.shift} dupliziert`);
   };
   const repeatRestOfWeek = (a: Entry) => {
     if (!copyable(a)) return;
     const it = toItem(a, 0);
-    const dates = weekDatesOf(a.date).filter((dt) => dt > a.date);
-    if (!dates.length) return toast('Nach diesem Tag gibt es in dieser Woche keine Arbeitstage mehr.');
+    const dates = weekDatesOf(a.date).filter((dt) => dt > a.date && dutyDayOk(a.shift, a.team, dt));
+    if (!dates.length) return toast('Nach diesem Tag gibt es in dieser Woche keine passenden Tage mehr.');
     void doPaste(dates.map((dt) => ({ ...it, date: dt })), false, `${a.shift} für die restliche Woche`);
   };
 
@@ -426,6 +437,12 @@ export function Calendar({ area }: { area: Area }) {
       const k = e.key.toLowerCase();
       const h = hover.current;
       const entry = data.entries.find((x) => x.id === (h.entryId || selected));
+      /* Esc: Kopierten Dienst bzw. kopierte Woche verwerfen */
+      if (e.key === 'Escape' && !mod && readClip()) {
+        setClip(null);
+        toast('Kopieren aufgehoben.');
+        return;
+      }
       if (mod && !e.altKey && k === 'c' && !e.shiftKey) {
         if (window.getSelection()?.toString()) return;
         if (!entry) return;

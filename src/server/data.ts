@@ -46,7 +46,7 @@ export async function loadAppData(user: CurrentUser): Promise<AppData> {
     departments: departments.map((d) => ({ id: d.id, name: d.name, headId: d.headId || '', color: d.color, teamIds: d.teams.map((t) => t.id) })),
     roles,
     permissions,
-    shiftTypes: shiftTypes.map((s) => ({ id: s.id, team: s.team.name, teamId: s.teamId, name: s.name, start: s.start, end: s.end, pause: s.pauseMin, multi: s.multi, color: s.color })),
+    shiftTypes: shiftTypes.map((s) => ({ id: s.id, team: s.team.name, teamId: s.teamId, name: s.name, start: s.start, end: s.end, pause: s.pauseMin, multi: s.multi, color: s.color, days: parseShiftDays(s.days) })),
     standbyGroups: groups.map((g) => ({ id: g.id, name: g.name })),
     standbyTimes: times.map(toStandbyTime),
     entries: entries.map((e) => toEntry(e, { emp: empNames, team: teamNames })),
@@ -110,4 +110,13 @@ export async function loadPrefs(employeeId: string): Promise<UserPrefs> {
     notify: { ...DEFAULT_PREFS.notify, ...(data.notify || {}) },
     notifyExternal: normalizeExternalNotify(data.notifyExternal),
   };
+}
+
+/** "0,1,2,3,4" → [0,1,2,3,4]; leer/ungültig = alle Tage */
+function parseShiftDays(v: string | null | undefined): number[] {
+  const d = String(v ?? '')
+    .split(',')
+    .map((x) => parseInt(x, 10))
+    .filter((x) => x >= 0 && x <= 6);
+  return d.length ? [...new Set(d)].sort() : [0, 1, 2, 3, 4, 5, 6];
 }

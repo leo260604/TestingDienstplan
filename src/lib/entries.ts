@@ -399,3 +399,9 @@ export function groupRuns(list: Pick<Entry, 'date' | 'shift' | 'start' | 'end'>[
   }
   return out;
 }
+
+/** Darf dieser Dienst an diesem Tag eingetragen werden? (Wochentage aus „Dienstzeiten“; ohne Angabe = jeder Tag) */
+export function shiftDayOk(st: { days?: number[] } | undefined | null, iso: string): boolean {
+  if (!st || !st.days || !st.days.length) return true;
+  return st.days.includes((day(iso).getDay() + 6) % 7);
+}

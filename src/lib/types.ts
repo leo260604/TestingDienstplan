@@ -97,6 +97,8 @@ export interface ShiftType {
   pause: number;
   multi: boolean;
   color: string;
+  /** Wochentage, an denen der Dienst eingetragen werden kann (0 = Mo … 6 = So); fehlt = alle */
+  days?: number[];
 }
 
 export interface StandbyGroup {

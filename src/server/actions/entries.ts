@@ -20,7 +20,7 @@ import {
   canChangeTeamNote,
   teamNoteTeams,
   currentUserTeamNames, standbyRotationMembers, teamSettings, isVacationKind, vacationDirect, canDecideVacation } from '@/lib/access';
-import { isVariableStandby, sameSeries, shiftHexColor, standbyDayOk, standbyDaysLabel, standbyForDay, standbyRestricted, standbySiblings, standbyTimeByName, standbyTimeForTeam, TIMED_ABSENCES } from '@/lib/entries';
+import { isVariableStandby, sameSeries, shiftHexColor, shiftDayOk, standbyDayOk, standbyDaysLabel, standbyForDay, standbyRestricted, standbySiblings, standbyTimeByName, standbyTimeForTeam, TIMED_ABSENCES } from '@/lib/entries';
 import { planDutyRotation, planStandbyRotation } from '@/lib/rotation';
 import { isLockedOffice, OFFICE_LOCK_MSG, officeLockEnabled, vacationApprovers, workplaceApprovers, WP_TARGET_TEXT } from '@/lib/officeLock';
 import type { Ctx, Entry } from '@/lib/types';
@@ -119,6 +119,12 @@ export async function saveDuty(inp: SaveDutyInput): Promise<ActionResult<{ count
         continue;
       }
       if (only && !only.has(isoDate(cur))) continue;
+      /* Dienst nur an seinen Wochentagen (Dienstzeiten → „Mögliche Tage“) */
+      if (!sb && !shiftDayOk(service as { days?: number[] }, isoDate(cur)) && !(orig && orig.date === isoDate(cur))) {
+        if (!multiDay && !only) return fail(`„${service.name}“ ist für ${F.fmtWithWeekday(cur)} nicht vorgesehen (Dienstzeiten → Mögliche Tage).`);
+        skipped++;
+        continue;
+      }
       dates.push(isoDate(cur));
     }
     /* Bereitschaft: je Tag automatisch die passende Bereitschaftszeit (z. B. Wochentage / Samstag / Feiertag) */
@@ -818,6 +824,14 @@ export async function pasteEntries(inp: { items: PasteItem[]; replace?: boolean;
       if (it.kind === 'Bereitschaft') {
         const st = standbyTimeByName(c.data.standbyTimes, c.data.teams, it.shift, team.name);
         if (st && !standbyDayOk(st, it.date)) {
+          skip.day++;
+          continue;
+        }
+      } else {
+        /* Dienst: Wochentage laut „Dienstzeiten“ und Teamregel „Dienste am Wochenende“ */
+        const st = c.data.shiftTypes.find((x) => x.team === team.name && x.name === it.shift);
+        const wd = (day(it.date).getDay() + 6) % 7;
+        if (!shiftDayOk(st, it.date) || (wd >= 5 && !teamSettings(team).weekendDuty)) {
           skip.day++;
           continue;
         }

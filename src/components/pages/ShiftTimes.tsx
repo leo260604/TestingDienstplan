@@ -3,7 +3,7 @@
 import { useMemo, useState, type CSSProperties } from 'react';
 import { useApp } from '../AppProvider';
 import { ColorChoice, Dot, Field, Heading, Icon, Modal, ModalActions, Picker, TeamFilter, TimeRange } from '../ui';
-import { durationHours, hoursOf } from '@/lib/dates';
+import { durationHours, hoursOf, WD_SHORT } from '@/lib/dates';
 import { LUNCH_MIN, scaleSegments, shiftHexColor, shiftMulti, SHIFT_SWATCHES, tRange } from '@/lib/entries';
 import { currentUserTeamNames, manageableTeams } from '@/lib/access';
 import { deleteShiftType, duplicateShiftType, saveShiftType } from '@/server/actions/admin';
@@ -167,7 +167,7 @@ export function ShiftTimes() {
 function ShiftEditor({ value, onClose, onDuplicate }: { value: Partial<ShiftType>; onClose: () => void; onDuplicate: (x: Partial<ShiftType>) => void }) {
   const { ctx, data, run, ask, teamColor } = useApp();
   const editable = manageableTeams(ctx, 'Dienstzeiten');
-  const [v, setV] = useState({ id: value.id, team: value.team || editable[0]?.name || '', name: value.name || '', start: value.start || '06:00', end: value.end || '14:12', multi: value.multi !== false, color: shiftHexColor(value.color) });
+  const [v, setV] = useState({ id: value.id, team: value.team || editable[0]?.name || '', name: value.name || '', start: value.start || '06:00', end: value.end || '14:12', multi: value.multi !== false, color: shiftHexColor(value.color), days: value.days?.length ? value.days : [0, 1, 2, 3, 4, 5, 6] });
   const m = Math.max(0, Math.round(durationHours(v.start, v.end) * 60) - LUNCH_MIN);
   return (
     <Modal
@@ -246,6 +246,16 @@ function ShiftEditor({ value, onClose, onDuplicate }: { value: Partial<ShiftType
           <small className="muted block">Aus: Dieser Dienst wird pro Tag und Team nur einer Person zugeteilt. Bei „Rotation automatisch planen“ wird jeder Dienst mindestens einmal besetzt.</small>
         </span>
       </label>
+      <Field label="Mögliche Tage" note={!v.days.length ? 'Bitte mindestens einen Wochentag auswählen.' : v.days.length === 7 ? 'Kann an jedem Tag eingetragen werden (Wochenende nur, wenn die Teamregel es erlaubt).' : `Wird nur an ${v.days.map((d) => WD_SHORT[d]).join(', ')} eingetragen – z. B. beim Einfügen für die ganze Woche.`}>
+        <div className="wd-chips">
+          {WD_SHORT.map((d, i) => (
+            <label className="wd-chip" key={d}>
+              <input type="checkbox" checked={v.days.includes(i)} onChange={(e) => setV({ ...v, days: e.target.checked ? [...v.days, i].sort() : v.days.filter((x) => x !== i) })} />
+              <span>{d}</span>
+            </label>
+          ))}
+        </div>
+      </Field>
       <Field label="Farbe" className="shift-color-field">
         <ColorChoice value={v.color} onChange={(color) => setV({ ...v, color })} swatches={SHIFT_SWATCHES} />
       </Field>

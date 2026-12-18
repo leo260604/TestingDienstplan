@@ -120,6 +120,8 @@ model ShiftType {
   /// false = pro Tag und Team nur einmal besetzbar
   multi     Boolean @default(true)
   color     String  @default("#3974c6")
+  /// Wochentage, an denen der Dienst eingetragen werden kann (0 = Mo … 6 = So), z. B. "0,1,2,3,4"
+  days      String  @default("0,1,2,3,4,5,6")
 
   @@unique([teamId, name])
 }
