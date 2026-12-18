@@ -1855,3 +1855,29 @@ body:not(.dark-mode) .cell-selected{outline-color:#000!important;background:colo
   .keys-modal .keys-group:nth-child(n){grid-column:auto;grid-row:auto}
 }
 @media (max-width:640px){.keys-modal .keys-grid{grid-template-columns:1fr}}
+
+/* Tastenkürzel v2: Bereiche links, rechts große gut lesbare Liste (kein Scrollen, auch auf 13") */
+.modal-backdrop>.modal.keys-modal.keys-v2{width:min(860px,calc(100vw - 32px))}
+.kx{display:grid;grid-template-columns:230px minmax(0,1fr);gap:18px;min-height:430px}
+.kx-nav{display:flex;flex-direction:column;gap:4px;padding-right:16px;border-right:1px solid var(--line)}
+.kx-tab{display:flex;align-items:center;gap:11px;padding:10px 12px;border:0;border-radius:12px;background:transparent;color:var(--ink-2,var(--ink));font:inherit;font-size:15px;font-weight:600;text-align:left;cursor:pointer;transition:background .15s,color .15s}
+.kx-tab:hover{background:var(--surface-2,var(--surface))}
+.kx-tab.on{background:color-mix(in srgb,var(--accent-color) 15%,transparent);color:var(--ink)}
+.kx-tab-ic{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--surface-2,var(--surface));flex:none}
+.kx-tab.on .kx-tab-ic{background:var(--accent-color);color:#fff}
+.kx-tab-ic .ic{width:17px;height:17px}
+.kx-tab-txt{flex:1;min-width:0}
+.kx-tab em{font-style:normal;font-size:12px;font-weight:700;color:var(--muted);min-width:22px;text-align:center;padding:2px 6px;border-radius:999px;background:var(--surface-2,var(--surface))}
+.kx-list{display:flex;flex-direction:column;align-self:start}
+.kx-row{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:46px;padding:6px 4px;border-bottom:1px solid var(--line)}
+.kx-row:last-child{border-bottom:0}
+.kx-label{font-size:15px;line-height:1.35;color:var(--ink)}
+.kx-keys{display:flex;align-items:center;gap:6px;flex:none}
+.kx-keys kbd{display:inline-grid;place-items:center;min-width:32px;height:32px;padding:0 9px;border-radius:8px;border:1px solid var(--line);border-bottom-width:3px;background:var(--surface-2,var(--surface));color:var(--ink);font:700 14px/1 inherit;font-family:inherit;white-space:nowrap}
+.kx-keys kbd.wide{font-size:13px;font-weight:600}
+@media (max-width:720px){
+  .kx{grid-template-columns:1fr;min-height:0}
+  .kx-nav{flex-direction:row;overflow-x:auto;padding:0 0 10px;border-right:0;border-bottom:1px solid var(--line)}
+  .kx-tab{flex:none;padding:8px 10px;font-size:14px}
+  .kx-tab em{display:none}
+}

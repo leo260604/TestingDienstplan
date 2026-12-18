@@ -1085,29 +1085,36 @@ function ShortcutsDialog({ onClose }: { onClose: () => void }) {
       ],
     },
   ];
+  const [tab, setTab] = useState(0);
+  const g = groups[tab];
   return (
-    <Modal title="Tastenkürzel" sub={mac ? 'Auf dem Mac mit ⌘ (Befehlstaste)' : 'Unter Windows mit Strg'} icon="keyboard" className="keys-modal" onClose={onClose}>
-      <div className="keys-grid">
-        {groups.map((g) => (
-          <section key={g.title} className="keys-group">
-            <h4>
-              <Icon name={g.icon} />
-              {g.title}
-            </h4>
-            <ul>
-              {g.rows.map(([k, label]) => (
-                <li key={label}>
-                  <span className="keys-combo">
-                    {k.map((x, i) => (
-                      <kbd key={i}>{x}</kbd>
-                    ))}
-                  </span>
-                  <span>{label}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
+    <Modal title="Tastenkürzel" sub={mac ? 'Auf dem Mac mit ⌘ (Befehlstaste)' : 'Unter Windows mit Strg'} icon="keyboard" className="keys-modal keys-v2" onClose={onClose}>
+      <div className="kx">
+        <nav className="kx-nav" role="tablist" aria-label="Bereiche">
+          {groups.map((x, i) => (
+            <button key={x.title} type="button" role="tab" aria-selected={tab === i} className={`kx-tab${tab === i ? ' on' : ''}`} onClick={() => setTab(i)}>
+              <span className="kx-tab-ic">
+                <Icon name={x.icon} />
+              </span>
+              <span className="kx-tab-txt">{x.title}</span>
+              <em>{x.rows.length}</em>
+            </button>
+          ))}
+        </nav>
+        <section className="kx-list" role="tabpanel" aria-label={g.title}>
+          {g.rows.map(([k, label]) => (
+            <div key={label} className="kx-row">
+              <span className="kx-label">{label}</span>
+              <span className="kx-keys">
+                {k.map((x, i) => (
+                  <kbd key={i} className={x.length > 3 ? 'wide' : ''}>
+                    {x}
+                  </kbd>
+                ))}
+              </span>
+            </div>
+          ))}
+        </section>
       </div>
     </Modal>
   );
