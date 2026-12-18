@@ -566,7 +566,8 @@ export function Calendar({ area }: { area: Area }) {
         ))}
         {(canTn || canOwn) && (
           <button type="button" className="dn-add" data-tip={canTn && canOwn ? 'Teamnotiz oder eigene Notiz hinzufügen' : canTn ? 'Teamnotiz hinzufügen' : 'Notiz hinzufügen'} aria-label="Notiz hinzufügen" onClick={add}>
-            <Icon name="plus" />
+            {/* in den Team-Zellen ein Sprechblasen-Symbol, damit es nicht wie „Dienst eintragen“ aussieht */}
+            <Icon name={opt.cls === 'dn-tm' ? 'chat' : 'plus'} />
             <span>Notiz</span>
           </button>
         )}

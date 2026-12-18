@@ -1805,3 +1805,15 @@ button.te-tr:disabled{cursor:default}
 body.dark-mode .ctx-item.primary{color:var(--accent-color)}
 .ctx-item.primary .ic{color:#fff;background:var(--accent-color);border-radius:6px;padding:2px;box-sizing:content-box}
 .ctx-item.primary:hover:not(:disabled),.ctx-item.primary:focus-visible{background:color-mix(in srgb,var(--accent-color) 26%,transparent)}
+
+/* Monatsansicht Team: Notiz-Symbol beim Darüberfahren oben rechts in der Zelle (vorhandene Notizen zeigt der Dienst als Sprechblase) */
+@media (hover:hover) and (pointer:fine){
+  .month-team-wrap .tm-cell{position:relative}
+  .month-team-wrap .tm-cell>.day-notes{display:flex!important;position:absolute;top:2px;right:2px;z-index:4;margin:0;padding:0;gap:0;pointer-events:none;background:none;border:0}
+  .month-team-wrap .tm-cell>.day-notes>.dn-item{display:none}
+  .month-team-wrap .tm-cell>.day-notes>.dn-add{pointer-events:auto;opacity:0;padding:2px;min-width:0;width:18px;height:18px;justify-content:center;border-radius:6px;border-style:solid;background:var(--surface);box-shadow:0 1px 4px rgba(0,0,0,.25)}
+  .month-team-wrap .tm-cell>.day-notes>.dn-add>span{display:none}
+  .month-team-wrap .tm-cell>.day-notes>.dn-add .ic{width:11px;height:11px}
+  .month-team-wrap .tm-cell:hover>.day-notes>.dn-add,.month-team-wrap .tm-cell>.day-notes>.dn-add:focus-visible{opacity:.95}
+  .month-team-wrap .tm-cell>.day-notes>.dn-add:hover{opacity:1;color:var(--accent-color);border-color:var(--accent-color)}
+}
