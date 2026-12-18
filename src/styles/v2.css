@@ -1909,7 +1909,8 @@ body:not(.dark-mode) .cell-selected{outline-color:#000!important;background:colo
 .st-main{display:flex;flex-direction:column;gap:14px;min-width:0}
 .st-toolbar{display:flex;align-items:center;gap:12px;padding:10px 12px}
 .st-toolbar .search-field{flex:1;max-width:420px;margin:0}
-.st-team{overflow:hidden}
+.st-team{overflow:hidden;display:block!important;flex:none!important}
+.st-main>*{flex-shrink:0}
 .st-team-head{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line)}
 .st-team-bar{width:4px;align-self:stretch;border-radius:4px;background:var(--team,var(--accent-color));flex:none}
 .st-team-title{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
