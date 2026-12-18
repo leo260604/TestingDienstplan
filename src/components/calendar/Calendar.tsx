@@ -2362,6 +2362,8 @@ function TeamMatrix(props: {
   const editArea = isDuty ? 'Dienstplan' : 'Bereitschaft';
   const isWork = (a: Item) => (isDuty ? a.kind === 'Dienstplan' && !(a as Entry).isAbsence : a.kind === 'Bereitschaft');
   const sbOn = (team: string, date: string) => data.entries.find((a) => a.kind === 'Bereitschaft' && a.team === team && a.date === date);
+  /* Tage, an denen für die Person schon eine Notiz steht (Monatsansicht Team: dann kein Notiz-Symbol beim Darüberfahren) */
+  const noteAt = useMemo(() => new Set(data.entries.filter((a) => a.kind === 'Notiz').map((a) => a.employee + '|' + a.date)), [data.entries]);
   const W = f.weekdays;
   const [dragMember, setDragMember] = useState<{ team: string; id: string } | null>(null);
   /* Ziel beim Umsortieren: vor oder nach welcher Person die gezogene Person landet (wird als Linie angezeigt) */
@@ -2490,7 +2492,7 @@ function TeamMatrix(props: {
             return (
               <div
                 key={date}
-                className={`tm-cell ${date === today ? 'today' : ''}${holCls(date)}${wkEnd ? ' is-weekend' : ''}${props.monthMode && day(date).getDay() === 1 ? ' wk-start' : ''}${work ? ' has-work' : ''}${dropCls(date, p.name)}${props.inRange?.(date, p.name) ? ' workplace-range-selected' : ''}${props.cellSel?.(date, p.name) ? ' cell-selected' : ''}`}
+                className={`tm-cell ${date === today ? 'today' : ''}${holCls(date)}${wkEnd ? ' is-weekend' : ''}${props.monthMode && day(date).getDay() === 1 ? ' wk-start' : ''}${work ? ' has-work' : ''}${dropCls(date, p.name)}${props.inRange?.(date, p.name) ? ' workplace-range-selected' : ''}${props.cellSel?.(date, p.name) ? ' cell-selected' : ''}${noteAt.has(p.name + '|' + date) ? ' has-note' : ''}`}
                 style={work ? ({ '--cell-color': props.colorOf(work) } as CSSProperties) : undefined}
                 data-calendar-day={date}
                 data-emp={p.name}
