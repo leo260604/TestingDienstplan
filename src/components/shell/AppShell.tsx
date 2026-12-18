@@ -105,6 +105,14 @@ export function AppShell({ children }: { children: ReactNode }) {
     setTimeout(() => window.dispatchEvent(new Event('resize')), 260);
   }, [setPrefs]);
 
+  /* Strg/⌘ B: Seitenleiste ein-/ausklappen – genau wie der kleine Pfeil (nicht Fokusmodus) */
+  const toggleCollapsed = useCallback(() => {
+    setCollapsed((c) => {
+      setPrefs({ sidebarCollapsed: !c });
+      return !c;
+    });
+    setTimeout(() => window.dispatchEvent(new Event('resize')), 260);
+  }, [setPrefs]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       const typing = (e.target as HTMLElement | null)?.closest('input,textarea,select,[contenteditable]');
@@ -113,7 +121,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         setSearch(true);
       } else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'b' && !typing) {
         e.preventDefault();
-        toggleHidden();
+        toggleCollapsed();
       } else if (!e.ctrlKey && !e.metaKey && !e.altKey && !typing && !document.querySelector('.modal-backdrop,.ctx-menu')) {
         /* Fokusmodus auf jeder Seite: F schaltet um, Esc beendet (außer der Kalender braucht Esc gerade selbst) */
         if (e.key === '?') {
@@ -130,7 +138,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     // am Fenster, damit Tastenkürzel des Kalenders (z. B. Esc zum Abwählen) vorher drankommen
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [toggleHidden]);
+  }, [toggleCollapsed]);
   useEffect(() => {
     document.body.classList.toggle('settings-mode', page === 'Einstellungen');
   }, [page]);
@@ -328,7 +336,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </button>
             {/* Nur als Rückweg, wenn die Seitenleiste ausgeblendet ist und nicht am Rand erscheint */}
             {hidden && !focus && !prefs.sidebarEdge && (
-              <button type="button" className="top-icon-btn sb-toggle" title="Seitenleiste einblenden (Strg B)" aria-label="Seitenleiste einblenden" onClick={toggleHidden}>
+              <button type="button" className="top-icon-btn sb-toggle" title="Seitenleiste einblenden" aria-label="Seitenleiste einblenden" onClick={toggleHidden}>
                 <Icon name="sidebar" />
               </button>
             )}
@@ -1024,7 +1032,7 @@ function ShortcutsDialog({ onClose }: { onClose: () => void }) {
       icon: 'grid',
       rows: [
         [[M, 'K'], 'Suche öffnen'],
-        [[M, 'B'], 'Seitenleiste ein-/ausblenden'],
+        [[M, 'B'], 'Seitenleiste ein-/ausklappen (wie der kleine Pfeil)'],
         [['F'], 'Fokusmodus ein/aus'],
         [['Esc'], 'Fokusmodus beenden · Fenster und Menüs schließen'],
         [['?'], 'Diese Übersicht öffnen'],
