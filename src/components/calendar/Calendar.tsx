@@ -966,6 +966,21 @@ export function Calendar({ area }: { area: Area }) {
 
   /* Arbeitsort-Zeitraum per Ziehen über mehrere Tage markieren (Woche/Monat, Dienstplan) */
   const [range, setRange] = useState<{ a: string; b: string; emp?: string; team?: string } | null>(null);
+  /* Einfacher Klick in eine Zelle wählt sie aus (weiße bzw. schwarze Umrandung) */
+  const [cellSel, setCellSel] = useState<{ date: string; emp?: string } | null>(null);
+  useEffect(() => {
+    if (!cellSel) return;
+    const down = (e: PointerEvent) => {
+      if (!(e.target as HTMLElement).closest('[data-calendar-day]')) setCellSel(null);
+    };
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && setCellSel(null);
+    document.addEventListener('pointerdown', down);
+    window.addEventListener('keydown', key);
+    return () => {
+      document.removeEventListener('pointerdown', down);
+      window.removeEventListener('keydown', key);
+    };
+  }, [cellSel]);
   /* mit Strg einzeln markierte Tage */
   const [pick, setPick] = useState<{ emp?: string; team?: string; dates: string[] } | null>(null);
   const dayPickRef = useRef(pick);
@@ -980,7 +995,10 @@ export function Calendar({ area }: { area: Area }) {
       const [from, to] = range.a < range.b ? [range.a, range.b] : [range.b, range.a];
       setRange(null);
       document.body.classList.remove('dp-range-dragging');
-      if (from !== to) setDlg({ t: 'range', from, to, emp: range.emp, team: range.team });
+      if (from !== to) {
+        setCellSel(null);
+        setDlg({ t: 'range', from, to, emp: range.emp, team: range.team });
+      } else setCellSel({ date: from, emp: range.emp });
     };
     document.addEventListener('pointerup', up);
     return () => document.removeEventListener('pointerup', up);
@@ -1047,6 +1065,7 @@ export function Calendar({ area }: { area: Area }) {
       off();
     };
   }, []);
+  const isCellSel = (date: string, emp?: string) => !!cellSel && cellSel.date === date && (cellSel.emp || '') === (emp || '') && !range;
   const inRange = (date: string, emp?: string) => (!!pick && pick.emp === emp && pick.dates.includes(date)) || !!range && range.emp === emp && date >= (range.a < range.b ? range.a : range.b) && date <= (range.a < range.b ? range.b : range.a);
 
   /* ---------- Ansichten ---------- */
@@ -1391,7 +1410,7 @@ export function Calendar({ area }: { area: Area }) {
               </div>
             ))}
           {dates.map((date) => (
-            <div key={date} className={`week-day-cell ${date === today ? 'today' : ''}${holCls(date)}${wkCls(date)}${dropCls(date)}${inRange(date) ? ' workplace-range-selected' : ''}`} data-calendar-day={date} {...dropProps(date)} {...rangeProps(date)} onContextMenu={(e) => cellCtx(e, date)}>
+            <div key={date} className={`week-day-cell ${date === today ? 'today' : ''}${holCls(date)}${wkCls(date)}${dropCls(date)}${inRange(date) ? ' workplace-range-selected' : ''}${isCellSel(date) ? ' cell-selected' : ''}`} data-calendar-day={date} {...dropProps(date)} {...rangeProps(date)} onContextMenu={(e) => cellCtx(e, date)}>
               {notesStrip(date, {})}
               {dayEntries(date).length ? dayStack(date) : <span className="calendar-empty">—</span>}
             </div>
@@ -1447,6 +1466,7 @@ export function Calendar({ area }: { area: Area }) {
             dropCls={dropCls}
             rangeProps={rangeProps}
             inRange={inRange}
+            cellSel={isCellSel}
             mobileDate={mobileDate}
             onSelectDay={selectDay}
             onQuickAdd={(team, emp, date) => setDlg({ t: 'duty', preset: { team, employee: emp, date } })}
@@ -1482,7 +1502,7 @@ export function Calendar({ area }: { area: Area }) {
                   !date ? (
                     <div className="month-cell is-blank" key={'b' + i + j} />
                   ) : (
-                    <div key={date} className={`month-cell ${date === today ? 'today' : ''}${holCls(date)}${wkCls(date)}${dropCls(date)}${inRange(date) ? ' workplace-range-selected' : ''}${bdayPeople(date).length ? ' has-bday' : ''}`} data-calendar-day={date} {...dropProps(date)} {...rangeProps(date)} onContextMenu={(e) => cellCtx(e, date)}>
+                    <div key={date} className={`month-cell ${date === today ? 'today' : ''}${holCls(date)}${wkCls(date)}${dropCls(date)}${inRange(date) ? ' workplace-range-selected' : ''}${isCellSel(date) ? ' cell-selected' : ''}${bdayPeople(date).length ? ' has-bday' : ''}`} data-calendar-day={date} {...dropProps(date)} {...rangeProps(date)} onContextMenu={(e) => cellCtx(e, date)}>
                       <div className="date">{day(date).getDate()}</div>
                       {bdayMark(date, 'bday-month')}
                       {underMark(date, 'under-month')}
@@ -1585,6 +1605,7 @@ export function Calendar({ area }: { area: Area }) {
         dropCls={dropCls}
         rangeProps={rangeProps}
         inRange={inRange}
+        cellSel={isCellSel}
         mobileDate={mobileDate}
         onSelectDay={selectDay}
         onQuickAdd={(team, emp, date) => setDlg({ t: 'duty', preset: { team, employee: emp, date } })}
@@ -2320,6 +2341,7 @@ function TeamMatrix(props: {
   dropCls: (date: string, emp?: string) => string;
   rangeProps?: (date: string, emp?: string, team?: string) => object;
   inRange?: (date: string, emp?: string) => boolean;
+  cellSel?: (date: string, emp?: string) => boolean;
   mobileDate: string;
   onSelectDay: (d: string) => void;
   onQuickAdd: (team: string, emp: string, date: string) => void;
@@ -2462,7 +2484,7 @@ function TeamMatrix(props: {
             return (
               <div
                 key={date}
-                className={`tm-cell ${date === today ? 'today' : ''}${holCls(date)}${wkEnd ? ' is-weekend' : ''}${props.monthMode && day(date).getDay() === 1 ? ' wk-start' : ''}${work ? ' has-work' : ''}${dropCls(date, p.name)}${props.inRange?.(date, p.name) ? ' workplace-range-selected' : ''}`}
+                className={`tm-cell ${date === today ? 'today' : ''}${holCls(date)}${wkEnd ? ' is-weekend' : ''}${props.monthMode && day(date).getDay() === 1 ? ' wk-start' : ''}${work ? ' has-work' : ''}${dropCls(date, p.name)}${props.inRange?.(date, p.name) ? ' workplace-range-selected' : ''}${props.cellSel?.(date, p.name) ? ' cell-selected' : ''}`}
                 style={work ? ({ '--cell-color': props.colorOf(work) } as CSSProperties) : undefined}
                 data-calendar-day={date}
                 data-emp={p.name}

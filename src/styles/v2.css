@@ -1817,3 +1817,7 @@ body.dark-mode .ctx-item.primary{color:var(--accent-color)}
   .month-team-wrap .tm-cell:hover>.day-notes>.dn-add,.month-team-wrap .tm-cell>.day-notes>.dn-add:focus-visible{opacity:.95}
   .month-team-wrap .tm-cell>.day-notes>.dn-add:hover{opacity:1;color:var(--accent-color);border-color:var(--accent-color)}
 }
+
+/* Ausgewählte Zelle (einfacher Klick): weiße Umrandung im Dark Mode, schwarze im Light Mode */
+.cell-selected{outline:2px solid #fff!important;outline-offset:-2px;background:color-mix(in srgb,#fff 8%,transparent)!important;position:relative;z-index:1}
+body:not(.dark-mode) .cell-selected{outline-color:#000!important;background:color-mix(in srgb,#000 5%,transparent)!important}
