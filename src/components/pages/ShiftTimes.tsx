@@ -28,8 +28,8 @@ export function ShiftTimes() {
     return (
       <>
         <Heading title="Dienstzeiten" />
-        <section className="panel st-empty-page">
-          <span className="st-empty-ic">
+        <section className="panel dz-empty-page">
+          <span className="dz-empty-ic">
             <Icon name="clock" />
           </span>
           <b>Noch keinem Team zugeordnet</b>
@@ -102,8 +102,8 @@ export function ShiftTimes() {
             <div className="stat-label">Am häufigsten eingeteilt</div>
             {top && top.n ? (
               <>
-                <div className="stat-value st-top">
-                  <span className="st-top-name">{top.x.name}</span> <small>{top.n}×</small>
+                <div className="stat-value dz-top">
+                  <span className="dz-top-name">{top.x.name}</span> <small>{top.n}×</small>
                 </div>
                 <div className="stat-note">{multi ? top.x.team : tRange(top.x, ' – ')}</div>
               </>
@@ -116,25 +116,25 @@ export function ShiftTimes() {
           </div>
         </div>
       </div>
-      <div className={`st-layout${multi ? ' has-rail' : ''}`}>
+      <div className={`dz-layout${multi ? ' has-rail' : ''}`}>
         {multi && (
-          <nav className="panel st-rail" aria-label="Teams">
-            <div className="st-rail-head">
+          <nav className="panel dz-rail" aria-label="Teams">
+            <div className="dz-rail-head">
               <b>Teams</b>
               <span className="muted">{visibleTeams.length}</span>
             </div>
             {visibleTeams.length > 7 && (
-              <label className="search-field st-rail-search">
+              <label className="search-field dz-rail-search">
                 <Icon name="search" />
                 <input type="search" placeholder="Team suchen …" value={tq} onChange={(e) => setTq(e.target.value)} />
               </label>
             )}
-            <div className="st-rail-list">
-              <button type="button" className={`st-rail-item${!team ? ' active' : ''}`} aria-pressed={!team} onClick={() => setTeam('')}>
-                <span className="st-rail-ic">
+            <div className="dz-rail-list">
+              <button type="button" className={`dz-rail-item${!team ? ' active' : ''}`} aria-pressed={!team} onClick={() => setTeam('')}>
+                <span className="dz-rail-ic">
                   <Icon name="users" />
                 </span>
-                <span className="st-rail-txt">
+                <span className="dz-rail-txt">
                   <b>Alle Teams</b>
                 </span>
                 <em>{inScope.length}</em>
@@ -142,9 +142,9 @@ export function ShiftTimes() {
               {railTeams.map((t) => {
                 const k = countOf(t.name);
                 return (
-                  <button type="button" key={t.id} className={`st-rail-item${team === t.name ? ' active' : ''}`} aria-pressed={team === t.name} onClick={() => setTeam(team === t.name ? '' : t.name)}>
-                    <span className="st-rail-dot" style={{ background: teamColor(t) }} />
-                    <span className="st-rail-txt">
+                  <button type="button" key={t.id} className={`dz-rail-item${team === t.name ? ' active' : ''}`} aria-pressed={team === t.name} onClick={() => setTeam(team === t.name ? '' : t.name)}>
+                    <span className="dz-rail-dot" style={{ background: teamColor(t) }} />
+                    <span className="dz-rail-txt">
                       <b>{t.name}</b>
                       <small className={k ? '' : 'warn'}>{k ? `${k} ${k === 1 ? 'Dienstzeit' : 'Dienstzeiten'}` : 'Noch keine Dienstzeiten'}</small>
                     </span>
@@ -153,12 +153,12 @@ export function ShiftTimes() {
                   </button>
                 );
               })}
-              {!railTeams.length && <p className="muted small st-rail-none">Kein Team gefunden.</p>}
+              {!railTeams.length && <p className="muted small dz-rail-none">Kein Team gefunden.</p>}
             </div>
           </nav>
         )}
-        <div className="st-main">
-          <div className="panel st-toolbar">
+        <div className="dz-main">
+          <div className="panel dz-toolbar">
             <label className="search-field">
               <Icon name="search" />
               <input type="search" placeholder="Dienstzeit suchen (Name oder Uhrzeit) …" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -172,10 +172,10 @@ export function ShiftTimes() {
             const ed = canEdit(t.name);
             const lead = staffName(t.leaderId);
             return (
-              <section className="panel flush st-team" key={t.id} style={{ '--team': teamColor(t) } as CSSProperties}>
-                <header className="st-team-head">
-                  <span className="st-team-bar" />
-                  <div className="st-team-title">
+              <section className="panel flush dz-team" key={t.id} style={{ '--team': teamColor(t) } as CSSProperties}>
+                <header className="dz-team-head">
+                  <span className="dz-team-bar" />
+                  <div className="dz-team-title">
                     <h2>{t.name}</h2>
                     <small className="muted">
                       {countOf(t.name)} {countOf(t.name) === 1 ? 'Dienstzeit' : 'Dienstzeiten'}
@@ -183,20 +183,20 @@ export function ShiftTimes() {
                     </small>
                   </div>
                   {ed && (
-                    <button type="button" className="btn small st-team-add" onClick={() => newFor(t.name)}>
+                    <button type="button" className="btn small dz-team-add" onClick={() => newFor(t.name)}>
                       <Icon name="plus" />
                       <span>Dienstzeit</span>
                     </button>
                   )}
                 </header>
                 {rows.length ? (
-                  <table className="st-table">
+                  <table className="dz-table">
                     <thead>
                       <tr>
                         <th>Bezeichnung</th>
                         <th>Zeit</th>
                         <th>Wochentage</th>
-                        <th className="st-col-scale">
+                        <th className="dz-col-scale">
                           <div className="scale-labels">
                             <span>00</span>
                             <span>06</span>
@@ -205,7 +205,7 @@ export function ShiftTimes() {
                             <span>24</span>
                           </div>
                         </th>
-                        <th className="st-col-use">Eingeteilt</th>
+                        <th className="dz-col-use">Eingeteilt</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -218,24 +218,24 @@ export function ShiftTimes() {
                         return (
                           <tr
                             key={x.id}
-                            className={ed ? 'st-row-edit' : ''}
+                            className={ed ? 'dz-row-edit' : ''}
                             tabIndex={ed ? 0 : undefined}
                             title={ed ? `${x.name} bearbeiten` : undefined}
                             onClick={ed ? () => setEdit(x) : undefined}
                             onKeyDown={ed ? (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setEdit(x)) : undefined}
                           >
-                            <td className="st-c-name">
+                            <td className="dz-c-name">
                               <span className="shift-color-tag" style={{ '--shift-color': color } as CSSProperties}>
                                 <i />
                                 {x.name}
                               </span>
                               {!shiftMulti(x) && (
-                                <span className="pill st-once" title="Wird pro Tag und Team nur einer Person zugeteilt">
+                                <span className="pill dz-once" title="Wird pro Tag und Team nur einer Person zugeteilt">
                                   1× pro Tag
                                 </span>
                               )}
                             </td>
-                            <td className="st-c-time">
+                            <td className="dz-c-time">
                               <b>
                                 {tRange(x, ' – ')}
                                 {over && <sup title="Endet am Folgetag"> +1</sup>}
@@ -244,24 +244,24 @@ export function ShiftTimes() {
                                 {Math.floor(net / 60)} Std.{net % 60 ? ` ${Math.round(net % 60)} Min.` : ''} netto
                               </small>
                             </td>
-                            <td className="st-c-days">
+                            <td className="dz-c-days">
                               <span className={`pill sb-days${days.length < 7 ? ' part' : ''}`}>{days.length === 7 ? 'Täglich' : standbyWdLabel(days)}</span>
                             </td>
-                            <td className="st-col-scale">
+                            <td className="dz-col-scale">
                               <div className="mini-scale">
                                 {scaleSegments(x.start, x.end).map(([a, b]) => (
                                   <i key={a} style={{ left: `${(a / 24) * 100}%`, width: `${((b - a) / 24) * 100}%`, background: color }} />
                                 ))}
                               </div>
                             </td>
-                            <td className="st-col-use">{n ? <b>{n}×</b> : <span className="muted">–</span>}</td>
+                            <td className="dz-col-use">{n ? <b>{n}×</b> : <span className="muted">–</span>}</td>
                           </tr>
                         );
                       })}
                     </tbody>
                   </table>
                 ) : (
-                  <div className="st-team-empty">
+                  <div className="dz-team-empty">
                     <span className="muted">Für {t.name} sind noch keine Dienstzeiten angelegt.</span>
                     {ed && (
                       <button type="button" className="btn small primary" onClick={() => newFor(t.name)}>
@@ -275,14 +275,14 @@ export function ShiftTimes() {
             );
           })}
           {!groups.length && (
-            <div className="panel st-team-empty st-none">
+            <div className="panel dz-team-empty dz-none">
               <span className="muted">Keine Dienstzeit passt zu „{q}“.</span>
               <button type="button" className="btn small" onClick={() => setQ('')}>
                 Suche zurücksetzen
               </button>
             </div>
           )}
-          <p className="muted small st-foot">
+          <p className="muted small dz-foot">
             <Icon name="news" />
             Zeitangaben netto, also abzüglich {LUNCH_MIN} Min. Mittagspause. „Eingeteilt“ zählt die eingetragenen Dienste dieser Dienstzeit.
           </p>
@@ -322,7 +322,7 @@ function ShiftEditor({ value, onClose, onDuplicate }: { value: Partial<ShiftType
       sub="Steht beim Einteilen als Auswahl zur Verfügung."
       icon="clock"
       headStyle={{ ['--sc' as string]: v.color }}
-      className="shift-modal st-modal"
+      className="shift-modal dz-modal"
       onClose={onClose}
       onSubmit={async () => {
         const r = await run(saveShiftType(v));
@@ -356,8 +356,8 @@ function ShiftEditor({ value, onClose, onDuplicate }: { value: Partial<ShiftType
         />
       }
     >
-      <div className="st-edit">
-        <div className="st-edit-col">
+      <div className="dz-edit">
+        <div className="dz-edit-col">
           <Field label="Team">
             <Picker
               value={v.team}
@@ -375,11 +375,11 @@ function ShiftEditor({ value, onClose, onDuplicate }: { value: Partial<ShiftType
           <Field label="Arbeitszeit">
             <TimeRange start={v.start} end={v.end} onStart={(start) => setV({ ...v, start })} onEnd={(end) => setV({ ...v, end })} />
           </Field>
-          <div className="wp-summary st-edit-sum" style={{ ['--sc' as string]: v.color }}>
+          <div className="wp-summary dz-edit-sum" style={{ ['--sc' as string]: v.color }}>
             <span className="wp-sum-ic">
               <Icon name="clock" />
             </span>
-            <div className="st-edit-sum-txt">
+            <div className="dz-edit-sum-txt">
               <b>
                 {Math.floor(m / 60)} Std.{m % 60 ? ` ${m % 60} Min.` : ''} netto{over ? ' · endet am Folgetag' : ''}
               </b>
@@ -392,7 +392,7 @@ function ShiftEditor({ value, onClose, onDuplicate }: { value: Partial<ShiftType
             </div>
           </div>
         </div>
-        <div className="st-edit-col">
+        <div className="dz-edit-col">
           <Field label="Mögliche Tage" note={!v.days.length ? 'Bitte mindestens einen Wochentag auswählen.' : v.days.length === 7 ? 'An jedem Tag möglich – am Wochenende nur, wenn die Teamregel es erlaubt.' : `Wird nur ${standbyWdLabel(v.days)} eingetragen, z. B. beim Einfügen für die ganze Woche.`}>
             <div className="wd-chips">
               {WD_SHORT.map((d, i) => (
@@ -402,15 +402,15 @@ function ShiftEditor({ value, onClose, onDuplicate }: { value: Partial<ShiftType
                 </label>
               ))}
             </div>
-            <div className="st-presets">
+            <div className="dz-presets">
               {DAY_PRESETS.map(([l, d]) => (
-                <button type="button" key={l} className={`st-preset${same(v.days, d) ? ' on' : ''}`} onClick={() => setV({ ...v, days: d })}>
+                <button type="button" key={l} className={`dz-preset${same(v.days, d) ? ' on' : ''}`} onClick={() => setV({ ...v, days: d })}>
                   {l}
                 </button>
               ))}
             </div>
           </Field>
-          <div className={`vac-remove st-multi${v.multi ? ' on' : ''}`} onClick={() => setV({ ...v, multi: !v.multi })}>
+          <div className={`vac-remove dz-multi${v.multi ? ' on' : ''}`} onClick={() => setV({ ...v, multi: !v.multi })}>
             <span className="vac-remove-txt">
               <b>Mehrfach am Tag besetzbar</b>
               <small>{v.multi ? 'Mehrere Personen können diesen Dienst am selben Tag haben.' : 'Pro Tag und Team bekommt nur eine Person diesen Dienst. Die automatische Rotation besetzt ihn mindestens einmal.'}</small>
