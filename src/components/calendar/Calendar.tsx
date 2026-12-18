@@ -75,6 +75,7 @@ interface CtxItem {
   icon?: string;
   hint?: string;
   danger?: boolean;
+  primary?: boolean;
   sep?: boolean;
   disabled?: boolean;
   run?: () => void;
@@ -393,7 +394,7 @@ export function Calendar({ area }: { area: Area }) {
     if ((e.target as HTMLElement).closest('[data-entry-id],.day-notes button')) return;
     const items: CtxItem[] = [];
     /* Neu eintragen steht oben – das ist der häufigste Weg per Rechtsklick */
-    if (canAdd && !(isDuty && isHoliday(date))) items.push({ label: `${isDuty ? 'Dienst' : 'Bereitschaft'} eintragen${emp ? ' für ' + emp : ''}`, icon: 'plus', run: () => setDlg({ t: 'duty', preset: { date, team, employee: emp } }) });
+    if (canAdd && !(isDuty && isHoliday(date))) items.push({ label: `${isDuty ? 'Dienst' : 'Bereitschaft'} eintragen${emp ? ' für ' + emp : ''}`, icon: 'plus', primary: true, run: () => setDlg({ t: 'duty', preset: { date, team, employee: emp } }) });
     const paste = pasteItems(date, emp, team);
     if (paste.length) items.push({ ...paste[0], sep: items.length > 0 }, ...paste.slice(1));
     if (canAdd) items.push({ label: 'Ganze Woche kopieren', icon: 'copy', hint: 'Strg ⇧ C', run: () => copyWeek(date), sep: true });
@@ -2908,7 +2909,7 @@ function CtxMenu({ x, y, title, items, onClose }: { x: number; y: number; title:
           <button
             type="button"
             role="menuitem"
-            className={`ctx-item${it.danger ? ' danger' : ''}`}
+            className={`ctx-item${it.danger ? ' danger' : ''}${it.primary ? ' primary' : ''}`}
             disabled={it.disabled || !it.run}
             onClick={() => {
               onClose();

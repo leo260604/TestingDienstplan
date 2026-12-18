@@ -1799,3 +1799,9 @@ button.te-tr:disabled{cursor:default}
   .set-tab-txt small{display:none}
   .set-tab-ic{width:26px;height:26px}
 }
+
+/* Rechtsklick: „Dienst eintragen“ als Hauptaktion farbig hervorgehoben */
+.ctx-item.primary{background:color-mix(in srgb,var(--accent-color) 16%,transparent);color:var(--accent-dark,var(--accent-color));font-weight:650;margin-bottom:2px}
+body.dark-mode .ctx-item.primary{color:var(--accent-color)}
+.ctx-item.primary .ic{color:#fff;background:var(--accent-color);border-radius:6px;padding:2px;box-sizing:content-box}
+.ctx-item.primary:hover:not(:disabled),.ctx-item.primary:focus-visible{background:color-mix(in srgb,var(--accent-color) 26%,transparent)}
