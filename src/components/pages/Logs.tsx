@@ -113,25 +113,27 @@ export function Roles() {
             <div>
               <b className="title">Berechtigungsmatrix</b>
             </div>
-            <div className="perm-legend push-right" aria-label="Legende">
-              <span className="perm-leg">
-                <span className="perm e static">
-                  <Icon name="edit" />
+            {changes === 0 && (
+              <div className="perm-legend push-right" aria-label="Legende">
+                <span className="perm-leg">
+                  <span className="perm e static">
+                    <Icon name="edit" />
+                  </span>
+                  Bearbeiten
                 </span>
-                Bearbeiten
-              </span>
-              <span className="perm-leg">
-                <span className="perm r static">
-                  <Icon name="eye" />
+                <span className="perm-leg">
+                  <span className="perm r static">
+                    <Icon name="eye" />
+                  </span>
+                  Lesen
                 </span>
-                Lesen
-              </span>
-              <span className="perm-leg">
-                <span className="perm n static">—</span>Kein Zugriff
-              </span>
-            </div>
+                <span className="perm-leg">
+                  <span className="perm n static">—</span>Kein Zugriff
+                </span>
+              </div>
+            )}
             {changes > 0 && (
-              <span className="perm-save-bar">
+              <span className="perm-save-bar push-right" role="status">
                 <span className="pill warn-pill">
                   <Icon name="alert" />
                   {changes} ungespeicherte {changes === 1 ? 'Änderung' : 'Änderungen'}

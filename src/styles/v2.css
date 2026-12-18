@@ -1990,3 +1990,13 @@ body:not(.dark-mode) .cell-selected{outline-color:#000!important;background:colo
   .dz-search{width:100%;margin:0}
   .dz-tab{height:42px;padding:0 10px}
 }
+
+/* Berechtigungsmatrix: Speichern-Leiste ersetzt die Legende – keine Höhenänderung */
+.perm-card>.panel-toolbar{min-height:58px;flex-wrap:nowrap}
+.perm-save-bar{display:inline-flex;align-items:center;gap:8px;animation:permSaveIn .18s ease-out}
+.perm-save-bar .pill,.perm-save-bar .btn{height:32px;margin:0}
+.perm-save-bar .pill{display:inline-flex;align-items:center;gap:6px;padding:0 12px}
+.perm-save-bar .pill svg,.perm-save-bar .pill .icon{width:14px;height:14px}
+@keyframes permSaveIn{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.perm-save-bar{animation:none}}
+@media (max-width:760px){.perm-card>.panel-toolbar{flex-wrap:wrap}.perm-save-bar{flex-wrap:wrap}}
