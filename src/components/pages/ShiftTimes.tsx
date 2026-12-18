@@ -161,7 +161,7 @@ export function ShiftTimes() {
           <div className="panel dz-toolbar">
             <label className="search-field">
               <Icon name="search" />
-              <input type="search" placeholder="Dienstzeit suchen (Name oder Uhrzeit) …" value={q} onChange={(e) => setQ(e.target.value)} />
+              <input type="search" placeholder="Dienstzeit oder Uhrzeit suchen …" value={q} onChange={(e) => setQ(e.target.value)} />
             </label>
             <span className="muted small push-right">
               {total} {total === 1 ? 'Dienstzeit' : 'Dienstzeiten'}
