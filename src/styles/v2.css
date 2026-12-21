@@ -2000,3 +2000,6 @@ body:not(.dark-mode) .cell-selected{outline-color:#000!important;background:colo
 @keyframes permSaveIn{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.perm-save-bar{animation:none}}
 @media (max-width:760px){.perm-card>.panel-toolbar{flex-wrap:wrap}.perm-save-bar{flex-wrap:wrap}}
+
+/* Heute-Rahmen: Kopfzelle am Wochenanfang ohne eigene Trennlinie, damit der Rahmen mit den Zellen darunter fluchtet */
+.tm-head>div.today{border-left-width:0!important}
