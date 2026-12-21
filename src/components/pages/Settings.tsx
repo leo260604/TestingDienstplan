@@ -9,6 +9,7 @@ import { ENTRY_HEAD, entryRow } from '@/lib/export/reports';
 import { downloadCsv, saveFile } from '@/lib/export/csv';
 import { archiveOldEntries } from '@/server/actions/entries';
 import { logExport, setCockpitLink, setFeature } from '@/server/actions/account';
+import { BannerAdmin } from './BannerAdmin';
 import type { DateFormat, ThemeMode } from '@/lib/types';
 import { offlineSavedAt, usePwaInstall } from '../PwaClient';
 import { checkPushSubscription, getPushKey, removePushSubscription, savePushSubscription, sendTestPush } from '@/server/actions/push';
@@ -32,6 +33,7 @@ export function Settings() {
     ...(admin
       ? ([
           ['set-m365', 'build', 'Microsoft 365', 'Anmeldung, Teams, Azure-Sync', 'org'],
+          ['set-banner', 'star', 'Dashboard-Banner', 'Hinweise oben im Dashboard', 'org'],
           ['set-feat', 'spark', 'Funktionen', 'Buttons im Dienstplan', 'org'],
           ['link-admin', 'external', 'Links', 'Weiterleitungen', 'org'],
         ] as [string, string, string, string, 'org'][])
@@ -190,6 +192,7 @@ export function Settings() {
 
           {admin && <Microsoft365Section />}
 
+          {admin && <BannerAdmin />}
           {admin && (
             <section className="settings-card" id="set-feat">
               <h2>Funktionen</h2>

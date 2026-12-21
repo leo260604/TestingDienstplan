@@ -11,6 +11,8 @@ import { ABSENCE_FULLDAY, assignmentColor, buildWpIndex, computeConflicts, netHo
 import { currentUserTeamNames, manageableTeams, pagesFor, scopeTeams } from '@/lib/access';
 import { swapOpenFor, swapsIncoming, swapsOutgoing } from '@/lib/swaps';
 import { setCockpitLink } from '@/server/actions/account';
+import { DashBanner } from './DashBanner';
+import { visibleSlides } from '@/lib/banner';
 import type { Entry, Page, Team } from '@/lib/types';
 
 type Size = 'tile' | 'half' | 'full';
@@ -903,6 +905,13 @@ export function Dashboard() {
           )
         }
       />
+      {!editing && data.settings.banner && (
+        <DashBanner
+          settings={data.settings.banner}
+          slides={visibleSlides(data.settings.banner, isoDate(new Date()), data.teams.filter((t) => t.memberIds.includes(user.id)).map((t) => t.id))}
+          editHref={user.role === 'Admin' ? '/einstellungen#set-banner' : undefined}
+        />
+      )}
       {editing && (
         <div className="dash-editbar">
           <div>

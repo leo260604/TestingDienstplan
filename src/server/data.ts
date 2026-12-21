@@ -1,4 +1,5 @@
 import 'server-only';
+import { normalizeBanner } from '@/lib/banner';
 /* Lädt den gesamten Datenstand, den die angemeldete Person sehen darf. */
 import { normalizeExternalNotify, normalizeIntegrations } from '@/lib/notifications';
 import { backgroundTick } from './azureSync';
@@ -91,6 +92,13 @@ export async function loadAppData(user: CurrentUser): Promise<AppData> {
       hoModels: (() => {
         const v = settings.find((s) => s.key === 'hoModels')?.value;
         return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, 'gross' | 'klein'>) : {};
+      })(),
+      banner: (() => {
+        // Admins sehen alles (zum Bearbeiten), alle anderen nur Folien für ihre Teams
+        const b = normalizeBanner(settings.find((s) => s.key === 'dashBanner')?.value);
+        if (user.role === 'Admin') return b;
+        const mine = teams.filter((t) => t.members.some((m) => m.employeeId === user.id)).map((t) => t.id);
+        return { ...b, slides: b.slides.filter((x) => x.active && (!x.teams?.length || x.teams.some((t) => mine.includes(t)))).map((x) => ({ ...x, teams: [] })) };
       })(),
       weekTemplates: (() => {
         const v = settings.find((s) => s.key === 'weekTemplates')?.value;

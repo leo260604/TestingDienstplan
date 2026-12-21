@@ -325,6 +325,8 @@ export interface AppSettings {
   weekTemplates?: WeekTemplate[];
   /** Homeoffice-Modell je Mitarbeiter-ID: „gross“ oder „klein“ */
   hoModels?: Record<string, 'gross' | 'klein'>;
+  /** Dashboard-Banner (Admin) */
+  banner?: import('./banner').BannerSettings;
 }
 
 export interface CurrentUser {

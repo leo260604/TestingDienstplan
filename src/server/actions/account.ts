@@ -9,6 +9,7 @@ import { canEditArea } from '@/lib/permissions';
 import type { UserPrefs } from '@/lib/types';
 import { normalizeUrl } from '@/lib/url';
 import { hoModelPeople } from '@/lib/access';
+import { normalizeBanner, type BannerSettings } from '@/lib/banner';
 
 export async function markNotificationsRead(ids?: string[]): Promise<ActionResult> {
   const user = await requireUser();
@@ -130,6 +131,20 @@ export async function setCockpitLink(raw: string): Promise<ActionResult> {
     await prisma.appSetting.upsert({ where: { key: 'cockpitLink' }, create: { key: 'cockpitLink', value }, update: { value } });
     await audit(c, url ? (before === '—' ? 'Erstellt' : 'Geändert') : 'Gelöscht', 'Administration', 'Link „Mein Porsche Cockpit“', { title: 'Dashboard-Link geändert', object: 'Mein Porsche Cockpit', before, after: url || '—' });
     return ok(url ? 'Link gespeichert.' : 'Link entfernt.');
+  });
+}
+
+/** Dashboard-Banner speichern (nur Admin) */
+export async function saveBanner(input: BannerSettings, what = 'Banner geändert'): Promise<ActionResult> {
+  return withCtx(async (c) => {
+    if (c.user.role !== 'Admin') return fail('Nur Admins können den Dashboard-Banner ändern.');
+    const value = normalizeBanner(input);
+    const teamIds = new Set(c.data.teams.map((t) => t.id));
+    value.slides.forEach((s) => (s.teams = (s.teams || []).filter((t) => teamIds.has(t))));
+    if (value.slides.some((s) => s.active && !s.title)) return fail('Jedes aktive Banner-Thema braucht einen Titel.');
+    await prisma.appSetting.upsert({ where: { key: 'dashBanner' }, create: { key: 'dashBanner', value: value as never }, update: { value: value as never } });
+    await audit(c, 'Geändert', 'Einstellungen', `Dashboard-Banner: ${what}`, { title: 'Dashboard-Banner geändert', object: 'Dashboard-Banner', after: what });
+    return ok(what.endsWith('.') ? what : what + '.');
   });
 }
 
