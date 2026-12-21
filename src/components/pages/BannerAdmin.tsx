@@ -60,13 +60,15 @@ export function BannerAdmin() {
       </div>
 
       <div className="bn-opts">
-        <label className={`vac-remove bn-opt${b.enabled ? ' on' : ''}`}>
+        <div className={`vac-remove bn-opt${b.enabled ? ' on' : ''}`} onClick={() => save({ enabled: !b.enabled }, b.enabled ? 'ausgeschaltet' : 'eingeschaltet')}>
           <span className="vac-remove-txt">
             <b>Banner anzeigen</b>
             <small>Aus: Das Dashboard zeigt keinen Banner, die Themen bleiben gespeichert.</small>
           </span>
-          <Toggle on={b.enabled} label="Banner anzeigen" onChange={(v) => save({ enabled: v }, v ? 'eingeschaltet' : 'ausgeschaltet')} />
-        </label>
+          <span onClick={(e) => e.stopPropagation()}>
+            <Toggle on={b.enabled} label="Banner anzeigen" onChange={(v) => save({ enabled: v }, v ? 'eingeschaltet' : 'ausgeschaltet')} />
+          </span>
+        </div>
         <div className={`vac-remove bn-opt${b.autoplay ? ' on' : ''}`}>
           <span className="vac-remove-txt">
             <b>Automatisch weiterblättern</b>
@@ -181,6 +183,10 @@ function SlideEditor({ value, isNew, onClose, onSave, teamColor }: { value: Bann
     });
   };
   const preview = useMemo(() => ({ ...s, title: s.title || 'Titel', from: '', to: '' }), [s]);
+  const toggleTimed = (v: boolean) => {
+    setTimed(v);
+    if (v && !s.from) set({ from: isoDate(new Date()), to: s.date || '' });
+  };
   const dateTheme = s.theme === 'feiertag' || s.theme === 'event' || s.theme === 'personal';
   const urlBad = linkKind === 'url' && !/^https:\/\/\S+\.\S+/i.test(s.link || '');
   return (
@@ -249,13 +255,15 @@ function SlideEditor({ value, isNew, onClose, onSave, teamColor }: { value: Bann
               emptyLabel="Alle Teams"
             />
           </Field>
-          <label className={`vac-remove bn-opt${timed ? ' on' : ''}`}>
+          <div className={`vac-remove bn-opt${timed ? ' on' : ''}`} onClick={() => toggleTimed(!timed)}>
             <span className="vac-remove-txt">
               <b>Nur in einem Zeitraum anzeigen</b>
               <small>{timed ? 'Erscheint automatisch ab „Von“ und verschwindet nach „Bis“.' : 'Wird angezeigt, bis du es ausblendest.'}</small>
             </span>
-            <Toggle on={timed} label="Nur in einem Zeitraum anzeigen" onChange={(v) => (setTimed(v), v && !s.from && set({ from: isoDate(new Date()), to: s.date || '' }))} />
-          </label>
+            <span onClick={(e) => e.stopPropagation()}>
+              <Toggle on={timed} label="Nur in einem Zeitraum anzeigen" onChange={toggleTimed} />
+            </span>
+          </div>
           {timed && <DateRange from={s.from || ''} to={s.to || ''} onFrom={(v) => set({ from: v })} onTo={(v) => set({ to: v })} toRequired={false} fromLabel="Sichtbar von" toLabel="Sichtbar bis" />}
         </div>
       </div>

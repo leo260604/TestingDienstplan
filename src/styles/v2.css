@@ -2111,3 +2111,6 @@ body:not(.dark-mode) .cell-selected{outline-color:#000!important;background:colo
 .bn-url{margin-top:8px}
 .bn-url[aria-invalid=true]{border-color:var(--red,#d14343)}
 @media (max-width:760px){.bn-head{flex-direction:column}.bn-opts,.bn-grid{grid-template-columns:1fr}.bn-row{flex-wrap:wrap}.bn-row-act{width:100%;justify-content:flex-end}}
+.dbn-slide.has-cta .dbn-art{right:150px;width:min(360px,40%)}
+.dbn.multi .dbn-slide.has-cta .dbn-art{right:190px}
+@media (max-width:700px){.dbn-slide.has-cta .dbn-art,.dbn.multi .dbn-slide.has-cta .dbn-art{right:0;width:70%}}

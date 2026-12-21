@@ -69,7 +69,7 @@ export function DashBanner({ settings, slides, editHref, preview = false }: { se
     >
       <div className="dbn-track" style={{ transform: `translateX(calc(${-cur * 100}% + ${drag}px))`, transition: drag ? 'none' : undefined }}>
         {slides.map((s, k) => (
-          <div className={`dbn-slide t-${s.theme}`} key={s.id} role="group" aria-roledescription="Folie" aria-label={`${k + 1} von ${n}`} aria-hidden={k !== cur} inert={k !== cur ? true : undefined}>
+          <div className={`dbn-slide t-${s.theme}${s.cta && s.link ? ' has-cta' : ''}`} key={s.id} role="group" aria-roledescription="Folie" aria-label={`${k + 1} von ${n}`} aria-hidden={k !== cur} inert={k !== cur ? true : undefined}>
             <BannerArt theme={s.theme} />
             <BannerTile s={s} />
             <div className="dbn-txt">
