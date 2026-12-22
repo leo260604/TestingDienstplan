@@ -2493,3 +2493,78 @@ a.brand-link:focus-visible{outline:2px solid var(--accent-color);outline-offset:
 .au-search{flex:1 1 200px;min-width:180px;max-width:300px}
 .au-bar .ad-ddbtn{max-width:240px}
 .au-bar .ad-ddbtn{overflow:hidden;text-overflow:ellipsis}
+/* ===== Mittlere Breiten: Tagesansicht Bereitschaft und Tabellen passen in den Inhaltsbereich ===== */
+@container sbdlist (max-width:860px){
+  .sbd-row{grid-template-columns:minmax(96px,1fr) minmax(130px,1.25fr) 120px 112px minmax(110px,1fr) 24px;gap:10px}
+  .sbd-row>:nth-child(4){display:none}
+}
+@container sbdlist (max-width:640px){
+  .sbd-row{grid-template-columns:minmax(0,1fr) auto 24px;grid-template-areas:"who st menu" "team time menu" "next next next";gap:4px 10px;padding:10px 6px}
+  .sbd-row.sbd-axis{display:none}
+  .sbd-row>:nth-child(1){grid-area:team}
+  .sbd-row>:nth-child(2){grid-area:who}
+  .sbd-row>:nth-child(3){grid-area:time;justify-self:end}
+  .sbd-row>:nth-child(5){grid-area:st;justify-self:end}
+  .sbd-row>:nth-child(6){grid-area:next}
+  .sbd-row>:nth-child(7){grid-area:menu}
+}
+.dz-main{container:dzm/inline-size}
+@container dzm (max-width:900px){.dz-table .dz-col-scale{display:none}}
+@container dzm (max-width:720px){
+  .dz-table thead{display:none}
+  .dz-table,.dz-table tbody,.dz-table tr{min-width:0!important;width:100%!important;box-sizing:border-box}
+  .dz-table,.dz-table tbody{display:block}
+  .dz-table tr{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;grid-template-areas:"n t" "d u";gap:6px 10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+  .dz-table tbody tr:last-child{border-bottom:0}
+  .dz-table td{padding:0!important;border:0!important;display:block;min-width:0;width:auto!important}
+  .dz-table .dz-c-name{grid-area:n;white-space:normal}
+  .dz-table .dz-c-time{grid-area:t;text-align:right}
+  .dz-table .dz-c-days{grid-area:d}
+  .dz-table .dz-col-use{grid-area:u;width:auto;font-size:calc((12px) * var(--fs,1))}
+  .dz-table .dz-col-use b::after{content:" eingeteilt";font-weight:500;color:var(--muted)}
+  .dz-c-time small{display:block}
+}
+/* Kennzahlen: schmale Karten – Regel-Zeilen zweizeilig statt abgeschnitten */
+.sbx-stat{container-type:inline-size}
+@container (max-width:320px){
+  .sbx-rule{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"l c" "b b";row-gap:4px}
+  .sbx-rule>span:first-child{grid-area:l;white-space:normal}
+  .sbx-rule .sbx-rank-bar{grid-area:b}
+  .sbx-rule em{grid-area:c}
+  .sbx-mini-rank>span,.sbx-pair>span{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"l c" "b b";row-gap:4px}
+  .sbx-mini-rank small,.sbx-pair small{grid-area:l}
+  .sbx-mini-rank .sbx-rank-bar,.sbx-pair .sbx-rank-bar{grid-area:b}
+  .sbx-mini-rank em,.sbx-pair em{grid-area:c}
+}
+.sbx-stat-val{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:6px}
+.sbx-stat-val small{white-space:nowrap}
+/* ===== Smartphone: Kennzahlen kompakter, Filterleisten sauber ausgerichtet ===== */
+@media (max-width:600px){
+  .sbx-stats{gap:10px;margin-bottom:14px}
+  .sbx-stat{padding:12px 14px;gap:6px;border-radius:12px}
+  .sbx-stat-val{font-size:calc((23px) * var(--fs,1))}
+  .sbx-spark{height:26px}
+  /* Audit Log */
+  .au-bar{gap:8px}
+  .au-search{max-width:none;flex:1 1 100%}
+  .au-bar>.ad-ddw{flex:1 1 calc(50% - 4px);min-width:0}
+  .au-bar>.ad-ddw:nth-child(2){flex-basis:100%}
+  .au-bar .ad-ddbtn{width:100%;max-width:none}
+  .au-bar .ad-ddbtn .ad-caret,.sbx-bar .ad-ddbtn .ad-caret{margin-left:auto}
+  .au-seg{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:2px}
+  .au-seg button{justify-content:center}
+  .au-seg button:first-child{grid-column:1/-1}
+  .au-active{flex-wrap:wrap}
+  /* Bereitschaft verwalten */
+  .sbx-bar{flex-direction:row!important;flex-wrap:wrap;align-items:stretch;gap:8px}
+  .sbx-bar .dz-seg{flex:1 1 100%}
+  .sbx-bar>.ad-ddw{flex:1 1 calc(50% - 4px);min-width:0}
+  .sbx-bar .ad-ddbtn{width:100%;overflow:hidden;text-overflow:ellipsis}
+  .sbx-bar .dz-search{flex:1 1 100%;width:100%}
+  /* Administration */
+  .ad-toolbar>.ad-ddw{flex:1 1 auto}
+  .ad-toolbar>.ad-ddw .ad-ddbtn{width:100%}
+}
+@media (max-width:600px){.ad-toolbar .ad-ddbtn .ad-caret{margin-left:auto}}
+/* Audit Log mittlere Breiten: oben Suche + Auswahlen, darunter die Aktionen */
+@media (min-width:601px) and (max-width:1499px){.au-seg{order:5}}
