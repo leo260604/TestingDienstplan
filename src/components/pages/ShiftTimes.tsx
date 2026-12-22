@@ -17,9 +17,17 @@ export function ShiftTimes() {
   const [tab, setTab] = useState('');
   /* „Alle Teams“: Auswahl, welche Teams angezeigt werden (leer = alle) */
   const [pick, setPick] = useState<string[]>([]);
-  const [ddOpen, setDdOpen] = useState(false);
+  const [pickMine, setPickMine] = useState<string[]>([]);
+  /* offenes Auswahlfenster: '' = keins, 'all' = Alle Teams, 'mine' = Meine Teams */
+  const [ddOpen, setDdOpenRaw] = useState<'' | 'all' | 'mine'>('');
+  const setDdOpen = (v: boolean | ((o: boolean) => boolean), which: 'all' | 'mine' = 'all') =>
+    setDdOpenRaw((cur) => {
+      const was = cur === which;
+      const next = typeof v === 'function' ? v(was) : v;
+      return next ? which : cur === which ? '' : cur;
+    });
   const ddRef = useRef<HTMLDivElement>(null);
-  useOutside(ddOpen, ddRef, () => setDdOpen(false));
+  useOutside(!!ddOpen, ddRef, () => setDdOpenRaw(''));
   const [edit, setEdit] = useState<Partial<ShiftType> | null>(null);
   const usage = useMemo(() => {
     const u: Record<string, number> = {};
@@ -51,12 +59,39 @@ export function ShiftTimes() {
   const showMine = mine.length > 0 && mine.length < visibleTeams.length;
   const cur = tab === '__mine' && showMine ? '__mine' : '';
   const picked = pick.filter((n) => visibleTeams.some((t) => t.name === n));
-  const selected = cur === '__mine' ? mine : picked;
-  const togglePick = (n: string) => {
-    const base = picked.length ? picked : visibleTeams.map((t) => t.name);
+  const pickedMine = pickMine.filter((n) => mine.includes(n));
+  const selected = cur === '__mine' ? (pickedMine.length ? pickedMine : mine) : picked;
+  /* Häkchen setzen/entfernen; leer bzw. alle angehakt = alle anzeigen */
+  const toggleIn = (all: string[], cur0: string[], set: (v: string[]) => void, n: string) => {
+    const base = cur0.length ? cur0 : all;
     const next = base.includes(n) ? base.filter((x) => x !== n) : [...base, n];
-    setPick(next.length === visibleTeams.length || !next.length ? [] : next);
+    set(next.length === all.length || !next.length ? [] : next);
   };
+  const togglePick = (n: string) => toggleIn(visibleTeams.map((t) => t.name), picked, setPick, n);
+  const togglePickMine = (n: string) => toggleIn(mine, pickedMine, setPickMine, n);
+  const teamDd = (list: typeof visibleTeams, sel: string[], toggle: (n: string) => void, reset: () => void) => (
+    <div className="dz-dd" role="listbox" aria-multiselectable="true" aria-label="Teams anzeigen">
+      <div className="dz-dd-head">
+        <b>Teams anzeigen</b>
+        {sel.length > 0 && (
+          <button type="button" onClick={reset}>
+            Alle auswählen
+          </button>
+        )}
+      </div>
+      {list.map((t) => {
+        const on = !sel.length || sel.includes(t.name);
+        return (
+          <label key={t.id} className={`dz-dd-item${on ? ' on' : ''}`}>
+            <input type="checkbox" checked={on} onChange={() => toggle(t.name)} />
+            <i style={{ background: teamColor(t) }} />
+            <span>{t.name}</span>
+            <em>{countOf(t.name)}</em>
+          </label>
+        );
+      })}
+    </div>
+  );
   const shownTeams = visibleTeams.filter((t) => !selected.length || selected.includes(t.name));
 
   const match = (x: ShiftType) => !q || (x.name + ' ' + x.team + ' ' + tRange(x, '-')).toLowerCase().includes(q.toLowerCase());
@@ -135,14 +170,14 @@ export function ShiftTimes() {
           <div className="dz-bar">
             {/* Team-Filter ohne seitliches Scrollen: „Alle Teams“ öffnet die Auswahl der Teams, „Meine Teams“ zeigt die eigenen */}
             {multi && (
-              <div className="dz-seg" role="tablist" aria-label="Teams">
-                <div className="dz-all" ref={ddRef}>
+              <div className="dz-seg" role="tablist" aria-label="Teams" ref={ddRef}>
+                <div className="dz-all">
                   <button
                     type="button"
                     role="tab"
                     aria-selected={!cur}
                     aria-haspopup="listbox"
-                    aria-expanded={ddOpen}
+                    aria-expanded={ddOpen === 'all'}
                     className={!cur ? 'on' : ''}
                     onClick={() => {
                       if (cur) setTab('');
@@ -153,43 +188,30 @@ export function ShiftTimes() {
                     <em>{(picked.length ? inScope.filter((x) => picked.includes(x.team)) : inScope).length}</em>
                     <Icon name="chev" />
                   </button>
-                  {ddOpen && (
-                    <div className="dz-dd" role="listbox" aria-multiselectable="true" aria-label="Teams anzeigen">
-                      <div className="dz-dd-head">
-                        <b>Teams anzeigen</b>
-                        {picked.length > 0 && (
-                          <button type="button" onClick={() => setPick([])}>
-                            Alle auswählen
-                          </button>
-                        )}
-                      </div>
-                      {visibleTeams.map((t) => {
-                        const on = !picked.length || picked.includes(t.name);
-                        return (
-                          <label key={t.id} className={`dz-dd-item${on ? ' on' : ''}`}>
-                            <input type="checkbox" checked={on} onChange={() => togglePick(t.name)} />
-                            <i style={{ background: teamColor(t) }} />
-                            <span>{t.name}</span>
-                            <em>{countOf(t.name)}</em>
-                          </label>
-                        );
-                      })}
-                    </div>
-                  )}
+                  {ddOpen === 'all' && teamDd(visibleTeams, picked, togglePick, () => setPick([]))}
                 </div>
                 {showMine && (
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={cur === '__mine'}
-                    className={cur === '__mine' ? 'on' : ''}
-                    onClick={() => {
-                      setTab('__mine');
-                      setDdOpen(false);
-                    }}
-                  >
-                    Meine Teams <em>{mine.reduce((n, x) => n + countOf(x), 0)}</em>
-                  </button>
+                  <div className="dz-all">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={cur === '__mine'}
+                      aria-haspopup={mine.length > 1 ? 'listbox' : undefined}
+                      aria-expanded={mine.length > 1 ? ddOpen === 'mine' : undefined}
+                      className={cur === '__mine' ? 'on' : ''}
+                      onClick={() => {
+                        if (cur !== '__mine') setTab('__mine');
+                        /* mehrere eigene Teams: Auswahl öffnen, welche davon angezeigt werden */
+                        if (mine.length > 1) setDdOpen((o) => (cur !== '__mine' ? true : !o), 'mine');
+                        else setDdOpenRaw('');
+                      }}
+                    >
+                      {pickedMine.length ? `${pickedMine.length} von ${mine.length} meiner Teams` : 'Meine Teams'}
+                      <em>{(pickedMine.length ? pickedMine : mine).reduce((n, x) => n + countOf(x), 0)}</em>
+                      {mine.length > 1 && <Icon name="chev" />}
+                    </button>
+                    {ddOpen === 'mine' && teamDd(visibleTeams.filter((t) => mine.includes(t.name)), pickedMine, togglePickMine, () => setPickMine([]))}
+                  </div>
                 )}
               </div>
             )}
