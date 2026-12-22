@@ -1,11 +1,11 @@
 'use client';
 /* Administration: Abteilungen, Teams, Verantwortliche, Mitglieder und Teamregeln */
 import { WEEKDAYS_SHORT } from '@/lib/staffing';
-import { useState, type CSSProperties, type DragEvent } from 'react';
+import { useRef, useState, type CSSProperties, type DragEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'next/navigation';
 import { useApp } from '../AppProvider';
-import { Avatar, ColorChoice, Field, finePointer, Heading, Icon, Meter, Modal, ModalActions, Picker, Segmented, TeamColorChoice, Toggle } from '../ui';
+import { Avatar, ColorChoice, Field, finePointer, Heading, Icon, Modal, ModalActions, Picker, Segmented, TeamColorChoice, Toggle, useOutside } from '../ui';
 import { adminCaps, adminTeams, canEdit, canView, hoModelTeams, teamSettings } from '@/lib/access';
 import { EmployeeDialog } from './Contacts';
 import { setHoModel } from '@/server/actions/account';
@@ -17,6 +17,35 @@ import type { Department, Person, SelfMode, Team, TeamSettings } from '@/lib/typ
 
 const mark = (name: string) => String(name).replace(/^Team\s+/, '').slice(0, 2).toUpperCase() || 'T';
 
+/* Regeln, nach denen in der Administration gefiltert werden kann (Wert je Team) */
+type RuleDef = { key: string; group: string; label: string; desc: string; opts: [string, string][]; get: (s: TeamSettings) => string; chip: (v: string) => string };
+const selfOpts: [string, string][] = [
+  ['all', 'Alle'],
+  ['selected', 'Ausgewählte'],
+  ['none', 'Niemand'],
+];
+const selfTxt = (v: string) => (v === 'all' ? 'alle' : v === 'selected' ? 'ausgewählte' : 'niemand');
+const RULES: RuleDef[] = [
+  { key: 'swap', group: 'Dienste', label: 'Diensttausch', desc: 'Mitglieder dürfen Dienste tauschen', opts: [['on', 'An'], ['off', 'Aus']], get: (s) => (s.swap ? 'on' : 'off'), chip: (v) => (v === 'on' ? 'Diensttausch' : 'Kein Diensttausch') },
+  { key: 'weekend', group: 'Dienste', label: 'Dienste am Wochenende', desc: 'Sa und So können Dienste geplant werden', opts: [['on', 'An'], ['off', 'Aus']], get: (s) => (s.weekendDuty ? 'on' : 'off'), chip: (v) => (v === 'on' ? 'Wochenende' : 'Kein Wochenende') },
+  { key: 'label', group: 'Dienste', label: 'Anzeige der Dienste', desc: 'So stehen Dienste im Dienstplan', opts: [['time', 'Uhrzeit'], ['name', 'Kürzel']], get: (s) => (s.dutyLabel === 'time' ? 'time' : 'name'), chip: (v) => (v === 'time' ? 'Anzeige: Uhrzeit' : 'Anzeige: Kürzel') },
+  { key: 'min', group: 'Dienste', label: 'Mindestbesetzung', desc: 'Mindestanzahl pro Tag festgelegt', opts: [['set', 'Festgelegt'], ['none', 'Keine']], get: (s) => ((s.minStaff || []).some((n) => n > 0) ? 'set' : 'none'), chip: (v) => (v === 'set' ? 'Mindestbesetzung' : 'Keine Mindestbesetzung') },
+  { key: 'office', group: 'Büro', label: 'Bürotage gesperrt', desc: 'Mitglieder können Bürotage nicht selbst ändern', opts: [['on', 'Gesperrt'], ['off', 'Frei']], get: (s) => (s.officeLock ? 'on' : 'off'), chip: (v) => (v === 'on' ? 'Bürotage gesperrt' : 'Bürotage frei') },
+  { key: 'selfDuty', group: 'Selbst eintragen', label: 'Dienste', desc: 'Wer eigene Dienste eintragen darf', opts: selfOpts, get: (s) => s.selfDuty, chip: (v) => `Dienste selbst: ${selfTxt(v)}` },
+  { key: 'selfStandby', group: 'Selbst eintragen', label: 'Bereitschaft', desc: 'Wer eigene Bereitschaft eintragen darf', opts: selfOpts, get: (s) => s.selfStandby, chip: (v) => `Bereitschaft selbst: ${selfTxt(v)}` },
+  { key: 'selfVacation', group: 'Selbst eintragen', label: 'Urlaub ohne Freigabe', desc: 'Wer Urlaub ohne Genehmigung einträgt', opts: selfOpts, get: (s) => s.selfVacation, chip: (v) => `Urlaub ohne Freigabe: ${selfTxt(v)}` },
+  { key: 'vacMsg', group: 'Benachrichtigung', label: 'Nachricht bei Urlaubsfreigabe', desc: 'Hinweis nach der Freigabe hinterlegt', opts: [['on', 'Hinterlegt'], ['off', 'Keine']], get: (s) => ((s.vacationApprovedMsg || '').trim() ? 'on' : 'off'), chip: (v) => (v === 'on' ? 'Nachricht bei Freigabe' : 'Keine Nachricht bei Freigabe') },
+];
+/* Regeln, die auf jeder Teamkarte stehen, wenn sie eingeschaltet sind */
+const CARD_RULES: [string, (s: TeamSettings) => string | null][] = [
+  ['swap', (s) => (s.swap ? 'Diensttausch' : null)],
+  ['weekend', (s) => (s.weekendDuty ? 'Wochenende' : null)],
+  ['office', (s) => (s.officeLock ? 'Bürotage gesperrt' : null)],
+  ['selfDuty', (s) => (s.selfDuty !== 'none' ? `Dienste selbst: ${selfTxt(s.selfDuty)}` : null)],
+  ['selfStandby', (s) => (s.selfStandby !== 'none' ? `Bereitschaft selbst: ${selfTxt(s.selfStandby)}` : null)],
+  ['selfVacation', (s) => (s.selfVacation !== 'none' ? `Urlaub ohne Freigabe: ${selfTxt(s.selfVacation)}` : null)],
+];
+
 export function Administration() {
   const { ctx, data, user, teamColor, run } = useApp();
   const params = useSearchParams();
@@ -24,9 +53,15 @@ export function Administration() {
   const [q, setQ] = useState('');
   const [openTeam, setOpenTeam] = useState<string | null>(() => params.get('team'));
   const [dept, setDept] = useState<Department | 'new' | null>(null);
-  const [create, setCreate] = useState(false);
+  const [create, setCreate] = useState<false | string>(false);
   const [dragTeam, setDragTeam] = useState<string | null>(null);
   const [dropOn, setDropOn] = useState<string | null>(null);
+  const [deptPick, setDeptPick] = useState<string[] | null>(null);
+  const [rules, setRules] = useState<Record<string, string>>({});
+  const [dd, setDd] = useState<'' | 'dept' | 'rules'>('');
+  const [closed, setClosed] = useState<string[]>([]);
+  const ddRef = useRef<HTMLDivElement>(null);
+  useOutside(!!dd, ddRef, () => setDd(''));
   if (!canView(ctx, 'Administration')) return <Heading title="Administration" />;
   const caps = adminCaps(ctx);
   const mine = adminTeams(ctx);
@@ -37,66 +72,75 @@ export function Administration() {
         <div className="empty-note">Dir ist derzeit kein Team als Teamleitung oder Stellvertretung zugeordnet.</div>
       </>
     );
-  const members = new Set(mine.flatMap((t) => t.memberIds));
-  const withLead = mine.filter((t) => t.leaderId).length;
-  const swapOn = mine.filter((t) => teamSettings(t).swap).length;
-  const selfOn = mine.filter((t) => {
-    const s = teamSettings(t);
-    return s.selfDuty !== 'none' || s.selfStandby !== 'none';
-  }).length;
-  const ql = q.toLowerCase();
-  const list = mine.filter((t) => {
-    if (filter === 'complete' && !t.leaderId) return false;
-    if (filter === 'open' && t.leaderId) return false;
-    return !ql || t.name.toLowerCase().includes(ql) || data.staff.some((p) => t.memberIds.includes(p.id) && p.name.toLowerCase().includes(ql));
-  });
   const depts = user.role === 'Admin' || (user.role === 'Abteilungsleiter' && caps.all) ? data.departments : user.role === 'Abteilungsleiter' ? data.departments.filter((d) => d.headId === user.id) : [];
   const deptOf = (t: Team) => data.departments.find((d) => d.teamIds.includes(t.id));
-  const person = (id: string, label: string) => {
-    const p = data.staff.find((x) => x.id === id);
-    return (
-      <div className="ta-person">
-        {p ? <Avatar name={p.name} size={26} /> : <span className="pp-none">–</span>}
-        <span>
-          <small>{label}</small>
-          <b className={p ? '' : 'muted'}>{p ? p.name : 'nicht besetzt'}</b>
-        </span>
-      </div>
-    );
+  const grouped = depts.length > 0;
+  const showNone = caps.all && mine.some((t) => !deptOf(t));
+  const deptKeys = [...depts.map((d) => d.id), ...(showNone ? ['none'] : [])];
+  const deptName = (k: string) => (k === 'none' ? 'Ohne Abteilung' : depts.find((d) => d.id === k)?.name || '');
+  const picked = deptPick ? deptPick.filter((k) => deptKeys.includes(k)) : deptKeys;
+  const deptFiltered = grouped && picked.length < deptKeys.length;
+  const ruleOn = RULES.filter((r) => rules[r.key]);
+  const ql = q.toLowerCase();
+  /* Filter in Stufen: Suche → Abteilung → Regeln → Status (Zahlen je Stufe für die Anzeige) */
+  const matchQ = (t: Team) => !ql || t.name.toLowerCase().includes(ql) || data.staff.some((p) => t.memberIds.includes(p.id) && p.name.toLowerCase().includes(ql));
+  const matchDept = (t: Team) => !deptFiltered || picked.includes(deptOf(t)?.id || 'none');
+  const matchRules = (t: Team, skip?: string) => {
+    const s = teamSettings(t);
+    return ruleOn.every((r) => r.key === skip || r.get(s) === rules[r.key]);
   };
-  const badges = (t: Team) => {
-    const st = teamSettings(t);
-    const lbl = (m: SelfMode) => (m === 'all' ? 'alle' : 'ausgewählte');
-    return (
-      <>
-        <span className={`ta-badge ${st.swap ? 'on' : 'off'}`}>
-          <Icon name="refresh" />
-          Tausch {st.swap ? 'an' : 'aus'}
+  const matchStatus = (t: Team) => (filter === 'complete' ? !!t.leaderId : filter === 'open' ? !t.leaderId : true);
+  const base = mine.filter((t) => matchQ(t) && matchDept(t));
+  const pre = base.filter((t) => matchRules(t));
+  const list = pre.filter(matchStatus);
+  const withLead = pre.filter((t) => t.leaderId).length;
+  const ruleCount = (r: RuleDef, v: string) => base.filter((t) => matchStatus(t) && matchRules(t, r.key) && r.get(teamSettings(t)) === v).length;
+  const anyFilter = !!ql || deptFiltered || ruleOn.length > 0 || filter !== 'all';
+  const resetAll = () => {
+    setQ('');
+    setDeptPick(null);
+    setRules({});
+    setFilter('all');
+  };
+  const memberCount = (ts: Team[]) => new Set(ts.flatMap((t) => t.memberIds)).size;
+  const person = (id: string, label: string, color: string) => {
+    const p = data.staff.find((x) => x.id === id);
+    return p ? (
+      <span className="ad-ps">
+        <Avatar name={p.name} color={color} size={28} />
+        <span>
+          <b>{p.name}</b>
+          <small>{label}</small>
         </span>
-        {st.selfDuty !== 'none' && (
-          <span className="ta-badge on">
-            <Icon name="cal" />
-            Dienste: {lbl(st.selfDuty)}
-          </span>
-        )}
-        {st.selfStandby !== 'none' && (
-          <span className="ta-badge on">
-            <Icon name="moon" />
-            Bereitschaft: {lbl(st.selfStandby)}
-          </span>
-        )}
-      </>
+      </span>
+    ) : (
+      <span className="ad-ps empty">
+        <span className="ad-ph">
+          <Icon name="plus" />
+        </span>
+        <span>
+          <b>{label}</b>
+          <small>nicht vergeben</small>
+        </span>
+      </span>
     );
   };
   const card = (t: Team) => {
     const mem = data.staff.filter((p) => t.memberIds.includes(p.id));
     const color = teamColor(t);
-    const complete = !!t.leaderId;
+    const s = teamSettings(t);
+    const chips: { k: string; l: string; hit: boolean }[] = [];
+    for (const [k, f] of CARD_RULES) {
+      const l = f(s);
+      if (l) chips.push({ k, l, hit: !!rules[k] });
+    }
+    /* gefilterte Regeln, die nicht schon als Chip dastehen, zusätzlich zeigen */
+    for (const r of ruleOn) if (!chips.some((c) => c.k === r.key)) chips.push({ k: r.key, l: r.chip(rules[r.key]), hit: true });
     return (
       <button
         key={t.id}
         type="button"
-        className={`ta-card${dragTeam === t.id ? ' dragging' : ''}`}
+        className={`ad-card${t.leaderId ? '' : ' warn'}${dragTeam === t.id ? ' dragging' : ''}`}
         style={{ '--team': color } as CSSProperties}
         onClick={() => setOpenTeam(t.id)}
         draggable={canMove}
@@ -111,35 +155,56 @@ export function Administration() {
         }}
         title={canMove ? 'Klicken zum Öffnen · ziehen, um das Team einer anderen Abteilung zuzuordnen' : undefined}
       >
-        <span className="ta-card-top">
-          <span className="ta-mark">{mark(t.name)}</span>
-          <span className="ta-title">
+        <span className="ad-card-top">
+          <span className="ad-mark">{mark(t.name)}</span>
+          <span className="ad-title">
             <b>{t.name}</b>
             <small>
               {mem.length} {mem.length === 1 ? 'Mitglied' : 'Mitglieder'}
-              {deptOf(t) ? ` · ${deptOf(t)!.name}` : ''}
             </small>
           </span>
-          <span className={`team-status ${complete ? 'complete' : 'incomplete'}`}>{complete ? 'Vollständig' : 'Teamleitung fehlt'}</span>
         </span>
-        <span className="ta-people one">{person(t.leaderId, 'Teamleitung')}</span>
-        <span className="ta-badges">{badges(t)}</span>
-        <span className="ta-foot">
+        {t.leaderId ? (
+          <span className="ad-leads">
+            {person(t.leaderId, 'Teamleitung', color)}
+            {person(t.deputyId, 'Stellvertretung', color)}
+          </span>
+        ) : (
+          <span className="ad-missing">
+            <b>
+              <Icon name="alert" />
+              Teamleitung fehlt
+            </b>
+            <small>Ohne Teamleitung kann niemand Anträge in diesem Team genehmigen.</small>
+            {caps.settings && <span className="ad-fix">Teamleitung festlegen</span>}
+          </span>
+        )}
+        <span className="ad-rules">
+          {chips.length ? (
+            chips.map((c) => (
+              <span key={c.k} className={`ad-rc${c.hit ? ' hit' : ''}`}>
+                {c.l}
+              </span>
+            ))
+          ) : (
+            <span className="ad-rc off">Keine Regeln aktiv</span>
+          )}
+        </span>
+        <span className="ad-foot">
           <span className="avatar-stack">
-            {mem.slice(0, 7).map((p) => (
+            {mem.slice(0, 6).map((p) => (
               <Avatar key={p.id} name={p.name} color={color} size={26} />
             ))}
-            {mem.length > 7 && <span className="more">+{mem.length - 7}</span>}
+            {mem.length > 6 && <span className="more">+{mem.length - 6}</span>}
           </span>
-          <span className="ta-edit">
-            {caps.settings ? 'Bearbeiten' : 'Ansehen'}
+          <span className="ad-open">
+            {caps.settings ? 'Team öffnen' : 'Ansehen'}
             <Icon name="chev" />
           </span>
         </span>
       </button>
     );
   };
-  const grouped = depts.length > 0;
   /* Teams per Drag & Drop in eine Abteilung ziehen (nur wer Abteilungen verwalten darf) */
   const canMove = !!caps.dept && grouped;
   const dropProps = (key: string, deptId: string | null) =>
@@ -163,6 +228,106 @@ export function Administration() {
           },
         }
       : {};
+  const toggleClosed = (k: string) => setClosed((c) => (c.includes(k) ? c.filter((x) => x !== k) : [...c, k]));
+  const section = (key: string, d: Department | null) => {
+    const all = mine.filter((t) => (d ? d.teamIds.includes(t.id) : !deptOf(t)));
+    const ts = list.filter((t) => all.includes(t));
+    if (!ts.length && anyFilter && !(dragTeam && canMove)) return null;
+    const isClosed = closed.includes(key);
+    const head = d ? data.staff.find((p) => p.id === d.headId) : null;
+    const missing = ts.filter((t) => !t.leaderId).length;
+    const color = d?.color || 'var(--muted)';
+    const total = ts.reduce((n, t) => n + Math.max(1, t.memberIds.length), 0) || 1;
+    const sub = d ? (ts.length < all.length ? `Abteilung · ${ts.length} von ${all.length} Teams` : 'Abteilung') : ts.length < all.length ? `${ts.length} von ${all.length} Teams` : 'Diese Teams gehören noch zu keiner Abteilung';
+    return (
+      <section
+        key={key}
+        className={`ad-dept${d ? '' : ' none'}${isClosed ? ' closed' : ''}${dropOn === key ? ' drop-over' : ''}${dragTeam && (deptOf(data.teams.find((x) => x.id === dragTeam)!)?.id || 'none') !== key ? ' drop-ok' : ''}`}
+        style={{ '--dept': color } as CSSProperties}
+        {...dropProps(key, d ? d.id : null)}
+      >
+        <div className="ad-dhead">
+          <button type="button" className="ad-chev" aria-expanded={!isClosed} aria-label={isClosed ? 'Ausklappen' : 'Einklappen'} onClick={() => toggleClosed(key)}>
+            <Icon name="down" />
+          </button>
+          <span className="ad-dic">
+            <Icon name={d ? 'build' : 'users'} />
+          </span>
+          <button type="button" className="ad-dname" onClick={() => toggleClosed(key)}>
+            <b>{d ? d.name : 'Ohne Abteilung'}</b>
+            <small>{sub}</small>
+          </button>
+          {d ? (
+            <span className="ad-dlead">
+              {head ? <Avatar name={head.name} color={d.color} size={30} /> : <span className="ad-ph"><Icon name="user" /></span>}
+              <span>
+                <small>Abteilungsleitung</small>
+                <b className={head ? '' : 'muted'}>{head ? head.name : 'nicht besetzt'}</b>
+              </span>
+            </span>
+          ) : (
+            canMove && (
+              <span className="ad-dlead hint">
+                <span>
+                  <small>Keine Abteilungsleitung</small>
+                  <b>Team auf eine Abteilung ziehen, um es zuzuordnen</b>
+                </span>
+              </span>
+            )
+          )}
+          <span className="ad-kpi">
+            <span>
+              <b>{ts.length}</b>
+              {ts.length === 1 ? 'Team' : 'Teams'}
+            </span>
+            <span>
+              <b>{memberCount(ts)}</b>Mitglieder
+            </span>
+          </span>
+          <span className="ad-health">
+            <span className="ad-strip" aria-hidden="true">
+              {ts.map((t) => (
+                <i key={t.id} style={{ background: teamColor(t), flex: Math.max(1, t.memberIds.length) / total }} />
+              ))}
+            </span>
+            {ts.length > 0 && <span className={missing ? 'bad' : 'ok'}>{missing ? `${missing} ${missing === 1 ? 'Team' : 'Teams'} ohne Teamleitung` : 'Alle Teams haben eine Teamleitung'}</span>}
+          </span>
+          {d && (caps.create || caps.dept) && (
+            <span className="ad-dacts">
+              {caps.create && (
+                <button type="button" className="btn small" onClick={() => setCreate(d.id)}>
+                  <Icon name="plus" />
+                  Team
+                </button>
+              )}
+              {caps.dept && (
+                <button type="button" className="btn small" onClick={() => setDept(d)}>
+                  <Icon name="edit" />
+                  Bearbeiten
+                </button>
+              )}
+            </span>
+          )}
+        </div>
+        {!isClosed && (
+          <div className="ad-grid">
+            {ts.map(card)}
+            {d && caps.create && !anyFilter && (
+              <button type="button" className="ad-add" onClick={() => setCreate(d.id)}>
+                <Icon name="plus" />
+                Neues Team in {d.name}
+              </button>
+            )}
+            {!ts.length && !(d && caps.create && !anyFilter) && <div className="empty-note">Dieser Abteilung sind noch keine Teams zugeordnet.</div>}
+          </div>
+        )}
+      </section>
+    );
+  };
+  const sections = grouped ? [...depts.map((d) => section(d.id, d)), ...(showNone || (dragTeam && canMove && caps.all) ? [section('none', null)] : [])] : [];
+  const openKeys = grouped ? deptKeys : [];
+  const allClosed = openKeys.length > 0 && openKeys.every((k) => closed.includes(k));
+  const groupsOf = [...new Set(RULES.map((r) => r.group))];
   return (
     <>
       <Heading
@@ -176,7 +341,7 @@ export function Administration() {
               </button>
             )}
             {caps.create && (
-              <button className="btn primary" onClick={() => setCreate(true)}>
+              <button className="btn primary" onClick={() => setCreate('')}>
                 <Icon name="plus" />
                 Team anlegen
               </button>
@@ -184,110 +349,159 @@ export function Administration() {
           </>
         }
       />
-      <div className="stats ta-stats">
-        <div className="stat-card">
-          <div>
-            <div className="stat-label">{caps.all ? 'Teams' : 'Deine Teams'}</div>
-            <div className="stat-value">{mine.length}</div>
-            <div className="stat-note">
-              {members.size} Mitglieder{data.departments.length ? ` · ${data.departments.length} ${data.departments.length === 1 ? 'Abteilung' : 'Abteilungen'}` : ''}
-            </div>
-          </div>
-        </div>
-        <div className="stat-card">
-          <div>
-            <div className="stat-label">Teamleitung besetzt</div>
-            <div className="stat-value">
-              {withLead} / {mine.length}
-            </div>
-            <Meter pct={(withLead / mine.length) * 100} warn={withLead < mine.length} />
-          </div>
-        </div>
-        <div className="stat-card">
-          <div>
-            <div className="stat-label">Diensttausch aktiv</div>
-            <div className="stat-value">
-              {swapOn} / {mine.length}
-            </div>
-            <Meter pct={(swapOn / mine.length) * 100} />
-          </div>
-        </div>
-        <div className="stat-card">
-          <div>
-            <div className="stat-label">Selbst eintragen</div>
-            <div className="stat-value">{selfOn}</div>
-            <div className="stat-note">{selfOn === 1 ? 'Team erlaubt' : 'Teams erlauben'} eigene Einträge</div>
-          </div>
-        </div>
-      </div>
-      <div className="list-toolbar ta-toolbar">
+      <div className="ad-toolbar" ref={ddRef}>
         <label className="search-field">
           <Icon name="search" />
           <input type="search" placeholder="Team oder Person suchen …" value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
-        <div className="chip-row">
-          {(
-            [
-              ['all', `Alle · ${mine.length}`],
-              ['complete', `Vollständig · ${withLead}`],
-              ['open', `Teamleitung fehlt · ${mine.length - withLead}`],
-            ] as const
-          ).map(([k, l]) => (
-            <button key={k} type="button" className={`chip ${filter === k ? 'active' : ''}`} onClick={() => setFilter(k)}>
-              {l}
+        {grouped && deptKeys.length > 1 && (
+          <div className="ad-ddw">
+            <button type="button" className={`ad-ddbtn${deptFiltered ? ' act' : ''}`} aria-expanded={dd === 'dept'} onClick={() => setDd(dd === 'dept' ? '' : 'dept')}>
+              <Icon name="build" />
+              {!deptFiltered ? `Abteilung: alle (${deptKeys.length})` : picked.length === 1 ? `Abteilung: ${deptName(picked[0])}` : `Abteilung: ${picked.length} von ${deptKeys.length}`}
+              <Icon name="down" className="ad-caret" />
             </button>
-          ))}
+            {dd === 'dept' && (
+              <div className="dz-dd ad-dd" role="dialog" aria-label="Abteilungen auswählen">
+                <div className="dz-dd-head">
+                  <b>Abteilungen anzeigen</b>
+                  <button type="button" onClick={() => setDeptPick(null)}>
+                    Alle auswählen
+                  </button>
+                </div>
+                {deptKeys.map((k) => {
+                  const on = picked.includes(k);
+                  const d = depts.find((x) => x.id === k);
+                  const n = mine.filter((t) => (d ? d.teamIds.includes(t.id) : !deptOf(t))).length;
+                  return (
+                    <label key={k} className={`dz-dd-item${on ? ' on' : ''}`}>
+                      <input
+                        type="checkbox"
+                        checked={on}
+                        onChange={() => {
+                          const next = on ? picked.filter((x) => x !== k) : [...picked, k];
+                          setDeptPick(next.length ? next : null);
+                        }}
+                      />
+                      <i style={{ background: d?.color || 'var(--muted)' }} />
+                      <span>{deptName(k)}</span>
+                      <em>
+                        {n} {n === 1 ? 'Team' : 'Teams'}
+                      </em>
+                    </label>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+        <Segmented
+          value={filter}
+          onChange={setFilter}
+          options={[
+            ['all', `Alle ${pre.length}`],
+            ['complete', `Vollständig ${withLead}`],
+            ['open', `Teamleitung fehlt ${pre.length - withLead}`],
+          ]}
+        />
+        <div className="ad-ddw">
+          <button type="button" className={`ad-ddbtn${ruleOn.length ? ' act' : ''}`} aria-expanded={dd === 'rules'} onClick={() => setDd(dd === 'rules' ? '' : 'rules')}>
+            <Icon name="sliders" />
+            {ruleOn.length ? `Regeln (${ruleOn.length})` : 'Regeln'}
+            <Icon name="down" className="ad-caret" />
+          </button>
+          {dd === 'rules' && (
+            <div className="ad-rp" role="dialog" aria-label="Nach Regeln filtern">
+              <div className="ad-rp-head">
+                <b>Nach Regeln filtern</b>
+                <small>Es werden nur Teams gezeigt, die alle gewählten Regeln erfüllen. Die Zahl zeigt, wie viele Teams passen.</small>
+              </div>
+              <div className="ad-rp-body">
+                {groupsOf.map((g) => (
+                  <div key={g} className="ad-rp-group">
+                    <h5>{g}</h5>
+                    {RULES.filter((r) => r.group === g).map((r) => (
+                      <div key={r.key} className={`ad-rp-row${rules[r.key] ? ' act' : ''}`}>
+                        <span>
+                          <b>{r.label}</b>
+                          <small>{r.desc}</small>
+                        </span>
+                        <div className="ad-s3" role="group" aria-label={r.label}>
+                          <button type="button" className={!rules[r.key] ? 'on' : ''} onClick={() => setRules(({ [r.key]: _, ...rest }) => rest)}>
+                            Egal
+                          </button>
+                          {r.opts.map(([v, l]) => (
+                            <button key={v} type="button" className={rules[r.key] === v ? 'on' : ''} onClick={() => setRules((x) => ({ ...x, [r.key]: v }))}>
+                              {l}
+                              <em>{ruleCount(r, v)}</em>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+              <div className="ad-rp-foot">
+                <button type="button" className="ad-link" disabled={!ruleOn.length} onClick={() => setRules({})}>
+                  Regeln zurücksetzen
+                </button>
+                <span className="muted">{ruleOn.length === 1 ? '1 Regel aktiv' : `${ruleOn.length} Regeln aktiv`}</span>
+                <button type="button" className="btn primary" onClick={() => setDd('')}>
+                  {list.length === 1 ? '1 Team anzeigen' : `${list.length} Teams anzeigen`}
+                </button>
+              </div>
+            </div>
+          )}
         </div>
+        {grouped && (
+          <button type="button" className="ad-link ad-collapse" onClick={() => setClosed(allClosed ? [] : openKeys)}>
+            {allClosed ? 'Alle ausklappen' : 'Alle einklappen'}
+          </button>
+        )}
+      </div>
+      <div className="ad-active">
+        {deptFiltered || ruleOn.length || ql ? (
+          <>
+            <span>Gefiltert:</span>
+            {deptFiltered &&
+              picked.map((k) => (
+                <button key={k} type="button" className="ad-tag" onClick={() => setDeptPick(picked.filter((x) => x !== k).length ? picked.filter((x) => x !== k) : null)}>
+                  {deptName(k)}
+                  <span aria-label="entfernen">×</span>
+                </button>
+              ))}
+            {ruleOn.map((r) => (
+              <button key={r.key} type="button" className="ad-tag" onClick={() => setRules(({ [r.key]: _, ...rest }) => rest)}>
+                {r.chip(rules[r.key])}
+                <span aria-label="entfernen">×</span>
+              </button>
+            ))}
+            {ql && (
+              <button type="button" className="ad-tag" onClick={() => setQ('')}>
+                „{q}“<span aria-label="entfernen">×</span>
+              </button>
+            )}
+            <button type="button" className="ad-link" onClick={resetAll}>
+              Filter zurücksetzen
+            </button>
+          </>
+        ) : (
+          <span>
+            {memberCount(list)} Mitglieder in {list.length} {list.length === 1 ? 'Team' : 'Teams'}
+          </span>
+        )}
       </div>
       {grouped ? (
         <>
-          {depts.map((d) => {
-            const ts = list.filter((t) => d.teamIds.includes(t.id));
-            if (!ts.length && (q || filter !== 'all')) return null;
-            const head = data.staff.find((p) => p.id === d.headId);
-            return (
-              <section key={d.id} className={`dept-group${dropOn === d.id ? ' drop-over' : ''}${dragTeam && deptOf(data.teams.find((x) => x.id === dragTeam)!)?.id !== d.id ? ' drop-ok' : ''}`} style={{ '--dept': d.color } as CSSProperties} {...dropProps(d.id, d.id)}>
-                <div className="dept-head">
-                  <span className="dept-ic">
-                    <Icon name="build" />
-                  </span>
-                  <div className="dept-title">
-                    <b>{d.name}</b>
-                    <small>
-                      {d.teamIds.length} Teams · {new Set(data.teams.filter((t) => d.teamIds.includes(t.id)).flatMap((t) => t.memberIds)).size} Mitglieder
-                    </small>
-                  </div>
-                  <div className="dept-lead">
-                    {head ? <Avatar name={head.name} color={d.color} size={28} /> : <span className="pp-none">–</span>}
-                    <span>
-                      <small>Abteilungsleitung</small>
-                      <b className={head ? '' : 'muted'}>{head ? head.name : 'nicht besetzt'}</b>
-                    </span>
-                  </div>
-                  {caps.dept && (
-                    <button type="button" className="btn small" onClick={() => setDept(d)}>
-                      <Icon name="edit" />
-                      Bearbeiten
-                    </button>
-                  )}
-                </div>
-                <div className="ta-grid">{ts.length ? ts.map(card) : <div className="empty-note">Dieser Abteilung sind noch keine Teams zugeordnet.</div>}</div>
-              </section>
-            );
-          })}
-          {caps.all && (list.some((t) => !deptOf(t)) || (dragTeam && canMove)) && (
-            <section className={`dept-group dept-none${dropOn === 'none' ? ' drop-over' : ''}${dragTeam ? ' drop-ok' : ''}`} {...dropProps('none', null)}>
-              <div className="dept-head">
-                <span className="dept-ic">
-                  <Icon name="users" />
-                </span>
-                <div className="dept-title">
-                  <b>Ohne Abteilung</b>
-                  <small>{list.filter((t) => !deptOf(t)).length} Teams</small>
-                </div>
-              </div>
-              <div className="ta-grid">{list.filter((t) => !deptOf(t)).map(card)}</div>
-            </section>
+          {sections}
+          {anyFilter && !list.length && (
+            <div className="empty-note">
+              Keine Teams passen zu diesen Filtern.{' '}
+              <button type="button" className="ad-link" onClick={resetAll}>
+                Filter zurücksetzen
+              </button>
+            </div>
           )}
         </>
       ) : (
@@ -305,23 +519,32 @@ export function Administration() {
               </button>
             </div>
           )}
-          <div className="ta-grid">{list.length ? list.map(card) : <div className="empty-note">Keine Teams gefunden.</div>}</div>
+          <div className="ad-grid flat">{list.length ? list.map(card) : <div className="empty-note">Keine Teams gefunden.</div>}</div>
         </>
       )}
       {openTeam && mine.some((t) => t.id === openTeam) && <TeamEditor team={mine.find((t) => t.id === openTeam)!} onClose={() => setOpenTeam(null)} />}
       {dept && <DeptEditor dept={dept === 'new' ? null : dept} onClose={() => setDept(null)} />}
-      {create && <CreateTeam onClose={() => setCreate(false)} onCreated={(id) => { setCreate(false); setOpenTeam(id); }} />}
+      {create !== false && (
+        <CreateTeam
+          initialDept={create}
+          onClose={() => setCreate(false)}
+          onCreated={(id) => {
+            setCreate(false);
+            setOpenTeam(id);
+          }}
+        />
+      )}
     </>
   );
 }
 
-function CreateTeam({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
+function CreateTeam({ onClose, onCreated, initialDept = '' }: { onClose: () => void; onCreated: (id: string) => void; initialDept?: string }) {
   const { data, run, teamColor } = useApp();
   const others = data.teams.map((t) => ({ id: t.id, color: teamColor(t), name: t.name }));
   const swatches = freeTeamColors(others);
   const [name, setName] = useState('');
   const [color, setColor] = useState(swatches[0] || '#14a1a9');
-  const [dept, setDept] = useState('');
+  const [dept, setDept] = useState(initialDept);
   const dup = data.teams.some((t) => t.name.toLowerCase() === name.trim().toLowerCase());
   return (
     <Modal
