@@ -51,11 +51,31 @@ export function AppShell({ children }: { children: ReactNode }) {
     const SEL = '.dz-dd,.ad-rp';
     const fit = (el: HTMLElement) => {
       el.style.transform = '';
+      el.style.left = '';
+      el.style.right = '';
       const pad = 8;
-      const r = el.getBoundingClientRect();
+      /* Grenzen: der Inhaltsbereich neben der Seitenleiste (nie über die Seitenleiste legen) */
+      const main = document.querySelector<HTMLElement>('main.main');
+      const mb = main ? main.getBoundingClientRect() : null;
+      const minX = Math.max(pad, (mb?.left ?? 0) + pad);
+      const maxX = Math.min(window.innerWidth - pad, (mb?.right ?? window.innerWidth) - pad);
+      const fixed = getComputedStyle(el).position === 'fixed';
+      let r = el.getBoundingClientRect();
+      if (!fixed) {
+        /* zuerst an die Seite des Knopfs mit mehr Platz anlehnen */
+        if (r.left < minX) {
+          el.style.left = '0';
+          el.style.right = 'auto';
+          r = el.getBoundingClientRect();
+        } else if (r.right > maxX) {
+          el.style.left = 'auto';
+          el.style.right = '0';
+          r = el.getBoundingClientRect();
+        }
+      }
       let dx = 0;
-      if (r.right > window.innerWidth - pad) dx = window.innerWidth - pad - r.right;
-      if (r.left + dx < pad) dx = pad - r.left;
+      if (r.right > maxX) dx = maxX - r.right;
+      if (r.left + dx < minX) dx = minX - r.left;
       if (dx) el.style.transform = `translateX(${Math.round(dx)}px)`;
       /* zu hoch: scrollbarer Inhalt, damit die Knöpfe unten sichtbar bleiben */
       const body = el.querySelector<HTMLElement>('.ad-rp-body') || (el.classList.contains('dz-dd') ? el : null);
