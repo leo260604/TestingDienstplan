@@ -3417,7 +3417,7 @@ function MemberOrderDialog({ teamIds, onClose }: { teamIds: string[]; onClose: (
   return (
     <Modal
       title="Reihenfolge der Mitarbeiter"
-      sub="Nur für dich – so werden die Dienste im Dienstplan und die Zeilen in der Team-Ansicht sortiert."
+      sub="Nur für dich – so werden Dienste und Bereitschaften sowie die Zeilen in Team-Ansicht und Zeitleiste sortiert."
       icon="users"
       className="order-modal"
       onClose={onClose}
@@ -3494,7 +3494,7 @@ function MemberOrderDialog({ teamIds, onClose }: { teamIds: string[]; onClose: (
                   setDropIdx(null);
                 }}
               >
-                <span className="order-grip" aria-hidden="true">⋮⋮</span>
+                <span className="order-grip" aria-hidden="true">⋮</span>
                 <span className="order-n">{i + 1}</span>
                 <Avatar name={nameOf(id)} color={t ? teamColor(t) : undefined} size={26} />
                 <b>{nameOf(id)}</b>
