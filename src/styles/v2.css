@@ -2223,3 +2223,26 @@ body:not(.dark-mode) .cell-selected{outline-color:#000!important;background:colo
 .export-filter{align-items:start}
 .export-filter>.team-dd,.export-filter>.date-range,.export-filter>.export-member{margin:0!important}
 .export-filter .export-member .pp{margin:0}
+/* Export-Vorschau je Format: PDF-Seite, Excel-Tabelle, CSV-Text – mit Teamfarben */
+.xp-paper{position:relative;overflow:hidden}
+.xp-topbar{position:absolute;left:0;right:0;top:0;height:5px;background:var(--accent-color)}
+.xp-table th{background:#14A1A9;color:#fff}
+.xp-table tbody tr:nth-child(even) td{background:#f7fafb}
+.xp-team{display:inline-flex;align-items:center;gap:6px;padding:2px 8px 2px 6px;border-radius:6px;background:var(--tl);color:var(--td);font-weight:700}
+.xp-team i{width:7px;height:7px;border-radius:2px;background:var(--t)}
+.xp-xl{background:#fff;color:#1f2a2e;border-radius:8px;border:1px solid #d7dfe2;overflow:hidden;box-shadow:0 8px 26px rgb(0 0 0 / 18%)}
+.xp-xl-bar,.xp-csv-bar{display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:calc((12.5px) * var(--fs,1));font-weight:650;background:#eef3f1;border-bottom:1px solid #d7dfe2;color:#2b3a3f}
+.xp-xl-ic{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:4px;background:#1f7a46;color:#fff;font-size:11px;font-weight:800}
+.xp-xl-grid{border-collapse:collapse;width:100%;font-size:calc((12px) * var(--fs,1))}
+.xp-xl-grid th,.xp-xl-grid td{border:1px solid #e1e7ea;padding:4px 8px;white-space:nowrap}
+.xp-xl-grid th.cl{background:#f3f6f7;color:#6b7a83;font-weight:600;text-align:center}
+.xp-xl-grid .rn{background:#f3f6f7;color:#8a979d;text-align:center;width:28px;font-size:calc((11px) * var(--fs,1))}
+.xp-xl-grid tr.ttl td:not(.rn){font-size:calc((15px) * var(--fs,1));font-weight:800;border-color:transparent}
+.xp-xl-grid tr.sub td:not(.rn){color:#6b7a83;border-color:transparent}
+.xp-xl-grid tr.hd td:not(.rn){background:#14A1A9;color:#fff;font-weight:700}
+.xp-xl-grid tr.sum td:not(.rn){background:#eef2f4;font-weight:700}
+.xp-xl-grid .n{text-align:right;font-variant-numeric:tabular-nums}
+.xp-xl-team{display:block;margin:-4px -8px;padding:4px 8px;background:var(--tl);color:var(--td);font-weight:700}
+.xp-xl .xp-more{padding:8px 12px;margin:0}
+.xp-csv{background:#fff;border-radius:8px;border:1px solid #d7dfe2;overflow:hidden;box-shadow:0 8px 26px rgb(0 0 0 / 18%)}
+.xp-csv pre{margin:0;padding:12px 14px;max-height:420px;overflow:auto;font:calc((12px) * var(--fs,1))/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#24343a;white-space:pre}

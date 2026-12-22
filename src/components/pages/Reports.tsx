@@ -1,11 +1,12 @@
 'use client';
 /* Berichte / Export: Filter, Kennzahlen, Einträge-Tabelle, Export-Zentrale (PDF / Excel / CSV) */
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { useApp } from '../AppProvider';
 import { Avatar, DateField, Dot, FilterDropdown, Heading, Icon, Picker, TeamFilter } from '../ui';
 import { addDays, day, durationHours, isoDate, weekStart } from '@/lib/dates';
 import { isVariableStandby, kindLabel, netHours, tRange } from '@/lib/entries';
 import { exportReports, renderReport } from '@/lib/export/reports';
+import { setTeamColors, teamLight, teamDark } from '@/lib/export/formats';
 import { saveFile } from '@/lib/export/csv';
 import { canEdit, currentUserTeamNames } from '@/lib/access';
 import { exportAllowed, logExport } from '@/server/actions/account';
@@ -67,6 +68,8 @@ export function Reports() {
     const spec = rep.build(srcOf(id));
     if (!spec.rows.length) return toast('Keine Daten für diesen Bericht im gewählten Zeitraum.');
     const sub = `Zeitraum ${rangeText} · ${filterText} · ${spec.count.toLocaleString(f.locale)} ${rep.unit}`;
+    /* Teamfarben in PDF und Excel übernehmen */
+    setTeamColors(Object.fromEntries(data.teams.map((t) => [t.name, teamColor(t)])));
     const { blob, ext } = renderReport(spec, format, sub, rep.unit, user.name);
     const size = saveFile(`${spec.file}-${from || 'alle'}_${to || ''}.${ext}`, blob);
     await logExport({ report: rep.title, format, rows: spec.rows.length, status: spec.rows.length > 1000 ? 'Groß (>1.000 Zeilen)' : 'Erfolgreich', range: rangeText, size });
@@ -453,37 +456,139 @@ export function Reports() {
                       </span>
                     </div>
                     {spec && spec.rows.length ? (
-                      <div className="xp-paper">
-                        <h3>{spec.title}</h3>
-                        <div className="xp-meta">
-                          Zeitraum {rangeText} · {filterText} · erstellt am {f.fmtIsoDate(isoDate(new Date()))} von {user.name}
-                        </div>
-                        <div className="xp-table-wrap">
-                          <table className="xp-table">
-                            <thead>
-                              <tr>
-                                {spec.head.map((h, i) => (
-                                  <th key={i} className={spec.numCols?.includes(i) || spec.intCols?.includes(i) ? 'n' : ''}>
-                                    {h}
-                                  </th>
-                                ))}
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {spec.rows.slice(0, MAX).map((row, ri) => (
-                                <tr key={ri}>
-                                  {row.map((v, ci) => (
-                                    <td key={ci} className={spec.numCols?.includes(ci) || spec.intCols?.includes(ci) ? 'n' : ''}>
-                                      {cell(v)}
-                                    </td>
+                      (() => {
+                        const tcol = spec.head.findIndex((h) => String(h) === 'Team');
+                        const isNum = (i: number) => !!(spec.numCols?.includes(i) || spec.intCols?.includes(i));
+                        const hexOf = (v: unknown) => {
+                          const c = teamColor(String(v));
+                          return tcol >= 0 && /^#?[0-9a-f]{6}$/i.test(c || '') && data.teams.some((t) => t.name === String(v)) ? c.replace('#', '') : '';
+                        };
+                        const teamCell = (v: unknown, xl = false) => {
+                          const h = hexOf(v);
+                          if (!h) return cell(v);
+                          return (
+                            <span className={xl ? 'xp-xl-team' : 'xp-team'} style={{ '--t': '#' + h, '--tl': '#' + teamLight(h), '--td': '#' + teamDark(h) } as CSSProperties}>
+                              {!xl && <i />}
+                              {cell(v)}
+                            </span>
+                          );
+                        };
+                        const sums = spec.sumCols && spec.sumCols.length ? spec.head.map((_, i) => (spec.sumCols!.includes(i) ? spec.rows.reduce((t, r) => t + (typeof r[i] === 'number' ? (r[i] as number) : 0), 0) : null)) : null;
+                        const rows = spec.rows.slice(0, MAX);
+                        if (fmt === 'CSV')
+                          return (
+                            <div className="xp-csv">
+                              <div className="xp-csv-bar">
+                                <Icon name="file" />
+                                {spec.file}.csv
+                              </div>
+                              <pre>
+                                {[spec.head, ...rows].map((r) => r.map((v) => { const t = String(v ?? ''); return /[;"\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; }).join(';')).join('\n')}
+                                {spec.rows.length > MAX ? `\n… ${(spec.rows.length - MAX).toLocaleString(f.locale)} weitere Zeilen` : ''}
+                              </pre>
+                            </div>
+                          );
+                        if (fmt === 'XLSX') {
+                          const letter = (i: number) => String.fromCharCode(65 + (i % 26));
+                          return (
+                            <div className="xp-xl">
+                              <div className="xp-xl-bar">
+                                <span className="xp-xl-ic">X</span>
+                                {spec.file}.xlsx
+                              </div>
+                              <div className="xp-table-wrap">
+                                <table className="xp-xl-grid">
+                                  <thead>
+                                    <tr>
+                                      <th className="rn" />
+                                      {spec.head.map((_, i) => (
+                                        <th key={i} className="cl">
+                                          {letter(i)}
+                                        </th>
+                                      ))}
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    <tr className="ttl">
+                                      <td className="rn">1</td>
+                                      <td colSpan={spec.head.length}>{spec.title}</td>
+                                    </tr>
+                                    <tr className="sub">
+                                      <td className="rn">2</td>
+                                      <td colSpan={spec.head.length}>
+                                        Zeitraum {rangeText} · {filterText}
+                                      </td>
+                                    </tr>
+                                    <tr className="hd">
+                                      <td className="rn">4</td>
+                                      {spec.head.map((h, i) => (
+                                        <td key={i} className={isNum(i) ? 'n' : ''}>
+                                          {h}
+                                        </td>
+                                      ))}
+                                    </tr>
+                                    {rows.map((row, ri) => (
+                                      <tr key={ri}>
+                                        <td className="rn">{ri + 5}</td>
+                                        {row.map((v, ci) => (
+                                          <td key={ci} className={isNum(ci) ? 'n' : ''}>
+                                            {ci === tcol ? teamCell(v, true) : cell(v)}
+                                          </td>
+                                        ))}
+                                      </tr>
+                                    ))}
+                                    {sums && spec.rows.length <= MAX && (
+                                      <tr className="sum">
+                                        <td className="rn">{rows.length + 5}</td>
+                                        {sums.map((v, i) => (
+                                          <td key={i} className={isNum(i) ? 'n' : ''}>
+                                            {i === 0 ? 'Gesamt' : v === null ? '' : cell(v)}
+                                          </td>
+                                        ))}
+                                      </tr>
+                                    )}
+                                  </tbody>
+                                </table>
+                              </div>
+                              {spec.rows.length > MAX && <div className="xp-more">… und {(spec.rows.length - MAX).toLocaleString(f.locale)} weitere Zeilen, Summenzeile am Ende</div>}
+                            </div>
+                          );
+                        }
+                        return (
+                          <div className="xp-paper">
+                            <div className="xp-topbar" />
+                            <h3>{spec.title}</h3>
+                            <div className="xp-meta">
+                              Zeitraum {rangeText} · {filterText} · erstellt am {f.fmtIsoDate(isoDate(new Date()))} von {user.name}
+                            </div>
+                            <div className="xp-table-wrap">
+                              <table className="xp-table">
+                                <thead>
+                                  <tr>
+                                    {spec.head.map((h, i) => (
+                                      <th key={i} className={isNum(i) ? 'n' : ''}>
+                                        {h}
+                                      </th>
+                                    ))}
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {rows.map((row, ri) => (
+                                    <tr key={ri}>
+                                      {row.map((v, ci) => (
+                                        <td key={ci} className={isNum(ci) ? 'n' : ''}>
+                                          {ci === tcol ? teamCell(v) : cell(v)}
+                                        </td>
+                                      ))}
+                                    </tr>
                                   ))}
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                        {spec.rows.length > MAX && <div className="xp-more">… und {(spec.rows.length - MAX).toLocaleString(f.locale)} weitere Zeilen in der Datei</div>}
-                      </div>
+                                </tbody>
+                              </table>
+                            </div>
+                            {spec.rows.length > MAX && <div className="xp-more">… und {(spec.rows.length - MAX).toLocaleString(f.locale)} weitere Zeilen in der Datei</div>}
+                          </div>
+                        );
+                      })()
                     ) : (
                       <div className="empty-note">Für diesen Bericht gibt es mit diesen Filtern keine Daten. Geh zurück und ändere Zeitraum oder Teams.</div>
                     )}
