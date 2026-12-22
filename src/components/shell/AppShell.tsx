@@ -46,6 +46,40 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const page = pageFromPath(pathname) || 'Dashboard';
+  /* Aufklapp-Menüs (Filter, Regeln, Auswahlen) immer vollständig im sichtbaren Bereich halten */
+  useEffect(() => {
+    const SEL = '.dz-dd,.ad-rp';
+    const fit = (el: HTMLElement) => {
+      el.style.transform = '';
+      const pad = 8;
+      const r = el.getBoundingClientRect();
+      let dx = 0;
+      if (r.right > window.innerWidth - pad) dx = window.innerWidth - pad - r.right;
+      if (r.left + dx < pad) dx = pad - r.left;
+      if (dx) el.style.transform = `translateX(${Math.round(dx)}px)`;
+      /* zu hoch: scrollbarer Inhalt, damit die Knöpfe unten sichtbar bleiben */
+      const body = el.querySelector<HTMLElement>('.ad-rp-body') || (el.classList.contains('dz-dd') ? el : null);
+      if (body) {
+        body.style.maxHeight = '';
+        const r2 = el.getBoundingClientRect();
+        const over = r2.bottom - (window.innerHeight - pad);
+        if (over > 0) body.style.maxHeight = `${Math.max(180, body.getBoundingClientRect().height - over)}px`;
+      }
+    };
+    const scan = (n: Node) => {
+      if (!(n instanceof HTMLElement)) return;
+      if (n.matches(SEL)) fit(n);
+      n.querySelectorAll<HTMLElement>(SEL).forEach(fit);
+    };
+    const mo = new MutationObserver((list) => list.forEach((m) => m.addedNodes.forEach(scan)));
+    mo.observe(document.body, { childList: true, subtree: true });
+    const onResize = () => document.querySelectorAll<HTMLElement>(SEL).forEach(fit);
+    window.addEventListener('resize', onResize);
+    return () => {
+      mo.disconnect();
+      window.removeEventListener('resize', onResize);
+    };
+  }, []);
   /* „Zurück“ in den Einstellungen führt zur Seite, von der man gekommen ist */
   const [backTo, setBackTo] = useState<{ path: string; page: Page }>({ path: '/dashboard', page: 'Dashboard' });
   useEffect(() => {
