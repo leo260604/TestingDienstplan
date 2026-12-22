@@ -197,6 +197,8 @@ export function Calendar({ area }: { area: Area }) {
   }, [area]);
 
   const view = st?.view && views.includes(st.view) ? st.view : 'Woche';
+  /* Notizen & Teamnotizen: im Dienstplan und in der Bereitschaft (Woche, Monat – nicht Tag und Zeitleiste) */
+  const notesOn = isDuty || (view !== 'Zeitleiste' && view !== 'Tag');
   const cur = useMemo(() => (st?.date ? day(st.date) : day(isoDate(new Date()))), [st?.date]);
   const calTeams = st?.teams || [];
   const member = st?.member || 'Alle Mitarbeiter';
@@ -237,11 +239,11 @@ export function Calendar({ area }: { area: Area }) {
   const visible = useMemo(
     () =>
       data.entries.filter((a) => {
-        const kindOk = !isDuty ? a.kind === 'Bereitschaft' : a.kind === 'Dienstplan' || a.kind === 'Arbeitsort' || a.kind === 'Notiz' || (a.kind === 'Bereitschaft' && canSeeStandbyInDutyPlan(ctx, a));
+        const kindOk = !isDuty ? a.kind === 'Bereitschaft' || (a.kind === 'Notiz' && notesOn) : a.kind === 'Dienstplan' || a.kind === 'Arbeitsort' || a.kind === 'Notiz' || (a.kind === 'Bereitschaft' && canSeeStandbyInDutyPlan(ctx, a));
         return kindOk && teamOk(a.team) && (member === 'Alle Mitarbeiter' || a.employee === member) && (!onlyConflicts || conflicts.has(a.id)) && !wp.merged(a);
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data.entries, isDuty, calTeams, member, onlyConflicts, conflicts, wp, ctx],
+    [data.entries, isDuty, notesOn, calTeams, member, onlyConflicts, conflicts, wp, ctx],
   );
   const byDate = useMemo(() => {
     const m: Record<string, Entry[]> = {};
@@ -266,13 +268,13 @@ export function Calendar({ area }: { area: Area }) {
       // Notizen stehen im festen Notizbereich des Tages (notesStrip), nicht zwischen den Diensten
       const list: Item[] = (byDate[date] || []).filter((a) => a.kind !== 'Notiz');
       const isNg = (a: Item) => (a.kind === 'NotizGruppe' ? 1 : 0);
-      if (isDuty) {
+      {
+        /* Reihenfolge der Mitarbeiter gilt im Dienstplan und in der Bereitschaft */
         const rk = (e: string) => (rankMap.has(e) ? rankMap.get(e)! : 1e6);
         return list.sort((a, b) => isNg(a) - isNg(b) || rk(a.employee) - rk(b.employee) || a.employee.localeCompare(b.employee) || (a.kind === 'Bereitschaft' ? 1 : 0) - (b.kind === 'Bereitschaft' ? 1 : 0) || ((a as Entry).start || '').localeCompare((b as Entry).start || ''));
       }
-      return list.sort((a, b) => isNg(a) - isNg(b) || ((a as Entry).start || '').localeCompare((b as Entry).start || ''));
     },
-    [byDate, isDuty, rankMap],
+    [byDate, rankMap],
   );
 
   /* ---------- Rechte & Aktionen ---------- */
@@ -582,10 +584,10 @@ export function Calendar({ area }: { area: Area }) {
      Ohne Dienst stehen sie im Notizbereich des Tages; Teamnotizen bleiben immer dort. */
   /* Notiz hängt am Dienst; in Team- und Wochenansicht ohne Dienst am Büro/Homeoffice-Eintrag (sieht dann aus wie ein Dienst) */
   const noteHostOf = (emp: string, date: string) =>
-    (byDate[date] || []).find((a) => a.employee === emp && a.kind === 'Dienstplan' && !a.isAbsence) || (view === 'Team' || view === 'Woche' ? (byDate[date] || []).find((a) => a.employee === emp && a.kind === 'Arbeitsort') : undefined);
+    (byDate[date] || []).find((a) => a.employee === emp && a.kind === (isDuty ? 'Dienstplan' : 'Bereitschaft') && !a.isAbsence) || (isDuty && (view === 'Team' || view === 'Woche') ? (byDate[date] || []).find((a) => a.employee === emp && a.kind === 'Arbeitsort') : undefined);
   const notesOf = (emp: string, date: string) => (byDate[date] || []).filter((a) => a.kind === 'Notiz' && a.employee === emp);
   const cardNotes = (a: Entry, cls = '') => {
-    if (!isDuty || onlyConflicts || (a.kind !== 'Dienstplan' && a.kind !== 'Arbeitsort') || a.isAbsence || noteHostOf(a.employee, a.date)?.id !== a.id) return null;
+    if (!notesOn || onlyConflicts || (a.kind !== 'Dienstplan' && a.kind !== 'Arbeitsort' && a.kind !== 'Bereitschaft') || a.isAbsence || noteHostOf(a.employee, a.date)?.id !== a.id) return null;
     const ns = notesOf(a.employee, a.date);
     if (!ns.length) return null;
     const k = noteKey(a);
@@ -608,7 +610,7 @@ export function Calendar({ area }: { area: Area }) {
     );
   };
   const notesStrip = (date: string, opt: { emp?: string; team?: boolean; personal?: boolean; cls?: string } = {}) => {
-    if (!isDuty || onlyConflicts) return null;
+    if (!notesOn || onlyConflicts) return null;
     const tns = opt.team ? data.teamNotes.filter((x) => x.date === date && tnShown.has(x.team)) : [];
     const groups: { emp: string; notes: Entry[] }[] = [];
     if (opt.personal !== false)
@@ -733,7 +735,7 @@ export function Calendar({ area }: { area: Area }) {
     const items: MenuItem[] = [];
     /* Urlaub zur Freigabe: Teamleitung/Stellvertretung bestätigt oder lehnt ab */
     if (a.approval === 'pending' && canDecideVacation(ctx, a.team, a.employee)) items.push({ label: `${a.shift} freigeben …`, icon: 'check', run: () => setDlg({ t: 'vacation', id: a.id }) });
-    if (isDuty && canNoteFor(ctx, a.employee)) items.push({ label: 'Notiz hinzufügen', icon: 'chat', run: () => setDlg({ t: 'note', date: a.date, forWho: a.employee }) });
+    if (notesOn && canNoteFor(ctx, a.employee)) items.push({ label: 'Notiz hinzufügen', icon: 'chat', run: () => setDlg({ t: 'note', date: a.date, forWho: a.employee }) });
     if (!a.isAbsence && a.kind !== 'Arbeitsort' && canEditEntry(ctx, a.team, a.employee, areaOf(a)) && (a.kind === 'Bereitschaft') === !isDuty) items.push({ label: 'Bearbeiten', icon: 'edit', run: () => setDlg({ t: 'duty', preset: { edit: a } }) });
     if (canSwapDuty(ctx, a)) items.push({ label: 'Dienst tauschen', icon: 'refresh', run: () => shell.openSwapRequest(a.id) });
     if (w && canSetWorkplaceFor(ctx, w.employee)) {
@@ -836,7 +838,7 @@ export function Calendar({ area }: { area: Area }) {
           <span className={`ca-wp ${a.shift === 'Homeoffice' ? 'is-home' : 'is-office'}`} aria-label={`Arbeitsort: ${a.shift}`}>
             <Icon name={a.shift === 'Homeoffice' ? 'home' : 'work'} />
           </span>
-        ) : isDuty && !a.isAbsence && ((a.start && a.end) || isVariableStandby(a)) ? (
+        ) : (isDuty || (a.kind === 'Bereitschaft' && view !== 'Zeitleiste')) && !a.isAbsence && ((a.start && a.end) || isVariableStandby(a)) ? (
           /* Nur das Kürzel – Dienstname und Dienstzeit beim Darüberfahren */
           <span className="ca-shift ca-shift-row ca-code-only">
             {code ? codeView(code) : <span className="ca-shift-name">{a.shift}</span>}
@@ -887,7 +889,7 @@ export function Calendar({ area }: { area: Area }) {
 
   /* Handy-Listen: Notiztext direkt im Dienst lesbar (nicht nur das Symbol); Tippen öffnet die Notizen */
   const agendaNoteText = (a: Entry) => {
-    if (!isDuty || onlyConflicts || (a.kind !== 'Dienstplan' && a.kind !== 'Arbeitsort') || a.isAbsence || noteHostOf(a.employee, a.date)?.id !== a.id) return null;
+    if (!notesOn || onlyConflicts || (a.kind !== 'Dienstplan' && a.kind !== 'Arbeitsort' && a.kind !== 'Bereitschaft') || a.isAbsence || noteHostOf(a.employee, a.date)?.id !== a.id) return null;
     const ns = notesOf(a.employee, a.date);
     if (!ns.length) return null;
     return (
@@ -1636,7 +1638,7 @@ export function Calendar({ area }: { area: Area }) {
     const selected = mobileDate && dates.includes(mobileDate) ? mobileDate : dates.includes(isoDate(cur)) ? isoDate(cur) : dates[0];
     body = (
       <>
-        <div key="week-grid" className={`week-grid compact-week cal-cols mobile-hide-calendar${isDuty && !onlyConflicts ? ' has-tn-row' : ''}`} style={{ '--cols': n } as CSSProperties}>
+        <div key="week-grid" className={`week-grid compact-week cal-cols mobile-hide-calendar${notesOn && !onlyConflicts ? ' has-tn-row' : ''}`} style={{ '--cols': n } as CSSProperties}>
           {dates.map((date, i) => (
             <div key={'h' + date} className={`day-head ${date === today ? 'today' : ''}${holCls(date)}${wkCls(date)}`} data-calendar-day={date} onContextMenu={(e) => cellCtx(e, date)}>
               {W[i]}
@@ -1647,7 +1649,7 @@ export function Calendar({ area }: { area: Area }) {
             </div>
           ))}
           {/* Eigene, fixe Zeile für Teamnotizen (auch wenn leer – „+ Notiz“ erscheint beim Darüberfahren) */}
-          {isDuty &&
+          {notesOn &&
             !onlyConflicts &&
             dates.map((date) => (
               <div key={'tn' + date} className={`week-tn-cell ${date === today ? 'today' : ''}${holCls(date)}${wkCls(date)}`} data-calendar-day={date} onContextMenu={(e) => cellCtx(e, date)}>
@@ -1685,7 +1687,7 @@ export function Calendar({ area }: { area: Area }) {
       if ((x.getDay() + 6) % 7 < n) monthDays.push(isoDate(x));
     }
     const monthKey = isoDate(first).slice(0, 7);
-    const teamMonth = isDuty && prefs.monthLayout === 'team';
+    const teamMonth = prefs.monthLayout === 'team';
     const selected = mobileDate && mobileDate.startsWith(monthKey) ? mobileDate : isoDate(cur);
     body = (
       <>
@@ -1924,6 +1926,7 @@ export function Calendar({ area }: { area: Area }) {
     if (features.rotationStandby !== false && canManageAny && data.standbyTimes.length)
       actions.push({ id: 'auto-rotation', label: 'Rotation automatisch planen', icon: 'spark', desc: 'Bereitschaften im Wechsel automatisch verteilen', run: () => setDlg({ t: 'rotStandby' }) });
     if (canManageAny) actions.push({ id: 'week-templates', label: 'Wochenvorlagen', icon: 'copy', desc: 'Musterwoche speichern & auf andere Wochen anwenden', run: () => setDlg({ t: 'templates' }) });
+    actions.push({ id: 'member-order', label: 'Reihenfolge der Mitarbeiter', icon: 'users', desc: 'Selbst festlegen, in welcher Reihenfolge die Bereitschaften angezeigt werden', run: () => setDlg({ t: 'order' }) });
     if (canAdd) actions.push({ id: 'add', label: 'Bereitschaft einteilen', icon: 'plus', desc: 'Neue Bereitschaft einteilen', primary: true, run: () => setDlg({ t: 'duty', preset: { date: isoDate(new Date()) } }) });
   }
   /* „Aktionen“: am PC Dropdown unter dem Button (ohne Hauptaktion), am Handy Bottom-Sheet */
@@ -2116,7 +2119,7 @@ export function Calendar({ area }: { area: Area }) {
       grid.style.gridTemplateRows = 'auto ' + weeks.map((w) => `minmax(${w.hdr + w.n * (rowH + 2)}px,1fr)`).join(' ');
       return;
     }
-    const fillView = (view === 'Woche' || (view === 'Monat' && !(isDuty && prefs.monthLayout === 'team'))) && !prefs.expandedMonthView;
+    const fillView = (view === 'Woche' || (view === 'Monat' && prefs.monthLayout !== 'team')) && !prefs.expandedMonthView;
     if (!card || !fillView || window.innerWidth < 901) {
       body.classList.remove('cal-fit', 'cal-one-team');
       fitRef.current = { key: '', guard: 0 };
@@ -2434,7 +2437,7 @@ export function Calendar({ area }: { area: Area }) {
       {dlg?.t === 'rotDuty' && <DutyRotationDialog current={cur} preTeams={calTeams} onClose={() => setDlg(null)} />}
       {dlg?.t === 'order' && <MemberOrderDialog teamIds={shownTeams.map((t) => t.id)} onClose={() => setDlg(null)} />}
       {dlg?.t === 'templates' && <WeekTemplatesDialog area={area} current={cur} preTeams={calTeams} onClose={() => setDlg(null)} />}
-      {isDuty && <NoteTip />}
+      {notesOn && <NoteTip />}
       {dlg?.t === 'notes' && <NotesPopup k={dlg.k} onClose={() => setDlg(null)} onEdit={(nn) => setDlg({ t: 'note', note: nn })} onAdd={(emp, date) => setDlg({ t: 'note', date, forWho: emp })} />}
       {dlg?.t === 'note' && <NoteDialog note={dlg.note} date={dlg.date} forWho={dlg.forWho} onClose={() => setDlg(null)} />}
       {dlg?.t === 'teamNotes' && <TeamNotesPopup date={dlg.date} shown={tnShown} onClose={() => setDlg(null)} onEdit={(nn) => setDlg({ t: 'teamNote', note: nn })} onAdd={() => setDlg({ t: 'teamNote', date: dlg.date })} />}
@@ -2631,6 +2634,8 @@ function TeamMatrix(props: {
     const all = orderedMembers(t, data.staff, prefs.memberOrder[t.id]);
     let members = member === 'Alle Mitarbeiter' ? all : all.filter((p) => p.name === member);
     if (onlyConflicts) members = members.filter((p) => dates.some((d) => dayEntries(d).some((a) => a.employee === p.name)));
+    /* Zeitleiste (Bereitschaft): nur Mitarbeiter, die im Zeitraum wirklich Bereitschaft haben – kürzer und übersichtlicher */
+    if (!isDuty && !props.monthMode) members = members.filter((p) => dates.some((d) => data.entries.some((a) => a.kind === 'Bereitschaft' && a.employee === p.name && a.team === t.name && a.date === d)));
     if (!members.length) return;
     const color = teamColor(t),
       manage = canManageTeam(ctx, t.name) && canEdit(ctx, editArea);
