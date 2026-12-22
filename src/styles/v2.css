@@ -2185,3 +2185,41 @@ body:not(.dark-mode) .cell-selected{outline-color:#000!important;background:colo
 .dz-dd-item span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dz-dd-item em{font-style:normal;font-size:calc((11.5px) * var(--fs,1));color:var(--muted);font-weight:700}
 .dz-dd-item:not(.on) span{color:var(--muted)}
+/* ===== Export-Popup: Schritt 1 Auswahl & Filter, Schritt 2 Vorschau mit Download ===== */
+.export-modal{width:min(780px,100%)}
+.export-head .export-steps{display:flex;gap:6px;margin-left:auto;margin-right:6px}
+.export-steps span{font-size:calc((12px) * var(--fs,1));font-weight:700;padding:4px 10px;border-radius:999px;background:var(--surface-2);color:var(--muted);white-space:nowrap}
+.export-steps span.on{background:var(--accent-color);color:#fff}
+.export-list.export-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.export-grid .export-opt-count{grid-column:2;justify-self:start}
+.export-filter{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:stretch}
+.export-filter .date-range{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:4px 10px;background:var(--surface)}
+.export-filter .team-dd,.export-filter .export-member{min-width:0}
+.export-presets{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 16px}
+.export-actions{display:flex;align-items:center;gap:10px}
+.export-actions .export-info{margin-right:auto;color:var(--muted);font-size:calc((13px) * var(--fs,1))}
+.export-actions .btn .ic-back{transform:rotate(180deg)}
+.export-preview .xp-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;color:var(--muted);font-size:calc((12.5px) * var(--fs,1))}
+.export-preview .xp-head b{color:var(--ink)}
+.xp-paper{background:#fff;color:#16242a;border-radius:8px;padding:22px 24px;box-shadow:0 8px 26px rgb(0 0 0 / 18%);border:1px solid #e3eaec}
+.xp-paper h3{margin:0 0 2px;font-size:calc((16px) * var(--fs,1))}
+.xp-meta{color:#6f8086;font-size:calc((12px) * var(--fs,1));margin-bottom:14px}
+.xp-table-wrap{overflow-x:auto}
+.xp-table{width:100%;border-collapse:collapse;font-size:calc((12px) * var(--fs,1))}
+.xp-table th{background:#eef5f6;color:#3c5258;text-align:left;padding:6px 8px;font-weight:700;white-space:nowrap}
+.xp-table td{padding:6px 8px;border-bottom:1px solid #e8eef0;white-space:nowrap}
+.xp-table .n{text-align:right;font-variant-numeric:tabular-nums}
+.xp-more{margin-top:10px;color:#6f8086;font-size:calc((12px) * var(--fs,1))}
+@media(max-width:700px){.export-list.export-grid,.export-filter{grid-template-columns:minmax(0,1fr)}.export-head .export-steps{display:none}}
+.export-filter .team-dd{display:flex}
+.export-filter .team-dd-btn{width:100%;height:100%;min-height:42px;justify-content:flex-start;border-radius:10px}
+.export-filter .team-dd-btn .team-dd-caret{margin-left:auto}
+.export-filter .export-member .pp-btn{min-height:42px}
+.export-filter .date-range{min-height:44px}
+.export-filter .team-dd-btn,.export-filter .export-member .pp-btn{min-height:44px;height:44px}
+.export-filter .export-member .pp-btn .pp-none{display:none}
+.export-filter .team-dd{align-self:stretch;align-items:stretch;height:44px}
+.export-filter .team-dd-btn{margin:0!important;box-sizing:border-box}
+.export-filter{align-items:start}
+.export-filter>.team-dd,.export-filter>.date-range,.export-filter>.export-member{margin:0!important}
+.export-filter .export-member .pp{margin:0}

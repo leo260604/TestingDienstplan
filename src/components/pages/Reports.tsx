@@ -2,7 +2,7 @@
 /* Berichte / Export: Filter, Kennzahlen, Einträge-Tabelle, Export-Zentrale (PDF / Excel / CSV) */
 import { useMemo, useState } from 'react';
 import { useApp } from '../AppProvider';
-import { Avatar, DateField, Dot, FilterDropdown, Heading, Icon, TeamFilter } from '../ui';
+import { Avatar, DateField, Dot, FilterDropdown, Heading, Icon, Picker, TeamFilter } from '../ui';
 import { addDays, day, durationHours, isoDate, weekStart } from '@/lib/dates';
 import { isVariableStandby, kindLabel, netHours, tRange } from '@/lib/entries';
 import { exportReports, renderReport } from '@/lib/export/reports';
@@ -24,7 +24,8 @@ export function Reports() {
   const [kinds, setKinds] = useState(KINDS);
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [page, setPage] = useState(0);
-  const [exp, setExp] = useState<{ rep: string } | null>(null);
+  /* Export-Popup: Schritt 1 = Auswahl & Filter, Schritt 2 = Vorschau mit Download */
+  const [exp, setExp] = useState<{ rep: string; step?: 1 | 2 } | null>(null);
   const [fmt, setFmt] = useState<Fmt>('PDF');
 
   const allTeamsRole = ['Admin', 'Abteilungsleiter', 'Lohnverrechnung'].includes(user.role);
@@ -347,69 +348,180 @@ export function Reports() {
                 <Icon name="download" />
               </span>
               <div>
-                <h2 id="export-title">Exportieren</h2>
+                <h2 id="export-title">{exp.step === 2 ? `Vorschau: ${reports.find((r) => r.id === exp.rep)?.title || ''}` : 'Exportieren'}</h2>
                 <small>
                   Zeitraum {rangeText} · {filterText}
                 </small>
               </div>
-              <button type="button" className="icon-btn" aria-label="Schließen" onClick={() => setExp(null)}>
+              <span className="export-steps" aria-hidden="true">
+                <span className={exp.step !== 2 ? 'on' : ''}>1 Auswahl</span>
+                <span className={exp.step === 2 ? 'on' : ''}>2 Vorschau</span>
+              </span>
+                            <button type="button" className="icon-btn" aria-label="Schließen" onClick={() => setExp(null)}>
                 ×
               </button>
             </div>
-            <div className="export-body">
-              <div className="export-label">Was möchtest du exportieren?</div>
-              <div className="export-list" role="radiogroup">
-                {reports
-                  .filter((r) => r.id !== 'selection' || sel.size)
-                  .map((r) => {
-                    const cnt = r.build(srcOf(r.id)).count;
-                    return (
-                      <button key={r.id} type="button" role="radio" aria-checked={exp.rep === r.id} className={`export-opt ${exp.rep === r.id ? 'on' : ''}`} data-empty={cnt ? undefined : '1'} onClick={() => setExp({ rep: r.id })}>
-                        <span className={`export-opt-ic tone-${r.id}`}>
-                          <Icon name={r.icon} />
-                        </span>
-                        <span className="export-opt-text">
-                          <b>{r.title}</b>
-                          <small>{r.sub}</small>
-                        </span>
-                        <span className="export-opt-count">
-                          {cnt.toLocaleString(f.locale)} {r.unit}
-                        </span>
-                      </button>
-                    );
-                  })}
-              </div>
-              <div className="export-label">Format</div>
-              <div className="export-formats" role="radiogroup">
-                {(
-                  [
-                    ['PDF', 'PDF', 'file', 'Zum Lesen & Drucken'],
-                    ['XLSX', 'Excel', 'grid', 'Formatiert, mit Summen'],
-                    ['CSV', 'CSV', 'download', 'Rohdaten für Importe'],
-                  ] as const
-                ).map(([v, l, ic, s]) => (
-                  <button key={v} type="button" role="radio" aria-checked={fmt === v} className={`export-fmt ${fmt === v ? 'on' : ''}`} onClick={() => setFmt(v)}>
-                    <Icon name={ic} />
-                    <b>{l}</b>
-                    <small>{s}</small>
+            {exp.step !== 2 ? (
+              <div className="export-body">
+                <div className="export-label">Was möchtest du exportieren?</div>
+                <div className="export-list export-grid" role="radiogroup">
+                  {reports
+                    .filter((r) => r.id !== 'selection' || sel.size)
+                    .map((r) => {
+                      const cnt = r.build(srcOf(r.id)).count;
+                      return (
+                        <button key={r.id} type="button" role="radio" aria-checked={exp.rep === r.id} className={`export-opt ${exp.rep === r.id ? 'on' : ''}`} data-empty={cnt ? undefined : '1'} onClick={() => setExp({ rep: r.id })}>
+                          <span className={`export-opt-ic tone-${r.id}`}>
+                            <Icon name={r.icon} />
+                          </span>
+                          <span className="export-opt-text">
+                            <b>{r.title}</b>
+                            <small>{r.sub}</small>
+                          </span>
+                          <span className="export-opt-count">
+                            {cnt.toLocaleString(f.locale)} {r.unit}
+                          </span>
+                        </button>
+                      );
+                    })}
+                </div>
+                <div className="export-label">Filter</div>
+                <div className="export-filter">
+                  <span className="date-range">
+                    <Icon name="cal" />
+                    <DateField compact required value={from} ariaLabel="Von" rangeFrom={from} rangeTo={to} onChange={(v) => { setFrom(v); if (to && v > to) setTo(v); setPage(0); }} />
+                    <span>–</span>
+                    <DateField compact required value={to} ariaLabel="Bis" min={from || undefined} rangeFrom={from} rangeTo={to} onChange={(v) => { setTo(v); setPage(0); }} />
+                  </span>
+                  <TeamFilter teams={data.teams.filter((t) => allTeamsRole || myTeams.includes(t.name)).map((t) => ({ name: t.name, color: teamColor(t) }))} selected={teams} count={(n) => data.teams.find((t) => t.name === n)?.memberIds.length || 0} onChange={(v) => { setTeams(v); setPage(0); }} />
+                  <div className="export-member">
+                    <Picker
+                      value={member === 'Alle Mitarbeiter' ? '' : member}
+                      noneLabel="Alle Mitarbeiter"
+                      search="Mitarbeiter suchen …"
+                      options={members.filter((s) => allTeamsRole || data.teams.some((t) => myTeams.includes(t.name) && t.memberIds.includes(s.id))).map((s) => ({ value: s.name, label: s.name, pic: 'person' as const }))}
+                      onChange={(v) => { setMember(v || 'Alle Mitarbeiter'); setPage(0); }}
+                    />
+                  </div>
+                </div>
+                <div className="export-presets">
+                  <button type="button" className={`chip ${isQ('week') ? 'active' : ''}`} onClick={() => setRange('week')}>
+                    Diese Woche
                   </button>
-                ))}
+                  <button type="button" className={`chip ${isQ('month') ? 'active' : ''}`} onClick={() => setRange('month')}>
+                    Dieser Monat
+                  </button>
+                  <button type="button" className={`chip ${isQ('last') ? 'active' : ''}`} onClick={() => setRange('last')}>
+                    Letzter Monat
+                  </button>
+                </div>
+                <div className="export-label">Format</div>
+                <div className="export-formats" role="radiogroup">
+                  {(
+                    [
+                      ['PDF', 'PDF', 'file', 'Zum Lesen & Drucken'],
+                      ['XLSX', 'Excel', 'grid', 'Formatiert, mit Summen'],
+                      ['CSV', 'CSV', 'download', 'Rohdaten für Importe'],
+                    ] as const
+                  ).map(([v, l, ic, s]) => (
+                    <button key={v} type="button" role="radio" aria-checked={fmt === v} className={`export-fmt ${fmt === v ? 'on' : ''}`} onClick={() => setFmt(v)}>
+                      <Icon name={ic} />
+                      <b>{l}</b>
+                      <small>{s}</small>
+                    </button>
+                  ))}
+                </div>
+                {fmt === 'CSV' && (
+                  <p className="export-note">
+                    <Icon name="alert" />
+                    CSV enthält nur die Werte – Farben und Spaltenbreiten kann das Format nicht speichern.
+                  </p>
+                )}
               </div>
-              {fmt === 'CSV' && (
-                <p className="export-note">
-                  <Icon name="alert" />
-                  CSV enthält nur die Werte – Farben und Spaltenbreiten kann das Format nicht speichern.
-                </p>
-              )}
-            </div>
+            ) : (
+              (() => {
+                const rep = reports.find((r) => r.id === exp.rep);
+                const spec = rep ? rep.build(srcOf(rep.id)) : null;
+                const cell = (v: unknown) => (v === null || v === undefined || v === '' ? '' : typeof v === 'number' ? v.toLocaleString(f.locale, { maximumFractionDigits: 2 }) : typeof v === 'object' && 'v' in (v as Record<string, unknown>) ? String((v as { v: unknown }).v ?? '') : String(v));
+                const MAX = 14;
+                return (
+                  <div className="export-body export-preview">
+                    <div className="xp-head">
+                      <b>So sieht die Datei aus</b>
+                      <span>
+                        {spec ? `${spec.rows.length.toLocaleString(f.locale)} ${spec.rows.length === 1 ? 'Zeile' : 'Zeilen'}` : ''}
+                      </span>
+                    </div>
+                    {spec && spec.rows.length ? (
+                      <div className="xp-paper">
+                        <h3>{spec.title}</h3>
+                        <div className="xp-meta">
+                          Zeitraum {rangeText} · {filterText} · erstellt am {f.fmtIsoDate(isoDate(new Date()))} von {user.name}
+                        </div>
+                        <div className="xp-table-wrap">
+                          <table className="xp-table">
+                            <thead>
+                              <tr>
+                                {spec.head.map((h, i) => (
+                                  <th key={i} className={spec.numCols?.includes(i) || spec.intCols?.includes(i) ? 'n' : ''}>
+                                    {h}
+                                  </th>
+                                ))}
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {spec.rows.slice(0, MAX).map((row, ri) => (
+                                <tr key={ri}>
+                                  {row.map((v, ci) => (
+                                    <td key={ci} className={spec.numCols?.includes(ci) || spec.intCols?.includes(ci) ? 'n' : ''}>
+                                      {cell(v)}
+                                    </td>
+                                  ))}
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                        {spec.rows.length > MAX && <div className="xp-more">… und {(spec.rows.length - MAX).toLocaleString(f.locale)} weitere Zeilen in der Datei</div>}
+                      </div>
+                    ) : (
+                      <div className="empty-note">Für diesen Bericht gibt es mit diesen Filtern keine Daten. Geh zurück und ändere Zeitraum oder Teams.</div>
+                    )}
+                  </div>
+                );
+              })()
+            )}
             <div className="export-actions">
-              <button type="button" className="btn ghost" onClick={() => setExp(null)}>
-                Abbrechen
-              </button>
-              <button type="button" className="btn primary" onClick={() => runExport(exp.rep, fmt)}>
-                <Icon name="download" />
-                Als {fmt === 'XLSX' ? 'Excel' : fmt} exportieren
-              </button>
+              {exp.step === 2 ? (
+                <>
+                  <button type="button" className="btn ghost" onClick={() => setExp({ rep: exp.rep, step: 1 })}>
+                    <Icon name="chev" />
+                    Zurück zur Auswahl
+                  </button>
+                  <span className="export-info" />
+                  <button type="button" className="btn primary" onClick={() => runExport(exp.rep, fmt)}>
+                    <Icon name="download" />
+                    {fmt === 'XLSX' ? 'Excel' : fmt} herunterladen
+                  </button>
+                </>
+              ) : (
+                <>
+                  <span className="export-info">
+                    {(() => {
+                      const rep = reports.find((r) => r.id === exp.rep);
+                      const c = rep ? rep.build(srcOf(rep.id)).count : 0;
+                      return `${c.toLocaleString(f.locale)} ${rep?.unit || ''}`;
+                    })()}
+                  </span>
+                  <button type="button" className="btn ghost" onClick={() => setExp(null)}>
+                    Abbrechen
+                  </button>
+                  <button type="button" className="btn primary" onClick={() => setExp({ rep: exp.rep, step: 2 })}>
+                    <Icon name="eye" />
+                    Vorschau anzeigen
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>
