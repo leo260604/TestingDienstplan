@@ -2260,3 +2260,8 @@ body:not(.dark-mode) .cell-selected{outline-color:#000!important;background:colo
 .xp-csv-table td.n{text-align:right;padding-right:18px}
 .xp-csv .xp-more{padding:8px 18px;margin:0;border-top:1px solid #e3e8eb}
 .xp-csv-table td,.xp-csv-table tr{border:0!important;background:none!important}
+/* Vorschau passt in die Breite: alle Spalten sichtbar */
+.xp-fit{width:100%;overflow:hidden}
+.xp-fit-in{width:max-content}
+.xp-xl-scroll,.xp-csv-scroll{overflow-x:hidden}
+.xp-xl-grid{width:auto}

@@ -1,6 +1,6 @@
 'use client';
 /* Berichte / Export: Filter, Kennzahlen, Einträge-Tabelle, Export-Zentrale (PDF / Excel / CSV) */
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useApp } from '../AppProvider';
 import { Avatar, DateField, Dot, FilterDropdown, Heading, Icon, Picker, TeamFilter } from '../ui';
 import { addDays, day, durationHours, isoDate, weekStart } from '@/lib/dates';
@@ -540,6 +540,7 @@ function ExportPreview({ spec, fmt, sub, unit, author, teamHex }: { spec: Report
             {spec.file}.csv
           </div>
           <div className="xp-csv-scroll">
+            <FitWidth>
             <table className="xp-csv-table">
               <tbody>
                 {cells.slice(0, MAXC + 1).map((row, ri) => (
@@ -553,6 +554,7 @@ function ExportPreview({ spec, fmt, sub, unit, author, teamHex }: { spec: Report
                 ))}
               </tbody>
             </table>
+            </FitWidth>
           </div>
           {cells.length > MAXC + 1 && <div className="xp-more">… und {(cells.length - MAXC - 1).toLocaleString(f.locale)} weitere Zeilen</div>}
         </div>
@@ -578,6 +580,7 @@ function ExportPreview({ spec, fmt, sub, unit, author, teamHex }: { spec: Report
           {spec.file}.xlsx
         </div>
         <div className="xp-table-wrap xp-xl-scroll">
+          <FitWidth>
           <table className="xp-xl-grid">
             <thead>
               <tr>
@@ -642,8 +645,36 @@ function ExportPreview({ spec, fmt, sub, unit, author, teamHex }: { spec: Report
               )}
             </tbody>
           </table>
+          </FitWidth>
         </div>
         {spec.rows.length > MAXX && <div className="xp-more">… und {(spec.rows.length - MAXX).toLocaleString(f.locale)} weitere Zeilen, Summenzeile „Gesamt“ am Ende</div>}
+      </div>
+    </div>
+  );
+}
+
+
+/* Vorschau so verkleinern, dass alle Spalten sichtbar sind (kein seitliches Scrollen) */
+function FitWidth({ children, className = '' }: { children: ReactNode; className?: string }) {
+  const box = useRef<HTMLDivElement>(null),
+    inner = useRef<HTMLDivElement>(null);
+  const [z, setZ] = useState(1);
+  useLayoutEffect(() => {
+    const fit = () => {
+      if (!box.current || !inner.current) return;
+      const w = inner.current.scrollWidth,
+        avail = box.current.clientWidth;
+      setZ(w > 0 ? Math.min(1, avail / w) : 1);
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    if (box.current) ro.observe(box.current);
+    return () => ro.disconnect();
+  }, [children]);
+  return (
+    <div ref={box} className={`xp-fit ${className}`}>
+      <div ref={inner} className="xp-fit-in" style={{ zoom: z } as CSSProperties}>
+        {children}
       </div>
     </div>
   );
