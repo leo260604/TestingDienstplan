@@ -2743,7 +2743,7 @@ function TeamMatrix(props: {
             <div>
               <b>{p.name}</b>
               {/* Rolle und Stunden pro Woche nicht mehr anzeigen – nur im Monat die Anzahl der Dienste */}
-              {props.monthMode && <small>{`${dates.filter((dt) => dayEntries(dt).some((a) => a.employee === p.name && isWork(a))).length} Dienste im Monat`}</small>}
+              {props.monthMode && <small>{`${dates.filter((dt) => dayEntries(dt).some((a) => a.employee === p.name && isWork(a))).length} ${isDuty ? 'Dienste im Monat' : 'Bereitschaften'}`}</small>}
             </div>
           </div>
           {dates.map((date) => {
