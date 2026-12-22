@@ -1,49 +1,137 @@
 'use client';
 /* Bereitschaft verwalten: Bereitschaftszeiten (nur Admin). Bereitschaften haben keine eigene Farbe – sie übernehmen die Teamfarbe. */
-import { useState, type CSSProperties } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
 import { useApp } from '../AppProvider';
-import { Field, Heading, Icon, Meter, Modal, ModalActions, MultiPick, Picker, TimeRange } from '../ui';
+import { Field, Heading, Icon, Modal, ModalActions, MultiPick, Picker, TimeRange, useOutside } from '../ui';
 import { durationHours, fmtHours, hoursOf, WD_SHORT } from '@/lib/dates';
 import {
   isVariableStandby,
   scaleSegments,
   shiftHexColor,
-  standbyCoverage,
   standbyDays,
   standbyDaysLabel,
   standbyHol,
   standbyRestricted,
   standbyTimeAllTeams,
-  standbyTimeForTeam,
   standbyTimeTeams,
   standbyWdLabel,
   tRange,
 } from '@/lib/entries';
 import { canView } from '@/lib/access';
 import { deleteStandbyTime, saveStandbyTime } from '@/server/actions/admin';
-import type { StandbyTime } from '@/lib/types';
+import type { StandbyTime, Team } from '@/lib/types';
 
 const badge = (t: { name: string }) => String(t.name).replace(/^Team\s+/i, '').slice(0, 2).toUpperCase() || 'T';
 
 export function StandbyAdmin() {
-  const { ctx, data, user, run, ask, teamColor } = useApp();
-  const [edit, setEdit] = useState<StandbyTime | 'new' | null>(null);
+  const { ctx, data, user, teamColor } = useApp();
+  const [edit, setEdit] = useState<StandbyTime | 'new' | string[] | null>(null);
+  const [tab, setTab] = useState<'' | 'mine'>('');
+  const [pick, setPick] = useState<string[]>([]);
+  const [pickMine, setPickMine] = useState<string[]>([]);
+  const [names, setNames] = useState<string[]>([]);
+  const [art, setArt] = useState<'' | 'fix' | 'variabel'>('');
+  const [q, setQ] = useState('');
+  const [dd, setDd] = useState<'' | 'all' | 'mine' | 'names' | 'art'>('');
+  const barRef = useRef<HTMLDivElement>(null);
+  useOutside(!!dd, barRef, () => setDd(''));
   if (!canView(ctx, 'Bereitschaft verwalten')) return <Heading title="Zugriff nicht möglich" />;
   const admin = user.role === 'Admin';
   const times = data.standbyTimes;
-  const varCount = times.filter((t) => isVariableStandby(t)).length;
-  const cover = standbyCoverage(times);
-  const covered = data.teams.filter((t) => times.some((x) => standbyTimeForTeam(x, t.name, data.teams))).length;
-  /* Teamweise sortiert, damit die Bereitschaften eines Teams immer zusammenstehen:
-     zuerst „Alle Teams“, dann die Teams in ihrer Reihenfolge; innerhalb eines Teams nach Beginn, variable zuletzt */
-  const teamRank = (t: StandbyTime) => {
-    if (standbyTimeAllTeams(t)) return -1;
-    const idx = data.teams.map((x, i) => ((t.teamIds || []).includes(x.id) ? i : 9999));
-    return Math.min(9999, ...idx);
+  const teams = data.teams;
+  const ALL = '__all';
+  const mine = teams.filter((t) => t.memberIds.includes(user.id) || t.leaderId === user.id || t.deputyId === user.id).map((t) => t.id);
+  const universal = times.filter((t) => standbyTimeAllTeams(t));
+  const own = (teamId: string) => times.filter((t) => !standbyTimeAllTeams(t) && (t.teamIds || []).includes(teamId));
+  const orphan = times.filter((t) => !standbyTimeAllTeams(t) && !standbyTimeTeams(t, teams).length);
+  /* Auswahl der Bereiche: „Alle Teams“-Bereitschaften und einzelne Teams; leer = alles */
+  const allKeys = [ALL, ...teams.map((t) => t.id)];
+  const picked = pick.filter((k) => allKeys.includes(k));
+  const pickedMine = pickMine.filter((k) => mine.includes(k));
+  const keys = tab === 'mine' ? [ALL, ...(pickedMine.length ? pickedMine : mine)] : picked.length ? picked : allKeys;
+  const toggleIn = (all: string[], cur: string[], set: (v: string[]) => void, k: string) => {
+    const base = cur.length ? cur : all;
+    const next = base.includes(k) ? base.filter((x) => x !== k) : [...base, k];
+    set(next.length === all.length || !next.length ? [] : next);
   };
-  const sorted = [...times].sort(
-    (a, b) => teamRank(a) - teamRank(b) || Number(isVariableStandby(a)) - Number(isVariableStandby(b)) || (a.start || '').localeCompare(b.start || '') || a.name.localeCompare(b.name, 'de'),
+  const nameList = [...new Set(times.map((t) => t.name))].sort((a, b) => a.localeCompare(b, 'de'));
+  const pickedNames = names.filter((n) => nameList.includes(n));
+  const ql = q.trim().toLowerCase();
+  const rowOk = (t: StandbyTime) => (!pickedNames.length || pickedNames.includes(t.name)) && (!art || (art === 'variabel') === isVariableStandby(t));
+  const qOk = (t: StandbyTime) => !ql || (t.name + ' ' + (isVariableStandby(t) ? 'variabel' : `${t.start} ${t.end}`)).toLowerCase().includes(ql);
+  const byStart = (a: StandbyTime, b: StandbyTime) => Number(isVariableStandby(a)) - Number(isVariableStandby(b)) || (a.start || '').localeCompare(b.start || '') || a.name.localeCompare(b.name, 'de');
+  const anyFilter = picked.length > 0 || tab === 'mine' || pickedNames.length > 0 || !!art || !!ql;
+  const narrow = pickedNames.length > 0 || !!art || !!ql;
+  type Group = { key: string; title: string; sub: string; color: string; rows: StandbyTime[]; teamId?: string; lead?: string };
+  const groups: Group[] = [];
+  if (keys.includes(ALL)) {
+    const titleHit = !!ql && 'alle teams'.includes(ql);
+    const rows = universal.filter((t) => rowOk(t) && (titleHit || qOk(t))).sort(byStart);
+    if (rows.length || (!narrow && universal.length)) groups.push({ key: ALL, title: 'Alle Teams', sub: `${universal.length} ${universal.length === 1 ? 'Bereitschaft' : 'Bereitschaften'} · gelten für jedes Team`, color: 'var(--accent-color)', rows });
+  }
+  for (const tm of teams) {
+    if (!keys.includes(tm.id)) continue;
+    const list = own(tm.id);
+    const titleHit = !!ql && tm.name.toLowerCase().includes(ql);
+    const rows = list.filter((t) => rowOk(t) && (titleHit || qOk(t))).sort(byStart);
+    /* ohne Filter: nur Teams mit eigener Bereitschaft; ausdrücklich gewählte Teams immer zeigen */
+    const chosen = (tab === 'mine' || picked.length > 0) && !narrow;
+    if (!rows.length && !(chosen || (titleHit && !pickedNames.length && !art))) continue;
+    const lead = data.staff.find((p) => p.id === tm.leaderId)?.name;
+    groups.push({ key: tm.id, teamId: tm.id, title: tm.name, sub: `${list.length ? `${list.length} eigene ${list.length === 1 ? 'Bereitschaft' : 'Bereitschaften'}` : 'Keine eigene Bereitschaft'}${lead ? ` · Leitung: ${lead}` : ''}`, color: teamColor(tm), rows, lead });
+  }
+  if (orphan.length && !anyFilter) groups.push({ key: '__none', title: 'Keinem Team zugeordnet', sub: 'Diese Bereitschaften kann derzeit kein Team einteilen', color: 'var(--muted)', rows: orphan.sort(byStart) });
+  const total = new Set(groups.flatMap((g) => g.rows.map((r) => r.id))).size;
+  const teamDd = (list: Team[], sel: string[], toggle: (k: string) => void, reset: () => void, withAll: boolean) => (
+    <div className="dz-dd" role="listbox" aria-multiselectable="true" aria-label="Teams anzeigen">
+      <div className="dz-dd-head">
+        <b>Teams anzeigen</b>
+        {sel.length > 0 && (
+          <button type="button" onClick={reset}>
+            Alle auswählen
+          </button>
+        )}
+      </div>
+      {withAll && (
+        <>
+          <label className={`dz-dd-item${!sel.length || sel.includes(ALL) ? ' on' : ''}`}>
+            <input type="checkbox" checked={!sel.length || sel.includes(ALL)} onChange={() => toggle(ALL)} />
+            <i style={{ background: 'var(--accent-color)' }} />
+            <span>Bereitschaften für alle Teams</span>
+            <em>{universal.length}</em>
+          </label>
+          <div className="sbx-sep" />
+        </>
+      )}
+      {list.map((t) => {
+        const on = !sel.length || sel.includes(t.id);
+        const n = own(t.id).length;
+        return (
+          <label key={t.id} className={`dz-dd-item${on ? ' on' : ''}`}>
+            <input type="checkbox" checked={on} onChange={() => toggle(t.id)} />
+            <i style={{ background: teamColor(t) }} />
+            <span>{t.name}</span>
+            <em>{n} eigene</em>
+          </label>
+        );
+      })}
+    </div>
   );
+  const scale = (t: StandbyTime, fill: string) => (
+    <div className={`mini-scale${isVariableStandby(t) ? ' is-variable' : ''}`}>
+      {!isVariableStandby(t) &&
+        scaleSegments(t.start, t.end).map(([a, b]) => <i key={a} style={{ left: `${(a / 24) * 100}%`, width: `${((b - a) / 24) * 100}%`, background: fill }} />)}
+    </div>
+  );
+  const resetAll = () => {
+    setTab('');
+    setPick([]);
+    setPickMine([]);
+    setNames([]);
+    setArt('');
+    setQ('');
+  };
+  const teamName = (id: string) => teams.find((t) => t.id === id)?.name || '';
   return (
     <>
       <Heading
@@ -63,131 +151,310 @@ export function StandbyAdmin() {
           Bereitschaftszeiten kann nur ein Admin ändern.
         </div>
       )}
-      <div className="stats sb-stats">
-        <div className="stat-card">
-          <div>
-            <div className="stat-label">Bereitschaftszeiten</div>
-            <div className="stat-value">{times.length}</div>
-            <div className="stat-note">
-              {times.length - varCount} fix · {varCount} variabel
+      <div className="dz-layout">
+        <div className="dz-main">
+          <div className="dz-bar sbx-bar" ref={barRef}>
+            <div className="dz-seg" role="tablist" aria-label="Teams">
+              <div className="dz-all">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === ''}
+                  aria-haspopup="listbox"
+                  aria-expanded={dd === 'all'}
+                  className={tab === '' ? 'on' : ''}
+                  onClick={() => {
+                    if (tab) setTab('');
+                    setDd(tab || dd !== 'all' ? 'all' : '');
+                  }}
+                >
+                  {picked.length ? `${picked.filter((k) => k !== ALL).length} von ${teams.length} Teams` : 'Alle Teams'}
+                  <em>{teams.length}</em>
+                  <Icon name="chev" />
+                </button>
+                {dd === 'all' && teamDd(teams, picked, (k) => toggleIn(allKeys, picked, setPick, k), () => setPick([]), true)}
+              </div>
+              {mine.length > 0 && (
+                <div className="dz-all">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === 'mine'}
+                    aria-haspopup={mine.length > 1 ? 'listbox' : undefined}
+                    aria-expanded={mine.length > 1 ? dd === 'mine' : undefined}
+                    className={tab === 'mine' ? 'on' : ''}
+                    onClick={() => {
+                      if (tab !== 'mine') setTab('mine');
+                      setDd(mine.length > 1 && (tab !== 'mine' || dd !== 'mine') ? 'mine' : '');
+                    }}
+                  >
+                    {pickedMine.length ? `${pickedMine.length} von ${mine.length} meiner Teams` : 'Meine Teams'}
+                    <em>{mine.length}</em>
+                    {mine.length > 1 && <Icon name="chev" />}
+                  </button>
+                  {dd === 'mine' && teamDd(teams.filter((t) => mine.includes(t.id)), pickedMine, (k) => toggleIn(mine, pickedMine, setPickMine, k), () => setPickMine([]), false)}
+                </div>
+              )}
             </div>
-          </div>
-        </div>
-        <div className="stat-card">
-          <div>
-            <div className="stat-label">Teams mit Bereitschaft</div>
-            <div className="stat-value">
-              {covered} / {data.teams.length}
+            <div className="ad-ddw">
+              <button type="button" className={`ad-ddbtn${pickedNames.length ? ' act' : ''}`} aria-expanded={dd === 'names'} onClick={() => setDd(dd === 'names' ? '' : 'names')}>
+                <Icon name="moon" />
+                {!pickedNames.length ? 'Bereitschaften' : pickedNames.length === 1 ? `Bereitschaft: ${pickedNames[0]}` : `${pickedNames.length} Bereitschaften`}
+                <Icon name="down" className="ad-caret" />
+              </button>
+              {dd === 'names' && (
+                <div className="dz-dd ad-dd" role="listbox" aria-multiselectable="true" aria-label="Bereitschaften anzeigen">
+                  <div className="dz-dd-head">
+                    <b>Bereitschaften anzeigen</b>
+                    {pickedNames.length > 0 && (
+                      <button type="button" onClick={() => setNames([])}>
+                        Alle auswählen
+                      </button>
+                    )}
+                  </div>
+                  {nameList.map((n) => {
+                    const on = pickedNames.includes(n);
+                    const with_ = times.filter((t) => t.name === n);
+                    const uni = with_.some((t) => standbyTimeAllTeams(t));
+                    const cnt = new Set(with_.flatMap((t) => (t.teamIds || []))).size;
+                    return (
+                      <label key={n} className={`dz-dd-item${on || !pickedNames.length ? ' on' : ''}`}>
+                        <input type="checkbox" checked={on} onChange={() => setNames(on ? pickedNames.filter((x) => x !== n) : [...pickedNames, n])} />
+                        <span>{n}</span>
+                        <em>{uni ? 'alle Teams' : `${cnt} ${cnt === 1 ? 'Team' : 'Teams'}`}</em>
+                      </label>
+                    );
+                  })}
+                  {!nameList.length && <div className="muted sbx-ddempty">Noch keine Bereitschaften angelegt.</div>}
+                </div>
+              )}
             </div>
-            <Meter pct={data.teams.length ? (covered / data.teams.length) * 100 : 0} warn={covered < data.teams.length} />
+            <div className="ad-ddw">
+              <button type="button" className={`ad-ddbtn${art ? ' act' : ''}`} aria-expanded={dd === 'art'} onClick={() => setDd(dd === 'art' ? '' : 'art')}>
+                <Icon name="clock" />
+                Art: {art === 'fix' ? 'fix' : art === 'variabel' ? 'variabel' : 'alle'}
+                <Icon name="down" className="ad-caret" />
+              </button>
+              {dd === 'art' && (
+                <div className="dz-dd ad-dd sbx-art" role="listbox" aria-label="Art der Bereitschaft">
+                  {(
+                    [
+                      ['', 'Alle', times.length],
+                      ['fix', 'Fix (feste Uhrzeit)', times.filter((t) => !isVariableStandby(t)).length],
+                      ['variabel', 'Variabel', times.filter((t) => isVariableStandby(t)).length],
+                    ] as const
+                  ).map(([v, l, n]) => (
+                    <label key={v} className={`dz-dd-item${art === v ? ' on' : ''}`}>
+                      <input
+                        type="radio"
+                        name="sbx-art"
+                        checked={art === v}
+                        onChange={() => {
+                          setArt(v);
+                          setDd('');
+                        }}
+                      />
+                      <span>{l}</span>
+                      <em>{n}</em>
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
+            <label className="search-field dz-search">
+              <Icon name="search" />
+              <input type="search" placeholder="Bereitschaft oder Team suchen …" aria-label="Bereitschaft oder Team suchen" value={q} onChange={(e) => setQ(e.target.value)} />
+            </label>
           </div>
-        </div>
-        <div className="stat-card">
-          <div>
-            <div className="stat-label">Tagesabdeckung</div>
-            <div className="stat-value">{Math.round(cover * 10) / 10} / 24 Std.</div>
-            <Meter pct={(cover / 24) * 100} warn={cover < 24} />
+          <div className="ad-active">
+            {anyFilter ? (
+              <>
+                <span>Gefiltert:</span>
+                {tab === 'mine' && (
+                  <button type="button" className="ad-tag" onClick={() => setTab('')}>
+                    Meine Teams<span aria-label="entfernen">×</span>
+                  </button>
+                )}
+                {tab === '' && picked.filter((k) => k !== ALL).length > 3 && (
+                  <button type="button" className="ad-tag" onClick={() => setPick([])}>
+                    {picked.filter((k) => k !== ALL).length} von {teams.length} Teams{!picked.includes(ALL) ? ' (ohne „Alle Teams“)' : ''}
+                    <span aria-label="entfernen">×</span>
+                  </button>
+                )}
+                {tab === '' &&
+                  picked.filter((k) => k !== ALL).length <= 3 &&
+                  picked.map((k) => (
+                    <button key={k} type="button" className="ad-tag" onClick={() => toggleIn(allKeys, picked, setPick, k)}>
+                      {k === ALL ? 'Alle Teams' : teamName(k)}
+                      <span aria-label="entfernen">×</span>
+                    </button>
+                  ))}
+                {pickedNames.map((n) => (
+                  <button key={n} type="button" className="ad-tag" onClick={() => setNames(pickedNames.filter((x) => x !== n))}>
+                    {n}
+                    <span aria-label="entfernen">×</span>
+                  </button>
+                ))}
+                {art && (
+                  <button type="button" className="ad-tag" onClick={() => setArt('')}>
+                    {art === 'fix' ? 'Fix' : 'Variabel'}
+                    <span aria-label="entfernen">×</span>
+                  </button>
+                )}
+                {ql && (
+                  <button type="button" className="ad-tag" onClick={() => setQ('')}>
+                    „{q.trim()}“<span aria-label="entfernen">×</span>
+                  </button>
+                )}
+                <button type="button" className="ad-link" onClick={resetAll}>
+                  Filter zurücksetzen
+                </button>
+              </>
+            ) : (
+              <span>
+                {total} {total === 1 ? 'Bereitschaft' : 'Bereitschaften'} in {groups.length} {groups.length === 1 ? 'Bereich' : 'Bereichen'}
+                {universal.length > 0 && teams.some((t) => !own(t.id).length) ? ' · Teams ohne eigene Bereitschaft nutzen die Bereitschaften für alle Teams' : ''}
+              </span>
+            )}
           </div>
+          {groups.map((g) => {
+            const isAll = g.key === ALL;
+            return (
+              <section className={`panel flush dz-team sbx-team${isAll ? ' all' : ''}`} key={g.key} style={{ '--team': g.color } as CSSProperties}>
+                <header className="dz-team-head">
+                  <span className="dz-team-bar" />
+                  <div className="dz-team-title">
+                    <h2>{g.title}</h2>
+                    <small className="muted">{g.sub}</small>
+                  </div>
+                  {isAll && (
+                    <span className="sbx-dots" aria-hidden="true">
+                      {teams.map((t) => (
+                        <i key={t.id} style={{ background: teamColor(t) }} />
+                      ))}
+                    </span>
+                  )}
+                  {admin && g.key !== '__none' && (
+                    <button type="button" className="btn small dz-team-add" onClick={() => setEdit(isAll ? teams.map((t) => t.id) : [g.teamId!])}>
+                      <Icon name="plus" />
+                      <span>Bereitschaft</span>
+                    </button>
+                  )}
+                </header>
+                {g.rows.length ? (
+                  <table className="dz-table sbx-table">
+                    <thead>
+                      <tr>
+                        <th>Bezeichnung</th>
+                        <th>Zeit</th>
+                        <th>Wochentage</th>
+                        {!isAll && <th className="sbx-col-also">Gilt auch für</th>}
+                        <th className="dz-col-scale">
+                          <div className="scale-labels">
+                            <span>00</span>
+                            <span>06</span>
+                            <span>12</span>
+                            <span>18</span>
+                            <span>24</span>
+                          </div>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {g.rows.map((t) => {
+                        const vari = isVariableStandby(t);
+                        const fill = isAll || g.key === '__none' ? '#159da8' : g.color;
+                        const others = standbyTimeTeams(t, teams).filter((x) => x.id !== g.teamId);
+                        return (
+                          <tr
+                            key={t.id}
+                            className={admin ? 'dz-row-edit' : ''}
+                            tabIndex={admin ? 0 : undefined}
+                            title={admin ? `${t.name} bearbeiten` : undefined}
+                            onClick={admin ? () => setEdit(t) : undefined}
+                            onKeyDown={admin ? (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setEdit(t)) : undefined}
+                          >
+                            <td className="dz-c-name">
+                              <span className="shift-color-tag" style={{ '--shift-color': fill } as CSSProperties}>
+                                <i />
+                                {t.name}
+                              </span>
+                            </td>
+                            <td className="dz-c-time">
+                              {vari ? (
+                                <>
+                                  <span className="pill sb-type var">Variabel</span>
+                                  <small className="muted">ohne feste Uhrzeit</small>
+                                </>
+                              ) : (
+                                <>
+                                  <b>
+                                    {t.start} – {t.end}
+                                    {hoursOf(t.end) <= hoursOf(t.start) && <sup title="Endet am Folgetag"> +1</sup>}
+                                  </b>
+                                  <small className="muted">{fmtHours(durationHours(t.start, t.end))}</small>
+                                </>
+                              )}
+                            </td>
+                            <td className="dz-c-days">
+                              <span className={`pill sb-days ${standbyRestricted(t) ? 'part' : ''}`}>{standbyDaysLabel(t)}</span>
+                            </td>
+                            {!isAll && <td className="sbx-col-also">{others.length > 0 && <span className="sbx-also">{others.map((x) => x.name).join(', ')}</span>}</td>}
+                            <td className="dz-col-scale">{scale(t, fill)}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                ) : (
+                  <div className="dz-team-empty">
+                    <span className="muted">{narrow ? 'Keine passende Bereitschaft in diesem Bereich.' : `${g.title} hat keine eigene Bereitschaft.`}</span>
+                    {admin && !narrow && g.teamId && (
+                      <button type="button" className="btn small primary" onClick={() => setEdit([g.teamId!])}>
+                        <Icon name="plus" />
+                        Bereitschaft für {g.title} anlegen
+                      </button>
+                    )}
+                  </div>
+                )}
+                {g.teamId && universal.length > 0 && !narrow && (
+                  <div className="sbx-inh">
+                    <span>Gilt zusätzlich für dieses Team:</span>
+                    {universal.map((t) => (
+                      <span key={t.id} className="sbx-inh-tag">
+                        {t.name}
+                      </span>
+                    ))}
+                    <span className="muted">(alle Teams)</span>
+                  </div>
+                )}
+              </section>
+            );
+          })}
+          {!groups.length && (
+            <div className="empty-note sb-empty">
+              {times.length ? (
+                <>
+                  Keine Bereitschaft passt zu diesen Filtern.{' '}
+                  <button type="button" className="ad-link" onClick={resetAll}>
+                    Filter zurücksetzen
+                  </button>
+                </>
+              ) : admin ? (
+                'Noch keine Bereitschaftszeiten. Lege die erste an und wähle die Teams, die sie haben sollen.'
+              ) : (
+                'Es sind noch keine Bereitschaftszeiten angelegt.'
+              )}
+            </div>
+          )}
         </div>
       </div>
-      <section className="panel flush sb-times-panel">
-        <div className="panel-toolbar sb-toolbar">
-          <div>
-            <h2>Bereitschaft</h2>
-          </div>
-        </div>
-        {times.length ? (
-          <div className="table-wrap borderless shift-times-table-wrap">
-            <table className="sb-times-table">
-              <thead>
-                <tr>
-                  <th className="sb-col-name">Bezeichnung</th>
-                  <th className="sb-col-time">Zeit</th>
-                  <th className="sb-col-days">Wochentage</th>
-                  <th className="sb-col-teams">Teams</th>
-                  <th className="hide-sm sb-col-scale scale-head">
-                    <div className="scale-labels">
-                      <span>00</span>
-                      <span>06</span>
-                      <span>12</span>
-                      <span>18</span>
-                      <span>24</span>
-                    </div>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {sorted.map((t) => {
-                  const vari = isVariableStandby(t);
-                  const list = standbyTimeTeams(t, data.teams);
-                  /* Bereitschaften haben keine eigene Farbe – sie übernehmen die Teamfarbe (mehrere Teams: neutral) */
-                  const fill = list.length === 1 ? teamColor(list[0]) : '#159da8';
-                  return (
-                    <tr
-                      key={t.id}
-                      className={admin ? 'sb-row-edit' : ''}
-                      tabIndex={admin ? 0 : undefined}
-                      title={admin ? `${t.name} bearbeiten` : undefined}
-                      onClick={admin ? () => setEdit(t) : undefined}
-                      onKeyDown={admin ? (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setEdit(t)) : undefined}
-                    >
-                      <td className="sb-col-name">
-                        <span className="shift-color-tag" style={{ '--shift-color': fill } as CSSProperties} title={t.name}>
-                          <i />
-                          <span className="sb-name">{t.name}</span>
-                        </span>
-                      </td>
-                      <td className="sb-col-time">
-                        {vari ? (
-                          <span className="sb-time">
-                            <span className="pill sb-type var">Variabel</span>
-                            <small className="muted">ohne feste Uhrzeit</small>
-                          </span>
-                        ) : (
-                          <span className="sb-time">
-                            <b>
-                              {t.start} – {t.end}
-                            </b>
-                            <small className="muted">{fmtHours(durationHours(t.start, t.end))}</small>
-                          </span>
-                        )}
-                      </td>
-                      <td className="sb-col-days">
-                        <span className={`pill sb-days ${standbyRestricted(t) ? 'part' : ''}`}>{standbyDaysLabel(t)}</span>
-                      </td>
-                      <td className="sb-col-teams">
-                        {standbyTimeAllTeams(t) ? (
-                          <span className="pill sb-all-teams">Alle Teams</span>
-                        ) : !list.length ? (
-                          <span className="muted">Kein Team</span>
-                        ) : (
-                          <span className="sb-team-names">{list.map((x) => x.name).join(', ')}</span>
-                        )}
-                      </td>
-                      <td className="hide-sm sb-col-scale">
-                        <div className={`mini-scale${vari ? ' is-variable' : ''}`}>
-                          {!vari &&
-                            scaleSegments(t.start, t.end).map(([a, b]) => (
-                              <i key={a} style={{ left: `${(a / 24) * 100}%`, width: `${((b - a) / 24) * 100}%`, background: fill }} />
-                            ))}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="empty-note sb-empty">{admin ? 'Noch keine Bereitschaftszeiten. Lege die erste an und wähle die Teams, die sie haben sollen.' : 'Es sind noch keine Bereitschaftszeiten angelegt.'}</div>
-        )}
-      </section>
-      {edit && <StandbyTimeEditor value={edit === 'new' ? null : edit} onClose={() => setEdit(null)} />}
+      {edit && <StandbyTimeEditor value={edit === 'new' || Array.isArray(edit) ? null : edit} initialTeams={Array.isArray(edit) ? edit : undefined} onClose={() => setEdit(null)} />}
     </>
   );
 }
 
-function StandbyTimeEditor({ value, onClose }: { value: StandbyTime | null; onClose: () => void }) {
+function StandbyTimeEditor({ value, onClose, initialTeams }: { value: StandbyTime | null; onClose: () => void; initialTeams?: string[] }) {
   const { data, run, ask, teamColor } = useApp();
   const [name, setName] = useState(value?.name || '');
   const [type, setType] = useState<'fix' | 'variabel'>(value && isVariableStandby(value) ? 'variabel' : 'fix');
@@ -195,7 +462,7 @@ function StandbyTimeEditor({ value, onClose }: { value: StandbyTime | null; onCl
   const [end, setEnd] = useState(value?.end || '');
   const [days, setDays] = useState<number[]>(standbyDays(value || undefined));
   const [hol, setHol] = useState(standbyHol(value || undefined));
-  const [teamIds, setTeamIds] = useState<string[]>(value ? standbyTimeTeams(value, data.teams).map((t) => t.id) : []);
+  const [teamIds, setTeamIds] = useState<string[]>(value ? standbyTimeTeams(value, data.teams).map((t) => t.id) : initialTeams || []);
   const vr = type === 'variabel';
   /* Gleicher Name ist für verschiedene Teams erlaubt – nur innerhalb eines Teams muss er eindeutig sein */
   const nameClash = (() => {
