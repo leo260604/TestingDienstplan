@@ -2147,3 +2147,8 @@ body:not(.dark-mode) .cell-selected{outline-color:#000!important;background:colo
   .sbd-row{grid-template-columns:minmax(110px,140px) minmax(150px,190px) 132px minmax(80px,1fr) 112px minmax(120px,160px) 24px;gap:10px}
   .sbd-ticks>span:nth-child(2),.sbd-ticks>span:nth-child(4){display:none}
 }
+/* Bereitschaft kontaktieren: Bereitschaftsnummer auch über Teams wählen; Zeile in der Tagesansicht anklickbar */
+.sbc-num-teams{margin-left:auto;font-size:calc((12.5px) * var(--fs,1));font-weight:650;color:var(--accent-color);text-decoration:none;white-space:nowrap}
+.sbc-num-teams:hover{text-decoration:underline}
+.sbd-row.is-click{cursor:pointer}
+.sbd-row.is-click:focus-visible{outline:2px solid var(--accent-color);outline-offset:-2px;border-radius:8px}

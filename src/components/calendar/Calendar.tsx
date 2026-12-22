@@ -1508,7 +1508,22 @@ export function Calendar({ area }: { area: Area }) {
               const p = data.staff.find((x) => x.name === e.employee);
               const tel = p?.phone || p?.teamsPhone || '';
               return (
-                <div key={t.id} data-entry-id={e.id} className={`sbd-row${selected === e.id ? ' is-selected' : ''}`} style={shiftVars(e)} onClick={() => setSelected(e.id)} onContextMenu={(ev) => entryCtx(ev, e)}>
+                <div key={t.id} data-entry-id={e.id} className={`sbd-row is-click${selected === e.id ? ' is-selected' : ''}`}
+                  style={shiftVars(e)}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`${e.employee} kontaktieren`}
+                  /* Klick auf die Person öffnet „Bereitschaft kontaktieren“ (Teams-Anruf oder Bereitschaftsnummer) */
+                  onClick={(ev) => {
+                    if ((ev.target as HTMLElement).closest('a,button,details,.duty-actions')) return;
+                    setSelected(e.id);
+                    setDlg({ t: 'contact', id: e.id });
+                  }}
+                  onKeyDown={(ev) => {
+                    if (ev.key === 'Enter' && ev.target === ev.currentTarget) setDlg({ t: 'contact', id: e.id });
+                  }}
+                  onContextMenu={(ev) => entryCtx(ev, e)}
+                >
                   <span className="sbd-team">
                     <i style={{ background: color }} />
                     {t.name}
@@ -3232,6 +3247,11 @@ function StandbyContact({ id, onClose }: { id: string; onClose: () => void }) {
             <div className="sbc-value">
               <Icon name="phone" />
               <b className={num ? '' : 'muted'}>{num || 'nicht hinterlegt'}</b>
+              {num && (
+                <a className="sbc-num-teams" href={`https://teams.microsoft.com/l/call/0/0?users=4:${encodeURIComponent(num.replace(/[^\d+]/g, ''))}`} target="_blank" rel="noopener noreferrer" title={`Bereitschaftsnummer ${num} über Microsoft Teams anrufen`}>
+                  über Teams wählen
+                </a>
+              )}
             </div>
           </div>
           {(!num || !mail) && (
@@ -3242,26 +3262,28 @@ function StandbyContact({ id, onClose }: { id: string; onClose: () => void }) {
           )}
           <div className="btn-row modal-actions wp-actions">
             <span className="wp-actions-right">
+              {/* Person direkt in Microsoft Teams anrufen */}
               {mail ? (
-                <a className="btn sbc-teams" href={`https://teams.microsoft.com/l/chat/0/0?users=${encodeURIComponent(mail)}`} target="_blank" rel="noopener noreferrer">
+                <a className="btn sbc-teams" href={`https://teams.microsoft.com/l/call/0/0?users=${encodeURIComponent(mail)}`} target="_blank" rel="noopener noreferrer">
                   <Icon name="chat" />
-                  Teams-Chat
+                  In Teams anrufen
                 </a>
               ) : (
-                <span className="btn sbc-teams is-off" aria-disabled="true">
+                <span className="btn sbc-teams is-off" aria-disabled="true" title="Keine E-Mail für Teams hinterlegt">
                   <Icon name="chat" />
-                  Teams-Chat
+                  In Teams anrufen
                 </span>
               )}
+              {/* Bereitschaftsnummer anrufen (Telefon) */}
               {num ? (
                 <a className="btn primary sbc-call" href={`tel:${num.replace(/[^\d+]/g, '')}`}>
                   <Icon name="phone" />
-                  Anrufen
+                  Bereitschaftsnummer anrufen
                 </a>
               ) : (
-                <span className="btn primary sbc-call is-off" aria-disabled="true">
+                <span className="btn primary sbc-call is-off" aria-disabled="true" title="Keine Bereitschaftsnummer hinterlegt">
                   <Icon name="phone" />
-                  Anrufen
+                  Bereitschaftsnummer anrufen
                 </span>
               )}
             </span>
