@@ -2114,3 +2114,36 @@ body:not(.dark-mode) .cell-selected{outline-color:#000!important;background:colo
 .dbn-slide.has-cta .dbn-art{right:150px;width:min(360px,40%)}
 .dbn.multi .dbn-slide.has-cta .dbn-art{right:190px}
 @media (max-width:700px){.dbn-slide.has-cta .dbn-art,.dbn.multi .dbn-slide.has-cta .dbn-art{right:0;width:70%}}
+/* ===== Bereitschaft – Tagesansicht am PC: „Wer hat jetzt Bereitschaft?“ (wie die Tagesansicht im Dienstplan) ===== */
+.sbd-desk .sbd{padding:14px 16px 16px}
+.sbd .sbd-stand{font-size:calc((12.5px) * var(--fs,1));font-weight:500}
+.sbd-list{container:sbdlist/inline-size}
+.sbd-row{display:grid;grid-template-columns:minmax(130px,170px) minmax(170px,220px) 150px minmax(160px,1fr) 136px minmax(150px,200px) 28px;gap:14px;align-items:center;padding:10px 4px;border-top:1px solid var(--line)}
+.sbd-row.sbd-axis{border-top:0;padding:0 4px 6px;font-size:calc((11.5px) * var(--fs,1));color:var(--muted)}
+.sbd-row:not(.sbd-axis):hover{background:color-mix(in srgb,var(--accent-color) 5%,transparent)}
+.sbd-row.is-selected{background:color-mix(in srgb,var(--accent-color) 9%,transparent)}
+.sbd-team{display:flex;align-items:center;gap:8px;font-weight:650;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sbd-team i{width:9px;height:9px;border-radius:50%;flex:none}
+.sbd-who{display:flex;flex-direction:column;min-width:0}
+.sbd-who b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sbd-who a,.sbd-who small{display:inline-flex;align-items:center;gap:5px;color:var(--muted);font-size:calc((12.5px) * var(--fs,1));text-decoration:none;width:fit-content}
+.sbd-who a:hover{color:var(--accent-color);text-decoration:underline}
+.sbd-who a .ic{width:13px;height:13px}
+.sbd-time{display:flex;align-items:center;gap:8px}
+.sbd-ticks{position:relative;display:block;height:1.3em}
+.sbd-ticks>span{position:absolute;top:0;transform:translateX(-50%)}
+.sbd-ticks>span:first-child{transform:none}.sbd-ticks>span:last-child{transform:translateX(-100%)}
+.sbd-tl.is-gap{background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--red) 28%,transparent) 0 4px,transparent 4px 10px)}
+.dd-st.is-gap{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
+.sbd-next{font-size:calc((13px) * var(--fs,1));color:var(--muted);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sbd-next b{color:var(--ink);font-weight:650}
+.sbd-row.is-gap{background:color-mix(in srgb,var(--red) 5%,transparent)}
+.sbd-row.is-gap .sbd-who b{color:var(--red)}
+.sbd-add{display:inline-flex;align-items:center;gap:5px;border:1px solid color-mix(in srgb,var(--red) 35%,transparent);background:color-mix(in srgb,var(--red) 7%,var(--surface));color:var(--red);border-radius:9px;padding:5px 11px;font-weight:650;font-size:calc((13px) * var(--fs,1));cursor:pointer;white-space:nowrap}
+.sbd-add:hover{background:color-mix(in srgb,var(--red) 13%,var(--surface))}
+.sbd-add .ic{width:13px;height:13px}
+.sbd-row .duty-actions{position:static;opacity:1}
+@container sbdlist (max-width:980px){
+  .sbd-row{grid-template-columns:minmax(110px,140px) minmax(150px,190px) 132px minmax(80px,1fr) 112px minmax(120px,160px) 24px;gap:10px}
+  .sbd-ticks>span:nth-child(2),.sbd-ticks>span:nth-child(4){display:none}
+}

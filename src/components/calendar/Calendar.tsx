@@ -11,7 +11,7 @@ import { WeekTemplatesDialog } from './templates';
 import { NoteDialog, NoteTip, NotesPopup, TeamNoteDialog, TeamNotesPopup, noteKey } from './notes';
 import { addDays, day, daysBetween, durationHours, isoDate, isoWeek, weekStart } from '@/lib/dates';
 import { holidayName, isHoliday } from '@/lib/holidays';
-import { buildWpIndex, compactTime, groupRuns, computeConflicts, distinctShiftColors, entryColor, isVariableStandby, readableOn, shiftCode, shiftDayOk, tRange } from '@/lib/entries';
+import { buildWpIndex, compactTime, groupRuns, computeConflicts, distinctShiftColors, entryColor, isVariableStandby, readableOn, shiftCode, shiftDayOk, standbyDayOk, standbyTimeForTeam, tRange } from '@/lib/entries';
 import {
   absenceTeams,
   areaOf,
@@ -201,11 +201,11 @@ export function Calendar({ area }: { area: Area }) {
   const notesOn = isDuty || (view !== 'Zeitleiste' && view !== 'Tag');
   const cur = useMemo(() => (st?.date ? day(st.date) : day(isoDate(new Date()))), [st?.date]);
   const calTeams = st?.teams || [];
-  /* Zeitleiste: beim Öffnen immer alle Teams im Filter; beim Verlassen wieder die vorherige Auswahl */
+  /* Zeitleiste und Bereitschaft-Tagesansicht: beim Öffnen immer alle Teams im Filter; beim Verlassen wieder die vorherige Auswahl */
   const teamsBeforeTl = useRef<string[] | null>(null);
   useEffect(() => {
     if (!st) return;
-    if (view === 'Zeitleiste') {
+    if (view === 'Zeitleiste' || (!isDuty && view === 'Tag')) {
       if (teamsBeforeTl.current === null) teamsBeforeTl.current = calTeams;
       if (calTeams.length) setCal(area, { teams: [], member: 'Alle Mitarbeiter' });
     } else if (teamsBeforeTl.current !== null) {
@@ -1389,6 +1389,164 @@ export function Calendar({ area }: { area: Area }) {
     return (h || 0) * 60 + (m || 0);
   };
   const fmtLeft = (min: number) => (min < 60 ? `${min} Min.` : `${Math.floor(min / 60)} Std.${min % 60 ? ' ' + String(min % 60).padStart(2, '0') : ''}`);
+  /* ===== Bereitschaft – Tagesansicht am PC: „Wer hat jetzt Bereitschaft?“
+     Pro Team genau eine Zeile mit der Person, die gerade Bereitschaft hat (sonst die nächste bzw. letzte des Tages),
+     Telefon, Zeit, 24-Stunden-Leiste mit Jetzt-Linie, Status und wer danach dran ist. Alle Teams mit Bereitschaft automatisch. ===== */
+  const sbDesk = (date: string) => {
+    const isToday = date === today && nowMin >= 0;
+    const prev = shiftIso(date, -1),
+      next = shiftIso(date, 1);
+    const sbOf = (d: string, team: string) => data.entries.filter((a) => a.kind === 'Bereitschaft' && a.date === d && a.team === team);
+    /* Zeitspanne bezogen auf den angezeigten Tag (Minuten 0–1440; über Mitternacht reicht sie bis 24 Uhr bzw. kommt vom Vortag) */
+    type Slot = { e: Entry; s: number; t: number; carry?: boolean };
+    const slotsOf = (team: string): Slot[] => {
+      const out: Slot[] = [];
+      sbOf(prev, team).forEach((e) => {
+        if (e.start && e.end && toMin(e.end) <= toMin(e.start) && toMin(e.end) > 0) out.push({ e, s: 0, t: toMin(e.end), carry: true });
+      });
+      sbOf(date, team).forEach((e) => {
+        if (!e.start || !e.end) out.push({ e, s: 0, t: 1440 });
+        else {
+          const st = toMin(e.start);
+          let en = toMin(e.end);
+          if (en <= st) en = 1440;
+          out.push({ e, s: st, t: en });
+        }
+      });
+      return out.sort((x, y) => x.s - y.s);
+    };
+    const needsSb = (team: string) => data.standbyTimes.some((st) => standbyTimeForTeam(st, team, data.teams) && standbyDayOk(st, date));
+    const teams = data.teams.filter((t) => needsSb(t.name) || data.entries.some((a) => a.kind === 'Bereitschaft' && a.team === t.name && (a.date === date || a.date === prev)));
+    const mayAdd = (team: string) => entryTeams(ctx, 'Bereitschaft').some((t) => t.name === team);
+    const rows = teams.map((t) => {
+      const slots = slotsOf(t.name);
+      let cur: Slot | undefined, after: Slot | Entry | undefined;
+      if (isToday) {
+        cur = slots.find((x) => nowMin >= x.s && nowMin < x.t) || slots.find((x) => x.s > nowMin) || slots[slots.length - 1];
+      } else cur = slots.find((x) => !x.carry) || slots[0];
+      if (cur) {
+        const i = slots.indexOf(cur);
+        after = slots.slice(i + 1).find((x) => x.e.employee !== cur!.e.employee || x.s >= cur!.t) || sbOf(next, t.name).sort((a, b) => (a.start || '').localeCompare(b.start || ''))[0];
+      }
+      return { t, cur, after };
+    });
+    const staffedNow = rows.filter((r) => r.cur && (!isToday || (nowMin >= r.cur.s && nowMin < r.cur.t))).length;
+    const pct = (m: number) => (Math.min(Math.max(m, 0), 1440) / 1440) * 100;
+    const nowHHMM = `${String(Math.floor(Math.max(nowMin, 0) / 60)).padStart(2, '0')}:${String(Math.max(nowMin, 0) % 60).padStart(2, '0')}`;
+    const statusOf = (x: Slot) => {
+      if (isVariableStandby(x.e)) return <span className="dd-st is-dur">variabel</span>;
+      if (!isToday) return <span className="dd-st is-dur">{fmtLeft(x.t - x.s)}</span>;
+      if (nowMin < x.s) return <span className="dd-st is-soon">ab {x.e.start}</span>;
+      if (nowMin < x.t) return <span className="dd-st is-on">noch {fmtLeft(x.t - nowMin)}</span>;
+      return <span className="dd-st is-done">beendet</span>;
+    };
+    const afterText = (a: Slot | Entry | undefined) => {
+      if (!a) return <span className="muted">–</span>;
+      const e = 'e' in a ? a.e : a;
+      const nextDay = e.date !== date && !('e' in a && a.carry);
+      return (
+        <span>
+          {e.start ? `${nextDay ? 'morgen ' : ''}ab ${e.start} ` : nextDay ? 'morgen ' : ''}
+          <b>{e.employee}</b>
+        </span>
+      );
+    };
+    return (
+      <div className="sbd">
+        <div className="dd-head">
+          <b>{isToday ? 'Wer hat jetzt Bereitschaft?' : `Bereitschaft am ${f.fmtWithWeekday(day(date))}`}</b>
+          {isToday && <span className="muted sbd-stand">Stand {nowHHMM}</span>}
+          {rows.length > 0 && <span className={`dd-cov ${staffedNow >= rows.length ? 'ok' : 'low'}`}>{staffedNow} von {rows.length} Teams {isToday ? 'besetzt' : 'eingeteilt'}</span>}
+        </div>
+        {holTag(date, 'hol-day')}
+        {rows.length ? (
+          <div className="sbd-list">
+            <div className="sbd-row sbd-axis">
+              <span>Team</span>
+              <span>Bereitschaft</span>
+              <span>Zeit</span>
+              <span className="dd-ticks sbd-ticks">
+                {[0, 6, 12, 18, 24].map((h) => (
+                  <span key={h} style={{ left: (h / 24) * 100 + '%' }}>
+                    {String(h).padStart(2, '0')}
+                  </span>
+                ))}
+              </span>
+              <span>Status</span>
+              <span>Danach</span>
+              <span />
+            </div>
+            {rows.map(({ t, cur, after }) => {
+              const color = teamColor(t);
+              if (!cur)
+                return (
+                  <div key={t.id} className="sbd-row is-gap">
+                    <span className="sbd-team">
+                      <i style={{ background: color }} />
+                      {t.name}
+                    </span>
+                    <span className="sbd-who">
+                      <b>Niemand eingeteilt</b>
+                      <small>{isToday ? 'heute' : 'an diesem Tag'} keine Bereitschaft eingetragen</small>
+                    </span>
+                    <span className="muted">–</span>
+                    <span className="dd-tl sbd-tl is-gap">{isToday && <i className="dd-now" style={{ left: pct(nowMin) + '%' }} />}</span>
+                    <span className="dd-st is-gap">Lücke</span>
+                    <span>
+                      {/* „Jetzt einteilen“ nur für Personen, die für dieses Team Bereitschaften eintragen dürfen */}
+                      {mayAdd(t.name) && (
+                        <button type="button" className="sbd-add" onClick={() => setDlg({ t: 'duty', preset: { date, team: t.name } })}>
+                          <Icon name="plus" />
+                          Jetzt einteilen
+                        </button>
+                      )}
+                    </span>
+                    <span />
+                  </div>
+                );
+              const e = cur.e;
+              const p = data.staff.find((x) => x.name === e.employee);
+              const tel = p?.phone || p?.teamsPhone || '';
+              return (
+                <div key={t.id} data-entry-id={e.id} className={`sbd-row${selected === e.id ? ' is-selected' : ''}`} style={shiftVars(e)} onClick={() => setSelected(e.id)} onContextMenu={(ev) => entryCtx(ev, e)}>
+                  <span className="sbd-team">
+                    <i style={{ background: color }} />
+                    {t.name}
+                  </span>
+                  <span className="sbd-who">
+                    <b>{e.employee}</b>
+                    {tel ? (
+                      <a href={`tel:${tel.replace(/[^\d+]/g, '')}`} onClick={(ev) => ev.stopPropagation()} data-tip={`${e.employee} anrufen`}>
+                        <Icon name="phone" />
+                        {tel}
+                      </a>
+                    ) : (
+                      <small>keine Telefonnummer hinterlegt</small>
+                    )}
+                  </span>
+                  <span className="dd-time sbd-time">
+                    <span className="dd-code" data-tip={e.shift}>
+                      {shiftCode(e.shift) || '◷'}
+                    </span>
+                    {e.start && e.end ? `${e.start}–${e.end}` : 'variabel'}
+                  </span>
+                  <span className="dd-tl sbd-tl">
+                    <b style={{ left: pct(cur.s) + '%', width: pct(cur.t) - pct(cur.s) + '%' }} />
+                    {isToday && <i className="dd-now" style={{ left: pct(nowMin) + '%' }} />}
+                  </span>
+                  {statusOf(cur)}
+                  <span className="sbd-next">{afterText(after)}</span>
+                  <EntryMenu items={menuItems(e)} />
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="empty-note">Für diesen Tag ist keine Bereitschaft vorgesehen.</div>
+        )}
+      </div>
+    );
+  };
   const dayDesk = (date: string, entries: Item[]) => {
     const duties = entries.filter((a): a is Entry => a.kind === 'Dienstplan' && !(a as Entry).isAbsence && !!a.start && !!a.end);
     /* Abwesende stehen auch in der Liste – statt dem Dienst steht die Abwesenheit */
@@ -1902,7 +2060,9 @@ export function Calendar({ area }: { area: Area }) {
             {(o) => dayPanel(shiftIso(date, o), 'Für diesen Tag sind noch keine Dienste eingetragen.')}
           </SwipePager>
         </div>
-        {isDuty ? (
+        {!isDuty ? (
+          <div className="mobile-hide-calendar day-desk dd-desk sbd-desk">{sbDesk(date)}</div>
+        ) : isDuty ? (
           <div className="mobile-hide-calendar day-desk dd-desk">{dayDesk(date, entries)}</div>
         ) : (
         <div className="mobile-hide-calendar day-desk">
