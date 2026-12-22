@@ -1,8 +1,8 @@
 'use client';
 /* Dienstzeiten: Schichtmodelle pro Team */
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useApp } from '../AppProvider';
-import { ColorChoice, Field, Heading, Icon, Meter, Modal, ModalActions, Picker, TimeRange, Toggle } from '../ui';
+import { ColorChoice, Field, Heading, Icon, Meter, Modal, ModalActions, Picker, TimeRange, Toggle, useOutside } from '../ui';
 import { durationHours, hoursOf, WD_SHORT } from '@/lib/dates';
 import { LUNCH_MIN, scaleSegments, shiftHexColor, shiftMulti, SHIFT_SWATCHES, standbyWdLabel, tRange } from '@/lib/entries';
 import { currentUserTeamNames, manageableTeams } from '@/lib/access';
@@ -15,6 +15,11 @@ export function ShiftTimes() {
   const visibleTeams = (editable.length ? editable : data.teams.filter((t) => user.role === 'Admin' || currentUserTeamNames(ctx).includes(t.name))).slice().sort((a, b) => a.name.localeCompare(b.name));
   const [q, setQ] = useState('');
   const [tab, setTab] = useState('');
+  /* „Alle Teams“: Auswahl, welche Teams angezeigt werden (leer = alle) */
+  const [pick, setPick] = useState<string[]>([]);
+  const [ddOpen, setDdOpen] = useState(false);
+  const ddRef = useRef<HTMLDivElement>(null);
+  useOutside(ddOpen, ddRef, () => setDdOpen(false));
   const [edit, setEdit] = useState<Partial<ShiftType> | null>(null);
   const usage = useMemo(() => {
     const u: Record<string, number> = {};
@@ -44,8 +49,14 @@ export function ShiftTimes() {
   const top = inScope.map((x) => ({ x, n: usage[x.team + '|' + x.name] || 0 })).sort((a, b) => b.n - a.n)[0];
   const mine = currentUserTeamNames(ctx).filter((n) => visibleTeams.some((t) => t.name === n));
   const showMine = mine.length > 0 && mine.length < visibleTeams.length;
-  const cur = tab === '__mine' && !showMine ? '' : tab && tab !== '__mine' && !visibleTeams.some((t) => t.name === tab) ? '' : tab;
-  const selected = cur === '__mine' ? mine : cur ? [cur] : [];
+  const cur = tab === '__mine' && showMine ? '__mine' : '';
+  const picked = pick.filter((n) => visibleTeams.some((t) => t.name === n));
+  const selected = cur === '__mine' ? mine : picked;
+  const togglePick = (n: string) => {
+    const base = picked.length ? picked : visibleTeams.map((t) => t.name);
+    const next = base.includes(n) ? base.filter((x) => x !== n) : [...base, n];
+    setPick(next.length === visibleTeams.length || !next.length ? [] : next);
+  };
   const shownTeams = visibleTeams.filter((t) => !selected.length || selected.includes(t.name));
 
   const match = (x: ShiftType) => !q || (x.name + ' ' + x.team + ' ' + tRange(x, '-')).toLowerCase().includes(q.toLowerCase());
@@ -122,28 +133,64 @@ export function ShiftTimes() {
       <div className="dz-layout">
         <div className="dz-main">
           <div className="dz-bar">
-            {/* Team-Filter ohne seitliches Scrollen: Alle / Meine Teams + Auswahl eines einzelnen Teams */}
+            {/* Team-Filter ohne seitliches Scrollen: „Alle Teams“ öffnet die Auswahl der Teams, „Meine Teams“ zeigt die eigenen */}
             {multi && (
-              <div className="dz-filter">
-                <div className="dz-seg" role="tablist" aria-label="Teams">
-                  <button type="button" role="tab" aria-selected={!cur} className={!cur ? 'on' : ''} onClick={() => setTab('')}>
-                    Alle Teams <em>{inScope.length}</em>
+              <div className="dz-seg" role="tablist" aria-label="Teams">
+                <div className="dz-all" ref={ddRef}>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={!cur}
+                    aria-haspopup="listbox"
+                    aria-expanded={ddOpen}
+                    className={!cur ? 'on' : ''}
+                    onClick={() => {
+                      if (cur) setTab('');
+                      setDdOpen((o) => (cur ? true : !o));
+                    }}
+                  >
+                    {picked.length ? `${picked.length} von ${visibleTeams.length} Teams` : 'Alle Teams'}
+                    <em>{(picked.length ? inScope.filter((x) => picked.includes(x.team)) : inScope).length}</em>
+                    <Icon name="chev" />
                   </button>
-                  {showMine && (
-                    <button type="button" role="tab" aria-selected={cur === '__mine'} className={cur === '__mine' ? 'on' : ''} onClick={() => setTab('__mine')}>
-                      Meine Teams <em>{mine.reduce((n, x) => n + countOf(x), 0)}</em>
-                    </button>
+                  {ddOpen && (
+                    <div className="dz-dd" role="listbox" aria-multiselectable="true" aria-label="Teams anzeigen">
+                      <div className="dz-dd-head">
+                        <b>Teams anzeigen</b>
+                        {picked.length > 0 && (
+                          <button type="button" onClick={() => setPick([])}>
+                            Alle auswählen
+                          </button>
+                        )}
+                      </div>
+                      {visibleTeams.map((t) => {
+                        const on = !picked.length || picked.includes(t.name);
+                        return (
+                          <label key={t.id} className={`dz-dd-item${on ? ' on' : ''}`}>
+                            <input type="checkbox" checked={on} onChange={() => togglePick(t.name)} />
+                            <i style={{ background: teamColor(t) }} />
+                            <span>{t.name}</span>
+                            <em>{countOf(t.name)}</em>
+                          </label>
+                        );
+                      })}
+                    </div>
                   )}
                 </div>
-                <div className={`dz-team-pick${cur && cur !== '__mine' ? ' is-set' : ''}`}>
-                  <Picker
-                    value={visibleTeams.some((t) => t.name === cur) ? cur : ''}
-                    noneLabel="Einzelnes Team wählen"
-                    search="Team suchen …"
-                    options={visibleTeams.map((t) => ({ value: t.name, label: t.name, sub: `${countOf(t.name)} ${countOf(t.name) === 1 ? 'Dienstzeit' : 'Dienstzeiten'}`, pic: 'team', color: teamColor(t) }))}
-                    onChange={(v) => setTab(v)}
-                  />
-                </div>
+                {showMine && (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={cur === '__mine'}
+                    className={cur === '__mine' ? 'on' : ''}
+                    onClick={() => {
+                      setTab('__mine');
+                      setDdOpen(false);
+                    }}
+                  >
+                    Meine Teams <em>{mine.reduce((n, x) => n + countOf(x), 0)}</em>
+                  </button>
+                )}
               </div>
             )}
             <label className="search-field dz-search">
