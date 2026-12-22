@@ -201,6 +201,20 @@ export function Calendar({ area }: { area: Area }) {
   const notesOn = isDuty || (view !== 'Zeitleiste' && view !== 'Tag');
   const cur = useMemo(() => (st?.date ? day(st.date) : day(isoDate(new Date()))), [st?.date]);
   const calTeams = st?.teams || [];
+  /* Zeitleiste: beim Öffnen immer alle Teams im Filter; beim Verlassen wieder die vorherige Auswahl */
+  const teamsBeforeTl = useRef<string[] | null>(null);
+  useEffect(() => {
+    if (!st) return;
+    if (view === 'Zeitleiste') {
+      if (teamsBeforeTl.current === null) teamsBeforeTl.current = calTeams;
+      if (calTeams.length) setCal(area, { teams: [], member: 'Alle Mitarbeiter' });
+    } else if (teamsBeforeTl.current !== null) {
+      const prev = teamsBeforeTl.current;
+      teamsBeforeTl.current = null;
+      if (prev.length) setCal(area, { teams: prev });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, area, !!st]);
   const member = st?.member || 'Alle Mitarbeiter';
   const onlyConflicts = !!st?.onlyConflicts;
   const n = isDuty ? prefs.dutyDays : prefs.standbyDays;
