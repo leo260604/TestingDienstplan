@@ -224,7 +224,7 @@ export function genericPdf(spec: ReportSpec, sub: string, unitLabel: string, aut
 
 /** Erstellt die Datei eines Berichts im gewählten Format */
 export function renderReport(spec: ReportSpec, format: 'PDF' | 'XLSX' | 'CSV', sub: string, unitLabel: string, author: string): { blob: Blob; ext: string } {
-  if (format === 'CSV') return { blob: new Blob([toCsv([spec.head, ...spec.rows])], { type: 'text/csv;charset=utf-8;' }), ext: 'csv' };
+  if (format === 'CSV') return { blob: new Blob([toCsv([spec.head, ...spec.rows], true, { numCols: spec.numCols, intCols: spec.intCols })], { type: 'text/csv;charset=utf-8;' }), ext: 'csv' };
   if (format === 'XLSX')
     return {
       blob: makeXlsx(spec.title.slice(0, 31), [spec.head, ...spec.rows], {

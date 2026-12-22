@@ -528,7 +528,7 @@ function ExportPreview({ spec, fmt, sub, unit, author, teamHex }: { spec: Report
       </div>
     );
   if (fmt === 'CSV') {
-    const lines = toCsv([spec.head, ...spec.rows]).replace(/^\uFEFF/, '').split(/\r?\n/);
+    const lines = toCsv([spec.head, ...spec.rows], true, { numCols: spec.numCols, intCols: spec.intCols }).replace(/^\uFEFF/, '').replace(/\r\n$/, '').split(/\r?\n/);
     const MAXC = 40;
     return (
       <div className="export-body export-preview">

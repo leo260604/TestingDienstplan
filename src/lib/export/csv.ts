@@ -8,15 +8,20 @@ export function csvSafe(v: unknown): string {
   return /^[=@\t\r]/.test(s) || (/^[+-]/.test(s) && /[^0-9\s.,:/()+-]/.test(s)) ? "'" + s : s;
 }
 
-export function toCsv(rows: Cell[][], decimalComma = true): string {
-  return (
-    '﻿' +
-    rows
-      .map((line) =>
-        line.map((v) => '"' + csvSafe(typeof v === 'number' && decimalComma ? String(v).replace('.', ',') : v).replace(/"/g, '""') + '"').join(';'),
-      )
-      .join('\r\n')
-  );
+/** CSV aufgeräumt: Strichpunkt, Komma als Dezimalzeichen, Anführungszeichen nur wenn nötig,
+    Dezimalspalten einheitlich mit 2 Nachkommastellen, Ganzzahlspalten ohne, Text ohne überflüssige Leerzeichen. */
+export function toCsv(rows: Cell[][], decimalComma = true, opts: { numCols?: number[]; intCols?: number[] } = {}): string {
+  const num = new Set(opts.numCols || []),
+    ints = new Set(opts.intCols || []);
+  const fmt = (v: Cell, ci: number, header: boolean) => {
+    if (typeof v === 'number' && !header) {
+      const t = ints.has(ci) ? String(Math.round(v)) : num.has(ci) ? v.toFixed(2) : String(v);
+      return decimalComma ? t.replace('.', ',') : t;
+    }
+    return csvSafe(String(v ?? '').replace(/\s+/g, ' ').trim());
+  };
+  const quote = (t: string) => (/[;"\r\n]/.test(t) || /^\s|\s$/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t);
+  return '\uFEFF' + rows.map((line, ri) => line.map((v, ci) => quote(fmt(v, ci, ri === 0))).join(';')).join('\r\n') + '\r\n';
 }
 
 export function safeFileName(name: string): string {
