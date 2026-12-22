@@ -205,16 +205,30 @@ export function AppShell({ children }: { children: ReactNode }) {
         {/* Handy: abgedunkelter Hintergrund hinter dem Menü – Tippen schließt es */}
         {mobileOpen && <div className="mobile-nav-backdrop" aria-hidden="true" onClick={() => setMobileOpen(() => false)} />}
         <aside className={`sidebar ${collapsed && !peek ? 'collapsed' : ''} ${mobileOpen ? 'open' : ''}`} id="sidebar" onMouseEnter={enter} onMouseLeave={() => peek && leave()}>
-          <div className="brand">
-            <div className="brand-mark">
-              <Icon name="logo" />
+          {/* Logo führt zum Dashboard – außer in den Einstellungen, dort gibt es den Zurück-Button */}
+          {page === 'Einstellungen' ? (
+            <div className="brand">
+              <div className="brand-mark">
+                <Icon name="logo" />
+              </div>
+              <div>
+                <strong>
+                  DienstPlan <span>Pro</span>
+                </strong>
+              </div>
             </div>
-            <div>
-              <strong>
-                DienstPlan <span>Pro</span>
-              </strong>
-            </div>
-          </div>
+          ) : (
+            <Link className="brand brand-link" href="/dashboard" title="Zum Dashboard" aria-label="DienstPlan Pro – zum Dashboard">
+              <div className="brand-mark">
+                <Icon name="logo" />
+              </div>
+              <div>
+                <strong>
+                  DienstPlan <span>Pro</span>
+                </strong>
+              </div>
+            </Link>
+          )}
           {!sbHidden && (
             <button
               className="sidebar-collapse"
