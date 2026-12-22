@@ -349,6 +349,102 @@ export function Administration() {
           </>
         }
       />
+      {(() => {
+        /* Kennzahlen für die Teams nach Suche und Abteilung */
+        const scope = base;
+        const n = scope.length || 1;
+        const mem = memberCount(scope);
+        const led = scope.filter((t) => t.leaderId).length;
+        const dep = scope.filter((t) => t.deputyId).length;
+        const totalM = scope.reduce((x, t) => x + Math.max(1, t.memberIds.length), 0) || 1;
+        const ruleRow = (key: string, val: string, label: string) => {
+          const c = scope.filter((t) => RULES.find((r) => r.key === key)!.get(teamSettings(t)) === val).length;
+          const on = rules[key] === val;
+          return (
+            <button
+              key={key + val}
+              type="button"
+              className={`sbx-rule${on ? ' on' : ''}`}
+              title={on ? 'Filter entfernen' : `Nur Teams mit „${label}“ zeigen`}
+              onClick={() => setRules(({ [key]: _, ...rest }) => (on ? rest : { ...rest, [key]: val }))}
+            >
+              <span>{label}</span>
+              <span className="sbx-rank-bar">
+                <i style={{ width: `${(c / n) * 100}%` }} />
+              </span>
+              <em>
+                {c}/{scope.length}
+              </em>
+            </button>
+          );
+        };
+        return (
+          <div className="sbx-stats four">
+            <div className="sbx-stat">
+              <span className="sbx-stat-label">{caps.all ? 'Teams' : 'Deine Teams'}</span>
+              <b className="sbx-stat-val">
+                {scope.length}
+                <small> · {mem} Mitglieder</small>
+              </b>
+              <span className="ad-strip sbx-strip" aria-hidden="true">
+                {scope.map((t) => (
+                  <i key={t.id} style={{ background: teamColor(t), flex: Math.max(1, t.memberIds.length) / totalM }} title={`${t.name}: ${t.memberIds.length}`} />
+                ))}
+              </span>
+              <span className="sbx-stat-note">
+                {grouped ? `${depts.length} ${depts.length === 1 ? 'Abteilung' : 'Abteilungen'}` : 'Keine Abteilungen'}
+                {scope.length ? ` · Ø ${(Math.round((mem / scope.length) * 10) / 10).toLocaleString('de-AT')} je Team` : ''}
+              </span>
+            </div>
+            <div className="sbx-stat">
+              <span className="sbx-stat-label">Leitung besetzt</span>
+              <b className="sbx-stat-val">
+                {led}
+                <small> / {scope.length}</small>
+              </b>
+              <span className="sbx-pair">
+                <span>
+                  <small>Teamleitung</small>
+                  <span className="sbx-rank-bar">
+                    <i className={led < scope.length ? 'warn' : 'ok'} style={{ width: `${(led / n) * 100}%` }} />
+                  </span>
+                  <em>{led}</em>
+                </span>
+                <span>
+                  <small>Stellvertretung</small>
+                  <span className="sbx-rank-bar">
+                    <i className={dep < scope.length ? 'warn' : 'ok'} style={{ width: `${(dep / n) * 100}%` }} />
+                  </span>
+                  <em>{dep}</em>
+                </span>
+              </span>
+              {led < scope.length ? (
+                <button type="button" className="ad-link sbx-stat-link warn" onClick={() => setFilter('open')}>
+                  {scope.length - led} {scope.length - led === 1 ? 'Team' : 'Teams'} ohne Teamleitung anzeigen
+                </button>
+              ) : (
+                <span className="sbx-stat-ok">Alle Teams haben eine Teamleitung</span>
+              )}
+            </div>
+            <div className="sbx-stat">
+              <span className="sbx-stat-label">Teamregeln</span>
+              <span className="sbx-rules">
+                {ruleRow('swap', 'on', 'Diensttausch')}
+                {ruleRow('office', 'on', 'Bürotage gesperrt')}
+                {ruleRow('weekend', 'on', 'Wochenende')}
+              </span>
+            </div>
+            <div className="sbx-stat">
+              <span className="sbx-stat-label">Selbst eintragen</span>
+              <span className="sbx-rules">
+                {ruleRow('selfDuty', 'all', 'Dienste: alle')}
+                {ruleRow('selfStandby', 'all', 'Bereitschaft: alle')}
+                {ruleRow('selfVacation', 'all', 'Urlaub ohne Freigabe')}
+              </span>
+            </div>
+          </div>
+        );
+      })()}
       <div className="ad-toolbar" ref={ddRef}>
         <label className="search-field">
           <Icon name="search" />

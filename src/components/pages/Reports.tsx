@@ -170,40 +170,119 @@ export function Reports() {
           }}
         />
       </section>
-      <div className="stats">
-        <div className="stat-card">
-          <div>
-            <div className="stat-label">Einträge</div>
-            <div className="stat-value">{filtered.length.toLocaleString(f.locale)}</div>
-            <div className="stat-note">im gewählten Zeitraum</div>
-          </div>
-        </div>
-        <div className="stat-card">
-          <div>
-            <div className="stat-label">Dienststunden</div>
-            <div className="stat-value">{f.num(dutyHours)} h</div>
-            <div className="stat-note">Ø {f.num(people ? dutyHours / people : 0)} h je Mitarbeiter · netto</div>
-          </div>
-        </div>
-        <div className="stat-card">
-          <div>
-            <div className="stat-label">Bereitschaftsstunden</div>
-            <div className="stat-value">{f.num(standbyHours)} h</div>
-            <div className="stat-note">
-              {new Set(sbs.map((a) => a.team)).size} Teams · {sbs.length} Einsätze
+      {(() => {
+        /* Kennzahlen zum gewählten Zeitraum und Filter */
+        const all = rowsAll(true);
+        const kindColors: Record<string, string> = { Dienst: 'var(--accent-color)', Bereitschaft: '#7b6cd6', Abwesenheit: '#e0a23c', Arbeitsort: '#4f9be0' };
+        const kn = (k: string) => all.filter((a) => kindLabel(a) === k).length;
+        /* Dienststunden je Tag (bei langen Zeiträumen je Woche) */
+        const days: string[] = [];
+        if (from && to && from <= to) for (let d = new Date(from + 'T00:00:00'); isoDate(d) <= to && days.length < 400; d = addDays(d, 1)) days.push(isoDate(d));
+        const byWeek = days.length > 62;
+        const buckets = new Map<string, number>();
+        days.forEach((d) => buckets.set(byWeek ? isoDate(weekStart(new Date(d + 'T00:00:00'))) : d, 0));
+        duties.forEach((a) => {
+          const k = byWeek ? isoDate(weekStart(new Date(a.date + 'T00:00:00'))) : a.date;
+          if (buckets.has(k)) buckets.set(k, (buckets.get(k) || 0) + netHours(a));
+        });
+        const spark = [...buckets.entries()];
+        const sparkMax = Math.max(1, ...spark.map(([, v]) => v));
+        const sbTeams = [...new Set(sbs.map((a) => a.team))]
+          .map((t) => ({ t, h: sbs.filter((a) => a.team === t).reduce((n, a) => n + durationHours(a.start, a.end), 0) }))
+          .sort((x, y) => y.h - x.h);
+        const sbMax = sbTeams[0]?.h || 1;
+        const tc = (name: string) => teamColor(data.teams.find((t) => t.name === name));
+        const absPeople = new Set(abs.map((a) => a.employee)).size;
+        return (
+          <div className="sbx-stats four">
+            <div className="sbx-stat">
+              <span className="sbx-stat-label">Einträge</span>
+              <b className="sbx-stat-val">{filtered.length.toLocaleString(f.locale)}</b>
+              <span className="sbx-split" aria-hidden="true">
+                {KINDS.map((k) => (kn(k) && kinds.includes(k) ? <i key={k} style={{ flex: kn(k), background: kindColors[k] }} /> : null))}
+              </span>
+              <span className="sbx-legend wrap">
+                {KINDS.map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    className={kinds.includes(k) ? '' : 'off'}
+                    title={kinds.length === 1 && kinds[0] === k ? 'Alle Arten anzeigen' : `Nur ${k} anzeigen`}
+                    onClick={() => {
+                      setKinds(kinds.length === 1 && kinds[0] === k ? KINDS : [k]);
+                      setPage(0);
+                    }}
+                  >
+                    <i style={{ background: kindColors[k] }} />
+                    {kn(k)} {k}
+                  </button>
+                ))}
+              </span>
+            </div>
+            <div className="sbx-stat">
+              <span className="sbx-stat-label">Dienststunden</span>
+              <b className="sbx-stat-val">
+                {f.num(dutyHours)}
+                <small> h netto</small>
+              </b>
+              <span className="sbx-spark" aria-hidden="true" title={byWeek ? 'Dienststunden je Woche' : 'Dienststunden je Tag'}>
+                {spark.map(([d, v]) => (
+                  <i key={d} style={{ height: `${Math.max(v ? 8 : 2, (v / sparkMax) * 100)}%` }} className={v ? '' : 'zero'} />
+                ))}
+              </span>
+              <span className="sbx-stat-note">
+                Ø {f.num(people ? dutyHours / people : 0)} h je Mitarbeiter · {people} {people === 1 ? 'Person' : 'Personen'}
+              </span>
+            </div>
+            <div className="sbx-stat">
+              <span className="sbx-stat-label">Bereitschaftsstunden</span>
+              <b className="sbx-stat-val">
+                {f.num(standbyHours)}
+                <small> h · {sbs.length} Einsätze</small>
+              </b>
+              {sbTeams.length ? (
+                <span className="sbx-mini-rank">
+                  {sbTeams.slice(0, 3).map(({ t, h }) => (
+                    <span key={t}>
+                      <small>{t}</small>
+                      <span className="sbx-rank-bar">
+                        <i style={{ width: `${(h / sbMax) * 100}%`, background: tc(t) }} />
+                      </span>
+                      <em>{f.num(h)} h</em>
+                    </span>
+                  ))}
+                </span>
+              ) : (
+                <span className="muted sbx-stat-empty">Keine Bereitschaft im Zeitraum</span>
+              )}
+            </div>
+            <div className="sbx-stat">
+              <span className="sbx-stat-label">Abwesenheitstage</span>
+              <b className="sbx-stat-val">
+                {abs.length}
+                <small>
+                  {' '}
+                  · {absPeople} {absPeople === 1 ? 'Person' : 'Personen'}
+                </small>
+              </b>
+              <span className="sbx-split" aria-hidden="true">
+                {vac > 0 && <i style={{ flex: vac, background: '#e0a23c' }} />}
+                {abs.length - vac > 0 && <i style={{ flex: abs.length - vac, background: 'var(--muted)' }} />}
+              </span>
+              <span className="sbx-legend">
+                <span>
+                  <i style={{ background: '#e0a23c' }} />
+                  {vac} Urlaub
+                </span>
+                <span>
+                  <i style={{ background: 'var(--muted)' }} />
+                  {abs.length - vac} Sonstige
+                </span>
+              </span>
             </div>
           </div>
-        </div>
-        <div className="stat-card">
-          <div>
-            <div className="stat-label">Abwesenheitstage</div>
-            <div className="stat-value">{abs.length}</div>
-            <div className="stat-note">
-              {vac} Urlaub · {abs.length - vac} Sonstige
-            </div>
-          </div>
-        </div>
-      </div>
+        );
+      })()}
       <div className="split-layout no-side">
         <section className="panel flush">
           <div className="panel-toolbar">

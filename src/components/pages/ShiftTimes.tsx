@@ -2,7 +2,7 @@
 /* Dienstzeiten: Schichtmodelle pro Team */
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useApp } from '../AppProvider';
-import { ColorChoice, Field, Heading, Icon, Meter, Modal, ModalActions, Picker, TimeRange, Toggle, useOutside } from '../ui';
+import { ColorChoice, Field, Heading, Icon, Modal, ModalActions, Picker, TimeRange, Toggle, useOutside } from '../ui';
 import { durationHours, hoursOf, WD_SHORT } from '@/lib/dates';
 import { LUNCH_MIN, scaleSegments, shiftHexColor, shiftMulti, SHIFT_SWATCHES, standbyWdLabel, tRange } from '@/lib/entries';
 import { currentUserTeamNames, manageableTeams } from '@/lib/access';
@@ -53,8 +53,6 @@ export function ShiftTimes() {
   const canEdit = (n: string) => editable.some((t) => t.name === n);
   const inScope = data.shiftTypes.filter((x) => visibleTeams.some((t) => t.name === x.team));
   const countOf = (n: string) => inScope.filter((x) => x.team === n).length;
-  const covered = visibleTeams.filter((t) => countOf(t.name)).length;
-  const top = inScope.map((x) => ({ x, n: usage[x.team + '|' + x.name] || 0 })).sort((a, b) => b.n - a.n)[0];
   const mine = currentUserTeamNames(ctx).filter((n) => visibleTeams.some((t) => t.name === n));
   const showMine = mine.length > 0 && mine.length < visibleTeams.length;
   const cur = tab === '__mine' && showMine ? '__mine' : '';
@@ -120,51 +118,107 @@ export function ShiftTimes() {
           Dienstzeiten kann die Teamleitung, die Abteilungsleitung oder ein Admin ändern.
         </div>
       )}
-      <div className="stats sb-stats">
-        <div className="stat-card">
-          <div>
-            <div className="stat-label">Dienstzeiten</div>
-            <div className="stat-value">{inScope.length}</div>
-            <div className="stat-note">{multi ? `in ${covered} ${covered === 1 ? 'Team' : 'Teams'}` : visibleTeams[0].name}</div>
+      {(() => {
+        /* Kennzahlen für die gerade gezeigten Teams */
+        const scope = inScope.filter((x) => shownTeams.some((t) => t.name === x.team));
+        const scopeTeams = shownTeams;
+        const withTimes = scopeTeams.filter((t) => countOf(t.name));
+        const without = scopeTeams.filter((t) => !countOf(t.name));
+        const band = (x: ShiftType) => {
+          const h = hoursOf(x.start);
+          return hoursOf(x.end) <= h || h >= 20 || h < 4 ? 'night' : h < 7 ? 'early' : h < 12 ? 'day' : 'late';
+        };
+        const bands: [string, string, string][] = [
+          ['early', 'Früh', '#4f9be0'],
+          ['day', 'Tag', 'var(--accent-color)'],
+          ['late', 'Spät', '#e0a23c'],
+          ['night', 'Nacht', '#7b6cd6'],
+        ];
+        const bn = (k: string) => scope.filter((x) => band(x) === k).length;
+        const ranked = scope
+          .map((x) => ({ x, n: usage[x.team + '|' + x.name] || 0 }))
+          .filter((r) => r.n > 0)
+          .sort((p, q2) => q2.n - p.n)
+          .slice(0, 3);
+        const maxN = ranked[0]?.n || 1;
+        const tc = (name: string) => teamColor(data.teams.find((t) => t.name === name));
+        return (
+          <div className="sbx-stats">
+            <div className="sbx-stat">
+              <span className="sbx-stat-label">Dienstzeiten</span>
+              <b className="sbx-stat-val">
+                {scope.length}
+                <small>
+                  {' '}
+                  in {withTimes.length} {withTimes.length === 1 ? 'Team' : 'Teams'}
+                </small>
+              </b>
+              <span className="sbx-split" aria-hidden="true">
+                {bands.map(([k, , c]) => (bn(k) ? <i key={k} style={{ flex: bn(k), background: c }} /> : null))}
+              </span>
+              <span className="sbx-legend">
+                {bands.map(([k, l, c]) => (
+                  <span key={k}>
+                    <i style={{ background: c }} />
+                    {bn(k)} {l}
+                  </span>
+                ))}
+              </span>
+            </div>
+            <div className="sbx-stat">
+              <span className="sbx-stat-label">Teams mit Dienstzeiten</span>
+              <b className="sbx-stat-val">
+                {withTimes.length}
+                <small> / {scopeTeams.length}</small>
+              </b>
+              <span className="sbx-teamdots">
+                {scopeTeams.map((t) => (
+                  <i key={t.id} className={countOf(t.name) ? 'on' : ''} style={{ '--c': teamColor(t) } as CSSProperties} title={`${t.name}: ${countOf(t.name)} ${countOf(t.name) === 1 ? 'Dienstzeit' : 'Dienstzeiten'}`} />
+                ))}
+              </span>
+              {without.length ? (
+                <button
+                  type="button"
+                  className="ad-link sbx-stat-link"
+                  onClick={() => {
+                    setTab('');
+                    setQ('');
+                    setPick(without.map((t) => t.name));
+                  }}
+                >
+                  {without.length} {without.length === 1 ? 'Team' : 'Teams'} ohne Dienstzeiten anzeigen
+                </button>
+              ) : (
+                <span className="sbx-stat-ok">Alle Teams haben Dienstzeiten</span>
+              )}
+            </div>
+            <div className="sbx-stat">
+              <span className="sbx-stat-label">Am häufigsten eingeteilt</span>
+              {ranked.length ? (
+                <ol className="sbx-rank">
+                  {ranked.map(({ x, n }, i) => (
+                    <li key={x.id}>
+                      <span className="sbx-rank-n">{i + 1}</span>
+                      <span className="sbx-rank-main">
+                        <span className="sbx-rank-top">
+                          <b>{x.name}</b>
+                          <small>{x.team}</small>
+                          <em>{n}×</em>
+                        </span>
+                        <span className="sbx-rank-bar">
+                          <i style={{ width: `${(n / maxN) * 100}%`, background: tc(x.team) }} />
+                        </span>
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <span className="muted sbx-stat-empty">Noch nichts eingeteilt</span>
+              )}
+            </div>
           </div>
-        </div>
-        <div className="stat-card">
-          <div>
-            <div className="stat-label">{multi ? 'Teams mit Dienstzeiten' : 'Nur an bestimmten Tagen'}</div>
-            {multi ? (
-              <>
-                <div className="stat-value">
-                  {covered} / {visibleTeams.length}
-                </div>
-                <Meter pct={(covered / visibleTeams.length) * 100} warn={covered < visibleTeams.length} />
-              </>
-            ) : (
-              <>
-                <div className="stat-value">{inScope.filter((x) => x.days && x.days.length < 7).length}</div>
-                <div className="stat-note">Rest an jedem Wochentag möglich</div>
-              </>
-            )}
-          </div>
-        </div>
-        <div className="stat-card">
-          <div>
-            <div className="stat-label">Am häufigsten eingeteilt</div>
-            {top && top.n ? (
-              <>
-                <div className="stat-value dz-top">
-                  <span className="dz-top-name">{top.x.name}</span> <small>{top.n}×</small>
-                </div>
-                <div className="stat-note">{multi ? top.x.team : tRange(top.x, ' – ')}</div>
-              </>
-            ) : (
-              <>
-                <div className="stat-value">–</div>
-                <div className="stat-note">Noch nichts eingeteilt</div>
-              </>
-            )}
-          </div>
-        </div>
-      </div>
+        );
+      })()}
       <div className="dz-layout">
         <div className="dz-main">
           <div className="dz-bar">

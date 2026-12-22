@@ -74,6 +74,52 @@ export function StandbyAdmin() {
   }
   if (orphan.length && !anyFilter) groups.push({ key: '__none', title: 'Keinem Team zugeordnet', sub: 'Diese Bereitschaften kann derzeit kein Team einteilen', color: 'var(--muted)', rows: orphan.sort(byStart) });
   const total = new Set(groups.flatMap((g) => g.rows.map((r) => r.id))).size;
+  /* Kennzahlen für die gewählten Teams (Team-Filter), unabhängig von Suche/Bereitschaft/Art */
+  const scopeTeams = teams.filter((t) => keys.includes(t.id));
+  const scopeTimes = times.filter((t) => scopeTeams.some((tm) => standbyTimeAllTeams(t) || (t.teamIds || []).includes(tm.id)));
+  const fixN = scopeTimes.filter((t) => !isVariableStandby(t)).length;
+  const varN = scopeTimes.length - fixN;
+  const coveredTeams = scopeTeams.filter((t) => own(t.id).length);
+  const missingTeams = scopeTeams.filter((t) => !own(t.id).length);
+  const minutes = (list: StandbyTime[]) => {
+    const m = new Uint8Array(1440);
+    list.forEach((t) => {
+      if (isVariableStandby(t)) return;
+      scaleSegments(t.start, t.end).forEach(([a, b]) => m.fill(1, Math.round(a * 60), Math.round(b * 60)));
+    });
+    return m;
+  };
+  const cov = minutes(scopeTimes);
+  const covH = Math.round((cov.reduce((n, v) => n + v, 0) / 60) * 10) / 10;
+  const fullTeams = coveredTeams.filter((t) => minutes(own(t.id)).every((v) => v)).length;
+  const hhmm = (min: number) => `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+  const gaps: [number, number][] = [];
+  for (let i = 0; i < 1440; ) {
+    if (cov[i]) {
+      i++;
+      continue;
+    }
+    let j = i;
+    while (j < 1440 && !cov[j]) j++;
+    gaps.push([i, j]);
+    i = j;
+  }
+  /* Lücke über Mitternacht zusammenfassen */
+  if (gaps.length > 1 && gaps[0][0] === 0 && gaps[gaps.length - 1][1] === 1440) {
+    const last = gaps.pop()!;
+    gaps[0] = [last[0], gaps[0][1] + 1440];
+  }
+  const segs: [number, number][] = [];
+  for (let i = 0; i < 1440; ) {
+    if (!cov[i]) {
+      i++;
+      continue;
+    }
+    let j = i;
+    while (j < 1440 && cov[j]) j++;
+    segs.push([i, j]);
+    i = j;
+  }
   const teamDd = (list: Team[], sel: string[], toggle: (k: string) => void, reset: () => void) => (
     <div className="dz-dd" role="listbox" aria-multiselectable="true" aria-label="Teams anzeigen">
       <div className="dz-dd-head">
@@ -132,6 +178,81 @@ export function StandbyAdmin() {
           Bereitschaftszeiten kann nur ein Admin ändern.
         </div>
       )}
+      <div className="sbx-stats">
+        <div className="sbx-stat">
+          <span className="sbx-stat-label">Bereitschaftszeiten</span>
+          <b className="sbx-stat-val">{scopeTimes.length}</b>
+          <span className="sbx-split" aria-hidden="true">
+            {fixN > 0 && <i className="fix" style={{ flex: fixN }} />}
+            {varN > 0 && <i className="var" style={{ flex: varN }} />}
+          </span>
+          <span className="sbx-legend">
+            <span>
+              <i className="fix" />
+              {fixN} fix
+            </span>
+            <span>
+              <i className="var" />
+              {varN} variabel
+            </span>
+          </span>
+        </div>
+        <div className="sbx-stat">
+          <span className="sbx-stat-label">Teams mit Bereitschaft</span>
+          <b className="sbx-stat-val">
+            {coveredTeams.length}
+            <small> / {scopeTeams.length}</small>
+          </b>
+          <span className="sbx-teamdots">
+            {scopeTeams.map((t) => (
+              <i key={t.id} className={own(t.id).length ? 'on' : ''} style={{ '--c': teamColor(t) } as CSSProperties} title={`${t.name}: ${own(t.id).length ? `${own(t.id).length} ${own(t.id).length === 1 ? 'Bereitschaft' : 'Bereitschaften'}` : 'keine Bereitschaft'}`} />
+            ))}
+          </span>
+          {missingTeams.length > 0 ? (
+            <button
+              type="button"
+              className="ad-link sbx-stat-link"
+              onClick={() => {
+                setTab('');
+                setPick(missingTeams.map((t) => t.id));
+                setNames([]);
+                setArt('');
+                setQ('');
+              }}
+            >
+              {missingTeams.length} {missingTeams.length === 1 ? 'Team' : 'Teams'} ohne Bereitschaft anzeigen
+            </button>
+          ) : (
+            <span className="sbx-stat-ok">Alle Teams haben eine Bereitschaft</span>
+          )}
+        </div>
+        <div className="sbx-stat">
+          <span className="sbx-stat-label">Tagesabdeckung</span>
+          <b className="sbx-stat-val">
+            {covH}
+            <small> / 24 Std.</small>
+          </b>
+          <span className="sbx-day" aria-hidden="true">
+            {segs.map(([a, b]) => (
+              <i key={a} style={{ left: `${(a / 1440) * 100}%`, width: `${((b - a) / 1440) * 100}%` }} />
+            ))}
+          </span>
+          <span className="sbx-day-scale" aria-hidden="true">
+            <span>00</span>
+            <span>06</span>
+            <span>12</span>
+            <span>18</span>
+            <span>24</span>
+          </span>
+          <span className={gaps.length ? 'sbx-stat-bad' : 'sbx-stat-ok'}>
+            {!scopeTimes.length
+              ? 'Noch keine Bereitschaft angelegt'
+              : gaps.length
+                ? `Nicht abgedeckt: ${gaps.map(([a, b]) => `${hhmm(a)}–${hhmm(b)}`).join(', ')}`
+                : `Rund um die Uhr abgedeckt${coveredTeams.length ? ` · ${fullTeams} von ${coveredTeams.length} ${coveredTeams.length === 1 ? 'Team' : 'Teams'} einzeln` : ''}`}
+          </span>
+        </div>
+      </div>
       <div className="dz-layout">
         <div className="dz-main">
           <div className="dz-bar sbx-bar" ref={barRef}>
