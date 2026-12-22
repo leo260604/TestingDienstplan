@@ -1491,7 +1491,7 @@ export function Calendar({ area }: { area: Area }) {
                     </span>
                     <span className="muted">–</span>
                     <span className="dd-tl sbd-tl is-gap">{isToday && <i className="dd-now" style={{ left: pct(nowMin) + '%' }} />}</span>
-                    <span className="dd-st is-gap">Lücke</span>
+                    <span className="dd-st is-gap">Nicht eingeteilt</span>
                     <span>
                       {/* „Jetzt einteilen“ nur für Personen, die für dieses Team Bereitschaften eintragen dürfen */}
                       {mayAdd(t.name) && (
