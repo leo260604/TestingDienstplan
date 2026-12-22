@@ -176,9 +176,9 @@ export function canNoteFor(c: Ctx, name: string): boolean {
   return false;
 }
 
-/** Teamnotizen anlegen: jeder für seine eigenen Teams (Admin, Abteilungsleitung, Lohnverrechnung für alle Teams im Blick) */
+/** Teamnotizen sehen und anlegen: nur für Teams, zu denen man selbst gehört (Mitglied, Teamleitung oder Stellvertretung) */
 export function teamNoteTeams(c: Ctx): string[] {
-  return scopeTeams(c).map((t) => t.name);
+  return c.data.teams.filter((t) => t.memberIds.includes(c.user.id) || t.leaderId === c.user.id || t.deputyId === c.user.id).map((t) => t.name);
 }
 
 /** Teamnotiz bearbeiten/löschen: Admin, Abteilungsleitung, Teamleitung/Stellvertretung des Teams oder wer sie geschrieben hat */

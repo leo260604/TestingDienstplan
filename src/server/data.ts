@@ -51,7 +51,8 @@ export async function loadAppData(user: CurrentUser): Promise<AppData> {
     standbyGroups: groups.map((g) => ({ id: g.id, name: g.name })),
     standbyTimes: times.map(toStandbyTime),
     entries: entries.map((e) => toEntry(e, { emp: empNames, team: teamNames })),
-    teamNotes: teamNotes.map((n) => ({ id: n.id, team: n.team.name, date: dateToIso(n.date), text: n.text, author: n.author?.name || '', created: n.createdAt.toISOString() })),
+    /* Teamnotizen sieht nur, wer selbst zum Team gehört (Mitglied, Teamleitung oder Stellvertretung) */
+    teamNotes: teamNotes.filter((n) => teams.some((t) => t.id === n.teamId && (t.leaderId === user.id || t.deputyId === user.id || t.members.some((m) => m.employeeId === user.id)))).map((n) => ({ id: n.id, team: n.team.name, date: dateToIso(n.date), text: n.text, author: n.author?.name || '', created: n.createdAt.toISOString() })),
     swaps: swaps.map((s) => toSwap(s, empNames)),
     /* Bürotag-Anfragen (mit Grund, z. B. Krankheit) nur an die Person selbst und an die, die sie entscheiden dürfen */
     workplaceRequests: (() => {
