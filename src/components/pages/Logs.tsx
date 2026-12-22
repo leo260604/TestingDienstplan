@@ -1,9 +1,9 @@
 'use client';
 /* Rollen & Berechtigungen, Audit Log (inkl. Exporte), Hilfe */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useApp } from '../AppProvider';
 import { useShell } from '../shell/AppShell';
-import { Avatar, FilterDropdown, Heading, Icon } from '../ui';
+import { Avatar, FilterDropdown, Heading, Icon, useOutside } from '../ui';
 import { isoDate, pad2 } from '@/lib/dates';
 import { canEdit, adminCaps, absenceTeams, manageableTeams, pagesFor, selfEditAllowed, standbyColorTeams, teamNoteTeams } from '@/lib/access';
 import { permsFor, roleLabel } from '@/lib/permissions';
@@ -311,56 +311,167 @@ export function AuditLog() {
   const [userF, setUserF] = useState('Alle');
   const [area, setArea] = useState('Alle');
   const [limit, setLimit] = useState(100);
+  const [dd, setDd] = useState<'' | 'range' | 'user' | 'area'>('');
+  const barRef = useRef<HTMLDivElement>(null);
+  useOutside(!!dd, barRef, () => setDd(''));
   const log = data.auditLog;
   const [now] = useState(() => Date.now());
-  const minTs = range === 'Alle' ? 0 : range === '1' ? new Date(new Date().setHours(0, 0, 0, 0)).getTime() : now - +range * 864e5;
+  const minOf = (r: string) => (r === 'Alle' ? 0 : r === '1' ? new Date(new Date().setHours(0, 0, 0, 0)).getTime() : now - +r * 864e5);
+  const minTs = minOf(range);
   const inRange = log.filter((x) => x.ts >= minTs);
-  const list = inRange.filter((x) => (action === 'Alle' || x.action === action) && (userF === 'Alle' || x.user === userF) && (area === 'Alle' || x.area === area) && (!q || JSON.stringify(x).toLowerCase().includes(q.toLowerCase())));
+  const okQ = (x: (typeof log)[0]) => !q || JSON.stringify(x).toLowerCase().includes(q.toLowerCase());
+  const okA = (x: (typeof log)[0]) => action === 'Alle' || x.action === action;
+  const okU = (x: (typeof log)[0]) => userF === 'Alle' || x.user === userF;
+  const okB = (x: (typeof log)[0]) => area === 'Alle' || x.area === area;
+  const list = inRange.filter((x) => okA(x) && okU(x) && okB(x) && okQ(x));
   const users = [...new Set(log.map((x) => x.user))].sort(),
     areas = [...new Set(log.map((x) => x.area))].sort();
-  const top = Object.entries(inRange.reduce<Record<string, number>>((m, x) => ((m[x.user] = (m[x.user] || 0) + 1), m), {}))
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 5);
+  /* Zahlen neben jeder Auswahl: was mit dieser Wahl (und den übrigen Filtern) angezeigt würde */
+  const nAction = (a: string) => inRange.filter((x) => (a === 'Alle' || x.action === a) && okU(x) && okB(x) && okQ(x)).length;
+  const nUser = (u: string) => inRange.filter((x) => (u === 'Alle' || x.user === u) && okA(x) && okB(x) && okQ(x)).length;
+  const nArea = (b: string) => inRange.filter((x) => (b === 'Alle' || x.area === b) && okA(x) && okU(x) && okQ(x)).length;
+  const nRange = (r: string) => log.filter((x) => x.ts >= minOf(r) && okA(x) && okU(x) && okB(x) && okQ(x)).length;
+  const RANGES: [string, string][] = [
+    ['1', 'Heute'],
+    ['7', 'Letzte 7 Tage'],
+    ['30', 'Letzte 30 Tage'],
+    ['Alle', 'Gesamt'],
+  ];
+  const ACTIONS = ['Alle', 'Erstellt', 'Geändert', 'Gelöscht', 'Exportiert'];
+  const rangeLabel = RANGES.find(([v]) => v === range)?.[1] || 'Gesamt';
+  const anyFilter = action !== 'Alle' || userF !== 'Alle' || area !== 'Alle' || !!q || range !== '7';
+  const reset = () => {
+    setQ('');
+    setAction('Alle');
+    setUserF('Alle');
+    setArea('Alle');
+    setRange('7');
+    setLimit(100);
+  };
+  const radioList = (title: string, items: [string, string, number, ReactNode?][], value: string, pick: (v: string) => void) => (
+    <div className="dz-dd ad-dd au-dd" role="listbox" aria-label={title}>
+      <div className="dz-dd-head">
+        <b>{title}</b>
+      </div>
+      {items.map(([v, l, n, pre]) => (
+        <label key={v} className={`dz-dd-item${value === v ? ' on' : ''}`}>
+          <input
+            type="radio"
+            name={'au-' + title}
+            checked={value === v}
+            onChange={() => {
+              pick(v);
+              setLimit(100);
+              setDd('');
+            }}
+          />
+          {pre}
+          <span>{l}</span>
+          <em>{n}</em>
+        </label>
+      ))}
+    </div>
+  );
   let lastDay = '';
   return (
     <>
       <Heading title="Audit Log" actions={<ExportLogButton />} />
-      <section className="panel filter-panel">
-        <label className="search-field">
+      <div className="au-bar" ref={barRef}>
+        <label className="search-field au-search">
           <Icon name="search" />
           <input type="search" placeholder="Suchen in Aktionen, Personen …" value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
-        <select className="form-select" value={range} onChange={(e) => { setRange(e.target.value); setLimit(100); }}>
-          <option value="1">Heute</option>
-          <option value="7">Letzte 7 Tage</option>
-          <option value="30">Letzte 30 Tage</option>
-          <option value="Alle">Gesamt</option>
-        </select>
-        <div className="chip-row">
-          {['Alle', 'Erstellt', 'Geändert', 'Gelöscht', 'Exportiert'].map((a) => (
-            <button key={a} type="button" className={`chip ${action === a ? 'active' : ''}`} onClick={() => setAction(a)}>
+        <div className="ad-ddw">
+          <button type="button" className={`ad-ddbtn${range !== '7' ? ' act' : ''}`} aria-expanded={dd === 'range'} onClick={() => setDd(dd === 'range' ? '' : 'range')}>
+            <Icon name="cal" />
+            {rangeLabel}
+            <Icon name="down" className="ad-caret" />
+          </button>
+          {dd === 'range' && radioList('Zeitraum', RANGES.map(([v, l]) => [v, l, nRange(v)]), range, setRange)}
+        </div>
+        <div className="au-seg" role="group" aria-label="Aktion">
+          {ACTIONS.map((a) => (
+            <button key={a} type="button" className={`${action === a ? 'on' : ''} act-${a.toLowerCase()}`} aria-pressed={action === a} onClick={() => { setAction(a); setLimit(100); }}>
+              {a !== 'Alle' && <i />}
               {a === 'Alle' ? 'Alle Aktionen' : a}
+              <em>{nAction(a)}</em>
             </button>
           ))}
         </div>
-        <select className="form-select" value={userF} onChange={(e) => setUserF(e.target.value)}>
-          <option value="Alle">Alle Benutzer</option>
-          {users.map((u) => (
-            <option key={u} value={u}>
-              {u}
-            </option>
-          ))}
-        </select>
-        <select className="form-select" value={area} onChange={(e) => setArea(e.target.value)}>
-          <option value="Alle">Alle Bereiche</option>
-          {areas.map((u) => (
-            <option key={u} value={u}>
-              {u}
-            </option>
-          ))}
-        </select>
-      </section>
-      <div className="split-layout narrow-side">
+        <div className="ad-ddw">
+          <button type="button" className={`ad-ddbtn${userF !== 'Alle' ? ' act' : ''}`} aria-expanded={dd === 'user'} onClick={() => setDd(dd === 'user' ? '' : 'user')}>
+            <Icon name="user" />
+            {userF === 'Alle' ? 'Alle Benutzer' : userF}
+            <Icon name="down" className="ad-caret" />
+          </button>
+          {dd === 'user' &&
+            radioList(
+              'Benutzer',
+              [['Alle', 'Alle Benutzer', nUser('Alle')], ...users.map((u) => [u, u, nUser(u), <Avatar key="a" name={u} color="#14A1A9" size={24} />] as [string, string, number, ReactNode])],
+              userF,
+              setUserF,
+            )}
+        </div>
+        <div className="ad-ddw">
+          <button type="button" className={`ad-ddbtn${area !== 'Alle' ? ' act' : ''}`} aria-expanded={dd === 'area'} onClick={() => setDd(dd === 'area' ? '' : 'area')}>
+            <Icon name="grid" />
+            {area === 'Alle' ? 'Alle Bereiche' : `Bereich: ${area}`}
+            <Icon name="down" className="ad-caret" />
+          </button>
+          {dd === 'area' &&
+            radioList(
+              'Bereich',
+              [['Alle', 'Alle Bereiche', nArea('Alle')], ...areas.map((b) => [b, b, nArea(b), <Icon key="i" name={AREA_ICON[b] || 'file'} className="au-area-ic" />] as [string, string, number, ReactNode])],
+              area,
+              setArea,
+            )}
+        </div>
+      </div>
+      <div className="ad-active au-active">
+        {anyFilter ? (
+          <>
+            <span>Gefiltert:</span>
+            {range !== '7' && (
+              <button type="button" className="ad-tag" onClick={() => setRange('7')}>
+                {rangeLabel}
+                <span aria-label="entfernen">×</span>
+              </button>
+            )}
+            {action !== 'Alle' && (
+              <button type="button" className="ad-tag" onClick={() => setAction('Alle')}>
+                {action}
+                <span aria-label="entfernen">×</span>
+              </button>
+            )}
+            {userF !== 'Alle' && (
+              <button type="button" className="ad-tag" onClick={() => setUserF('Alle')}>
+                {userF}
+                <span aria-label="entfernen">×</span>
+              </button>
+            )}
+            {area !== 'Alle' && (
+              <button type="button" className="ad-tag" onClick={() => setArea('Alle')}>
+                {area}
+                <span aria-label="entfernen">×</span>
+              </button>
+            )}
+            {q && (
+              <button type="button" className="ad-tag" onClick={() => setQ('')}>
+                „{q}“<span aria-label="entfernen">×</span>
+              </button>
+            )}
+            <button type="button" className="ad-link" onClick={reset}>
+              Filter zurücksetzen
+            </button>
+          </>
+        ) : (
+          <span>{rangeLabel}</span>
+        )}
+        <span className="au-count">
+          {list.length} von {inRange.length} {inRange.length === 1 ? 'Ereignis' : 'Ereignissen'}
+        </span>
+      </div>
+      <div className="au-layout">
         <section className="panel log-list">
           {list.length ? (
             list.slice(0, limit).map((x) => {
@@ -412,31 +523,6 @@ export function AuditLog() {
             </div>
           )}
         </section>
-        <aside className="side-stack">
-          <section className="panel">
-            <h2>{{ '1': 'Heute', '7': 'Letzte 7 Tage', '30': 'Letzte 30 Tage', Alle: 'Gesamt' }[range]}</h2>
-            {['Erstellt', 'Geändert', 'Gelöscht', 'Exportiert'].map((a) => (
-              <div className="stat-line" key={a}>
-                <span className={`pill act-${a.toLowerCase()}`}>{a}</span>
-                <b>{inRange.filter((x) => x.action === a).length}</b>
-              </div>
-            ))}
-          </section>
-          <section className="panel">
-            <h2>Aktivste Benutzer</h2>
-            {top.length ? (
-              top.map(([u, c]) => (
-                <div className="stat-line" key={u}>
-                  <Avatar name={u} color="#14A1A9" size={28} />
-                  <span className="grow">{u}</span>
-                  <b>{c}</b>
-                </div>
-              ))
-            ) : (
-              <p className="muted small">Noch keine Aktivität.</p>
-            )}
-          </section>
-        </aside>
       </div>
     </>
   );

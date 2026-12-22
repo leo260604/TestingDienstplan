@@ -2469,3 +2469,27 @@ body:not(.dark-mode) .cell-selected{outline-color:#000!important;background:colo
 a.brand-link{color:inherit;text-decoration:none;border-radius:12px;cursor:pointer}
 a.brand-link:hover .brand-mark{filter:brightness(1.08)}
 a.brand-link:focus-visible{outline:2px solid var(--accent-color);outline-offset:3px}
+/* ===== Audit Log: Filterleiste ===== */
+.au-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 4px}
+.au-search{flex:0 1 280px;min-width:200px}
+.au-seg{display:flex;flex-wrap:wrap;padding:3px;border:1px solid var(--line);border-radius:11px;background:var(--surface)}
+.au-seg button{display:inline-flex;align-items:center;gap:7px;border:0;background:none;border-radius:8px;padding:6px 11px;font:inherit;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap}
+.au-seg button:hover{color:var(--ink)}
+.au-seg button.on{background:color-mix(in srgb,var(--accent-color) 15%,transparent);color:var(--accent-color)}
+.au-seg button i{width:8px;height:8px;border-radius:50%;background:currentColor}
+.au-seg button.act-erstellt i{background:#2fb47a}
+.au-seg button.act-geändert i{background:#4f9be0}
+.au-seg button.act-gelöscht i{background:#e5596b}
+.au-seg button.act-exportiert i{background:#9a7be6}
+.au-seg button em{font-style:normal;font-size:calc((11.5px) * var(--fs,1));opacity:.75}
+.au-dd{width:280px}
+.au-dd .dz-dd-item input[type=radio]{accent-color:var(--accent-color)}
+.au-area-ic{width:16px;height:16px;color:var(--muted);flex:none}
+.au-active{margin:10px 0 16px}
+.au-count{margin-left:auto;white-space:nowrap}
+.au-layout{display:block}
+@media (max-width:700px){.au-search{flex:1 1 100%}.au-seg{width:100%}.au-seg button{flex:1;justify-content:center;padding:6px 8px}}
+.au-dd .dz-dd-item .av{flex:none!important;width:24px!important;height:24px}
+.au-search{flex:1 1 200px;min-width:180px;max-width:300px}
+.au-bar .ad-ddbtn{max-width:240px}
+.au-bar .ad-ddbtn{overflow:hidden;text-overflow:ellipsis}
