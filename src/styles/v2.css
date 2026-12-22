@@ -2152,3 +2152,35 @@ body:not(.dark-mode) .cell-selected{outline-color:#000!important;background:colo
 .sbc-num-teams:hover{text-decoration:underline}
 .sbd-row.is-click{cursor:pointer}
 .sbd-row.is-click:focus-visible{outline:2px solid var(--accent-color);outline-offset:-2px;border-radius:8px}
+/* ===== Dienstzeiten: Team-Filter ohne seitliches Scrollen, ruhigere Übersicht ===== */
+.dz-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.dz-filter{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+.dz-seg{display:inline-flex;padding:3px;border-radius:11px;background:var(--surface-2);border:1px solid var(--line)}
+.dz-seg button{display:inline-flex;align-items:center;gap:7px;border:0;background:none;padding:7px 13px;border-radius:8px;font:inherit;font-weight:650;color:var(--muted);cursor:pointer;white-space:nowrap}
+.dz-seg button em{font-style:normal;font-size:calc((11.5px) * var(--fs,1));font-weight:700;padding:1px 7px;border-radius:999px;background:color-mix(in srgb,var(--muted) 14%,transparent)}
+.dz-seg button.on{background:var(--surface);color:var(--accent-color);box-shadow:0 1px 2px rgb(0 0 0 / 8%)}
+.dz-seg button.on em{background:var(--accent-soft);color:var(--accent-color)}
+.dz-seg button:focus-visible{outline:2px solid var(--accent-color);outline-offset:1px}
+.dz-team-pick{width:260px;max-width:100%}
+.dz-team-pick .pp-btn{min-height:40px}
+.dz-team-pick.is-set .pp-btn{border-color:var(--accent-color);box-shadow:0 0 0 3px var(--accent-soft)}
+.dz-bar .dz-search{margin-left:auto;width:240px;max-width:100%}
+/* Teams auf breiten Bildschirmen zweispaltig – weniger Scrollen, gleich hohe Karten */
+.dz-layout{container:dzmain/inline-size}
+@container dzmain (min-width:1180px){
+  .dz-main{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+  .dz-main>.dz-bar,.dz-main>.dz-foot,.dz-main>.dz-none,.dz-main>.dz-empty-page{grid-column:1/-1}
+  .dz-team .dz-table th:nth-child(1){width:auto}
+  .dz-team .dz-table .dz-col-scale{min-width:120px}
+  .dz-team .dz-table th,.dz-team .dz-table td{padding-left:12px;padding-right:12px}
+}
+@container dzmain (min-width:1180px){
+  .dz-main:not(:has(.dz-team + .dz-team)){grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:700px){
+  .dz-bar{flex-direction:column;align-items:stretch;gap:10px}
+  .dz-filter{flex-direction:column;align-items:stretch}
+  .dz-seg{display:flex}.dz-seg button{flex:1;justify-content:center}
+  .dz-team-pick{width:100%}
+  .dz-bar .dz-search{order:3;margin-left:0;width:100%}
+}

@@ -1,6 +1,6 @@
 'use client';
 /* Dienstzeiten: Schichtmodelle pro Team */
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { useApp } from '../AppProvider';
 import { ColorChoice, Field, Heading, Icon, Meter, Modal, ModalActions, Picker, TimeRange, Toggle } from '../ui';
 import { durationHours, hoursOf, WD_SHORT } from '@/lib/dates';
@@ -23,33 +23,6 @@ export function ShiftTimes() {
     });
     return u;
   }, [data.entries]);
-  const tabsRef = useRef<HTMLDivElement>(null);
-  const [edge, setEdge] = useState({ l: false, r: false });
-  useEffect(() => {
-    const el = tabsRef.current;
-    if (!el) return;
-    const upd = () => setEdge({ l: el.scrollLeft > 4, r: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 });
-    const wheel = (e: WheelEvent) => {
-      if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && el.scrollWidth > el.clientWidth) {
-        e.preventDefault();
-        el.scrollLeft += e.deltaY;
-      }
-    };
-    upd();
-    el.addEventListener('scroll', upd, { passive: true });
-    el.addEventListener('wheel', wheel, { passive: false });
-    const ro = new ResizeObserver(upd);
-    ro.observe(el);
-    return () => {
-      el.removeEventListener('scroll', upd);
-      el.removeEventListener('wheel', wheel);
-      ro.disconnect();
-    };
-  }, [visibleTeams.length]);
-  useEffect(() => {
-    tabsRef.current?.querySelector<HTMLElement>('.dz-tab.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
-  }, [tab]);
-  const scrollTabs = (d: number) => tabsRef.current?.scrollBy({ left: d * Math.max(200, (tabsRef.current?.clientWidth || 400) * 0.7), behavior: 'smooth' });
   if (!visibleTeams.length)
     return (
       <>
@@ -149,36 +122,28 @@ export function ShiftTimes() {
       <div className="dz-layout">
         <div className="dz-main">
           <div className="dz-bar">
+            {/* Team-Filter ohne seitliches Scrollen: Alle / Meine Teams + Auswahl eines einzelnen Teams */}
             {multi && (
-              <div className={`dz-tabs-wrap${edge.l ? ' fl' : ''}${edge.r ? ' fr' : ''}`}>
-              {edge.l && (
-                <button type="button" className="dz-tabs-arrow l" aria-label="Weitere Teams links" onClick={() => scrollTabs(-1)}>
-                  <Icon name="chev" />
-                </button>
-              )}
-              <div className="dz-tabs" role="tablist" aria-label="Team auswählen" ref={tabsRef}>
-                <button type="button" role="tab" aria-selected={!cur} className={`dz-tab${!cur ? ' on' : ''}`} onClick={() => setTab('')}>
-                  Alle Teams <em>{inScope.length}</em>
-                </button>
-                {showMine && (
-                  <button type="button" role="tab" aria-selected={cur === '__mine'} className={`dz-tab${cur === '__mine' ? ' on' : ''}`} onClick={() => setTab('__mine')}>
-                    Meine Teams <em>{mine.reduce((n, x) => n + countOf(x), 0)}</em>
+              <div className="dz-filter">
+                <div className="dz-seg" role="tablist" aria-label="Teams">
+                  <button type="button" role="tab" aria-selected={!cur} className={!cur ? 'on' : ''} onClick={() => setTab('')}>
+                    Alle Teams <em>{inScope.length}</em>
                   </button>
-                )}
-                <span className="dz-tab-sep" aria-hidden="true" />
-                {visibleTeams.map((t) => (
-                  <button type="button" role="tab" key={t.id} aria-selected={cur === t.name} className={`dz-tab${cur === t.name ? ' on' : ''}`} onClick={() => setTab(t.name)}>
-                    <i style={{ background: teamColor(t) }} />
-                    {t.name.replace(/^Team\s+/, '')}
-                    <em className={countOf(t.name) ? '' : 'zero'}>{countOf(t.name)}</em>
-                  </button>
-                ))}
-              </div>
-              {edge.r && (
-                <button type="button" className="dz-tabs-arrow r" aria-label="Weitere Teams rechts" onClick={() => scrollTabs(1)}>
-                  <Icon name="chev" />
-                </button>
-              )}
+                  {showMine && (
+                    <button type="button" role="tab" aria-selected={cur === '__mine'} className={cur === '__mine' ? 'on' : ''} onClick={() => setTab('__mine')}>
+                      Meine Teams <em>{mine.reduce((n, x) => n + countOf(x), 0)}</em>
+                    </button>
+                  )}
+                </div>
+                <div className={`dz-team-pick${cur && cur !== '__mine' ? ' is-set' : ''}`}>
+                  <Picker
+                    value={visibleTeams.some((t) => t.name === cur) ? cur : ''}
+                    noneLabel="Einzelnes Team wählen"
+                    search="Team suchen …"
+                    options={visibleTeams.map((t) => ({ value: t.name, label: t.name, sub: `${countOf(t.name)} ${countOf(t.name) === 1 ? 'Dienstzeit' : 'Dienstzeiten'}`, pic: 'team', color: teamColor(t) }))}
+                    onChange={(v) => setTab(v)}
+                  />
+                </div>
               </div>
             )}
             <label className="search-field dz-search">
