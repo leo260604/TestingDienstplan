@@ -7,7 +7,7 @@ import { addDays, day, durationHours, isoDate, weekStart } from '@/lib/dates';
 import { isVariableStandby, kindLabel, netHours, tRange } from '@/lib/entries';
 import { exportReports, renderReport } from '@/lib/export/reports';
 import { KIND_HEX, KIND_LIGHT, KIND_ORDER, setTeamColors, teamLight, teamDark } from '@/lib/export/formats';
-import { toCsv } from '@/lib/export/csv';
+import { csvCells } from '@/lib/export/csv';
 import type { ReportSpec } from '@/lib/export/reports';
 import { saveFile } from '@/lib/export/csv';
 import { canEdit, currentUserTeamNames } from '@/lib/access';
@@ -528,8 +528,9 @@ function ExportPreview({ spec, fmt, sub, unit, author, teamHex }: { spec: Report
       </div>
     );
   if (fmt === 'CSV') {
-    const lines = toCsv([spec.head, ...spec.rows], true, { numCols: spec.numCols, intCols: spec.intCols }).replace(/^\uFEFF/, '').replace(/\r\n$/, '').split(/\r?\n/);
-    const MAXC = 40;
+    /* CSV wie in einer Tabelle geöffnet: schlichte Spalten, keine Farben – Werte genau wie in der Datei */
+    const cells = csvCells([spec.head, ...spec.rows], true, { numCols: spec.numCols, intCols: spec.intCols });
+    const MAXC = 60;
     return (
       <div className="export-body export-preview">
         {head}
@@ -538,10 +539,22 @@ function ExportPreview({ spec, fmt, sub, unit, author, teamHex }: { spec: Report
             <Icon name="file" />
             {spec.file}.csv
           </div>
-          <pre>
-            {lines.slice(0, MAXC).join('\n')}
-            {lines.length > MAXC ? `\n… ${(lines.length - MAXC).toLocaleString(f.locale)} weitere Zeilen` : ''}
-          </pre>
+          <div className="xp-csv-scroll">
+            <table className="xp-csv-table">
+              <tbody>
+                {cells.slice(0, MAXC + 1).map((row, ri) => (
+                  <tr key={ri}>
+                    {row.map((v, ci) => (
+                      <td key={ci} className={ri > 0 && /^-?\d+(,\d+)?$/.test(v) ? 'n' : ''}>
+                        {v}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {cells.length > MAXC + 1 && <div className="xp-more">… und {(cells.length - MAXC - 1).toLocaleString(f.locale)} weitere Zeilen</div>}
         </div>
       </div>
     );

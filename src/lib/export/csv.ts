@@ -10,7 +10,8 @@ export function csvSafe(v: unknown): string {
 
 /** CSV aufgeräumt: Strichpunkt, Komma als Dezimalzeichen, Anführungszeichen nur wenn nötig,
     Dezimalspalten einheitlich mit 2 Nachkommastellen, Ganzzahlspalten ohne, Text ohne überflüssige Leerzeichen. */
-export function toCsv(rows: Cell[][], decimalComma = true, opts: { numCols?: number[]; intCols?: number[] } = {}): string {
+/** Zellwerte genau so, wie sie in der CSV stehen (für Datei und Vorschau) */
+export function csvCells(rows: Cell[][], decimalComma = true, opts: { numCols?: number[]; intCols?: number[] } = {}): string[][] {
   const num = new Set(opts.numCols || []),
     ints = new Set(opts.intCols || []);
   const fmt = (v: Cell, ci: number, header: boolean) => {
@@ -20,8 +21,12 @@ export function toCsv(rows: Cell[][], decimalComma = true, opts: { numCols?: num
     }
     return csvSafe(String(v ?? '').replace(/\s+/g, ' ').trim());
   };
+  return rows.map((line, ri) => line.map((v, ci) => fmt(v, ci, ri === 0)));
+}
+
+export function toCsv(rows: Cell[][], decimalComma = true, opts: { numCols?: number[]; intCols?: number[] } = {}): string {
   const quote = (t: string) => (/[;"\r\n]/.test(t) || /^\s|\s$/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t);
-  return '\uFEFF' + rows.map((line, ri) => line.map((v, ci) => quote(fmt(v, ci, ri === 0))).join(';')).join('\r\n') + '\r\n';
+  return '\uFEFF' + csvCells(rows, decimalComma, opts).map((line) => line.map(quote).join(';')).join('\r\n') + '\r\n';
 }
 
 export function safeFileName(name: string): string {

@@ -2253,3 +2253,10 @@ body:not(.dark-mode) .cell-selected{outline-color:#000!important;background:colo
 .xp-xl-grid thead th{position:sticky;top:0;z-index:1}
 .xp-xl-grid tr.gap td:not(.rn){border-color:transparent;height:10px}
 .xp-xl-grid td{border-color:#e3e8eb}
+/* CSV-Vorschau wie in einer Tabelle geöffnet (schlicht, ohne Farben) */
+.xp-csv-scroll{max-height:min(56vh,520px);overflow:auto;padding:14px 18px}
+.xp-csv-table{border-collapse:collapse;font:calc((12px) * var(--fs,1))/1.45 Arial,Helvetica,sans-serif;color:#111}
+.xp-csv-table td{padding:1px 14px 1px 0;white-space:nowrap;text-align:left;vertical-align:top}
+.xp-csv-table td.n{text-align:right;padding-right:18px}
+.xp-csv .xp-more{padding:8px 18px;margin:0;border-top:1px solid #e3e8eb}
+.xp-csv-table td,.xp-csv-table tr{border:0!important;background:none!important}
