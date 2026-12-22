@@ -65,6 +65,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         const over = r2.bottom - (window.innerHeight - pad);
         if (over > 0) body.style.maxHeight = `${Math.max(180, body.getBoundingClientRect().height - over)}px`;
       }
+      /* reicht der Platz unten trotzdem nicht: Seite so weit scrollen, dass alles sichtbar ist */
+      const r3 = el.getBoundingClientRect();
+      if (r3.bottom > window.innerHeight - pad) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     };
     const scan = (n: Node) => {
       if (!(n instanceof HTMLElement)) return;
