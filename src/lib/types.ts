@@ -253,6 +253,8 @@ export interface UserPrefs {
   expandedMonthView: boolean;
   defaults: { Dienstplan: string; Bereitschaft: string };
   notify: { own: boolean; team: boolean; absence: boolean };
+  /** Erinnerung vor der eigenen Bereitschaft: Stunden vorher (0 = aus) */
+  reminderHours: 0 | 1 | 3 | 12 | 24;
   /** Benachrichtigungen per E-Mail / Microsoft Teams (aktiv, sobald Entra ID angebunden ist) */
   notifyExternal: ExternalNotifyPrefs;
   favorites: string[];
@@ -283,6 +285,7 @@ export const DEFAULT_PREFS: UserPrefs = {
   expandedMonthView: false,
   defaults: { Dienstplan: 'Woche', Bereitschaft: 'Monat' },
   notify: { own: true, team: true, absence: true },
+  reminderHours: 12,
   notifyExternal: DEFAULT_EXTERNAL_NOTIFY,
   favorites: [],
   memberOrder: {},

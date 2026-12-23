@@ -198,4 +198,6 @@ export async function backgroundTick(): Promise<void> {
   lastTick = Date.now();
   await rememberOrigin();
   void maybeAutoSync();
+  /* Erinnerungen vor Bereitschaften auch beim Laden der App prüfen (zusätzlich zum stündlichen Auftrag) */
+  void import('./reminders').then((m) => m.sendStandbyReminders()).catch(() => undefined);
 }

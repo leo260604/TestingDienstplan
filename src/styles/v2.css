@@ -2633,3 +2633,84 @@ body.dark-mode .dp-hover-card{background:#0b0f14;border:1px solid rgba(255,255,2
 /* Eintrag mit Service: zweite Zeile unter Name und Kürzel */
 .calendar-assignment.has-svc{flex-wrap:wrap!important;height:auto!important;min-height:34px!important;max-height:none!important;row-gap:1px!important;align-content:center!important;padding-top:5px!important;padding-bottom:5px!important}
 .calendar-assignment.has-svc>.ca-svc{flex:0 0 100%!important;order:9!important}
+
+/* ===== Einstellungen → Kalender-Abo ===== */
+.cal-abo-lead{margin:0 0 16px;max-width:64ch;font-size:calc((13px) * var(--fs,1));line-height:1.5}
+.cal-abo-skel{height:88px;border-radius:12px;background:linear-gradient(90deg,var(--surface-2) 25%,var(--surface-3) 50%,var(--surface-2) 75%);background-size:200% 100%;animation:skel 1.2s linear infinite}
+.cal-abo-empty{display:flex;align-items:center;gap:14px;padding:16px;border:1px dashed var(--line);border-radius:12px}
+.cal-abo-empty>div{flex:1;display:flex;flex-direction:column;gap:3px}
+.cal-abo-ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent-color);flex:none}
+.cal-abo-ic svg,.cal-abo-ic .icon{width:20px;height:20px}
+.cal-abo-link{display:flex;gap:8px;margin-bottom:12px}
+.cal-abo-link input{flex:1;min-width:0;height:40px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:calc((12.5px) * var(--fs,1))}
+.cal-abo-link .btn{height:40px;flex:none}
+.cal-abo-apps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.cal-abo-app{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);text-decoration:none;transition:border-color .15s,background .15s}
+.cal-abo-app:hover{border-color:color-mix(in srgb,var(--accent-color) 45%,var(--line));background:var(--surface-2)}
+.cal-abo-app:focus-visible{outline:2px solid var(--accent-color);outline-offset:2px}
+.cal-abo-app>svg,.cal-abo-app>.icon{width:18px;height:18px;color:var(--accent-color);flex:none}
+.cal-abo-app span{display:flex;flex-direction:column;gap:1px;min-width:0}
+.cal-abo-app b{font-size:calc((13.5px) * var(--fs,1))}
+.cal-abo-app small{font-size:calc((11.5px) * var(--fs,1));color:var(--muted)}
+.cal-abo-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.cal-abo-foot small{display:flex;align-items:flex-start;gap:6px;max-width:60ch;line-height:1.45}
+.cal-abo-foot small svg,.cal-abo-foot small .icon{width:14px;height:14px;flex:none;margin-top:2px}
+@keyframes skel{from{background-position:200% 0}to{background-position:-200% 0}}
+@media (max-width:700px){.cal-abo-apps{grid-template-columns:1fr}.cal-abo-empty{flex-wrap:wrap}.cal-abo-link{flex-wrap:wrap}.cal-abo-link .btn{width:100%;justify-content:center}}
+
+/* Dashboard: anklickbare Kacheln deutlich machen, „Offene Punkte“ gruppiert */
+.dash-w[role="button"]{cursor:pointer;transition:transform .15s,box-shadow .15s}
+.dash-w[role="button"]:hover{transform:translateY(-1px)}
+.dash-w[role="button"]:focus-visible{outline:2px solid var(--accent-color);outline-offset:3px;border-radius:var(--radius)}
+.tile-more{display:inline-flex;align-items:center;gap:10px}
+.tile-more em{display:inline-flex;align-items:center;gap:2px;font-style:normal;font-weight:700;opacity:.85;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.16)}
+.tile-more em svg,.tile-more em .icon{width:12px;height:12px}
+.icon.rot180,svg.rot180{transform:rotate(180deg)}
+.issue-group{display:flex;flex-direction:column;gap:6px}
+.issue-group+.issue-group{margin-top:14px}
+.issue-group-head{display:flex;align-items:baseline;gap:8px;padding:0 2px 2px}
+.issue-group-head b{font-size:calc((12px) * var(--fs,1));font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+.issue-group.crit .issue-group-head b{color:var(--red,#d14343)}
+.issue-group.warn .issue-group-head b{color:var(--amber,#c58a1a)}
+.issue-group-head em{font-style:normal;font-size:calc((11px) * var(--fs,1));font-weight:700;padding:1px 7px;border-radius:999px;background:var(--surface-3);color:var(--muted)}
+.issue-group-head small{margin-left:auto;font-size:calc((11.5px) * var(--fs,1));color:var(--muted)}
+
+/* ===== Lade- und Fehler-Zustände ===== */
+.page-skel{display:flex;flex-direction:column;gap:16px;padding:4px 0}
+.sk{border-radius:var(--radius,14px);background:linear-gradient(90deg,var(--surface-2) 25%,var(--surface-3) 50%,var(--surface-2) 75%);background-size:200% 100%;animation:skel 1.3s linear infinite}
+.sk-title{width:240px;height:34px;border-radius:10px}
+.sk-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.sk-tile{height:92px}
+.sk-cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.sk-panel{height:320px}
+@media (max-width:900px){.sk-row{grid-template-columns:1fr 1fr}.sk-cols{grid-template-columns:1fr}.sk-panel{height:220px}}
+@media (prefers-reduced-motion:reduce){.sk,.cal-abo-skel{animation:none}}
+.state-page{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:64px 24px;max-width:560px;margin:0 auto}
+.state-page.is-full{min-height:100vh;justify-content:center}
+.state-page h1{margin:6px 0 0;font-size:calc((22px) * var(--fs,1));letter-spacing:-.015em}
+.state-page p{margin:0;line-height:1.5}
+.state-ic{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:var(--accent-soft,rgba(20,161,169,.14));color:var(--accent-color,#14a1a9)}
+.state-ic.is-bad{background:rgba(209,67,67,.14);color:var(--red,#d14343)}
+.state-ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.state-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+
+/* ===== Handy: untere Navigationsleiste ===== */
+.bottom-nav{display:none}
+@media (max-width:900px){
+  .bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:1100;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-top:1px solid var(--line)}
+  .bn-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:50px;padding:4px 2px;border:0;border-radius:12px;background:none;color:var(--muted);font:inherit;font-size:calc((10.5px) * var(--fs,1));font-weight:650;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .bn-item svg,.bn-item .icon{width:22px;height:22px}
+  .bn-item span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bn-item.active{color:var(--accent-color)}
+  .bn-item.active svg,.bn-item.active .icon{background:var(--accent-soft);border-radius:10px;padding:3px;width:34px;height:28px;margin:-3px 0}
+  body.dark-mode .bn-item.active svg,body.dark-mode .bn-item.active .icon{background:color-mix(in srgb,var(--accent-color) 22%,transparent)}
+  .bn-item:focus-visible{outline:2px solid var(--accent-color);outline-offset:-2px}
+  .content{padding-bottom:calc(88px + env(safe-area-inset-bottom))!important}
+  .cal-tools .tb-primary{bottom:calc(84px + env(safe-area-inset-bottom))!important}
+  .toast{bottom:calc(80px + env(safe-area-inset-bottom))!important}
+  .help-top-btn{bottom:calc(150px + env(safe-area-inset-bottom))!important}
+  body.focus-mode .content{padding-bottom:28px!important}
+}
+.search-empty{display:flex;flex-direction:column;align-items:center;gap:4px;padding:28px 20px}
+.search-empty b{color:var(--ink);font-size:calc((13.5px) * var(--fs,1))}
+.search-empty small{max-width:380px;line-height:1.45}

@@ -176,3 +176,40 @@ export async function saveMyBirthday(inp: { day: number; month: number } | null)
     return ok(value ? 'Geburtstag gespeichert – sichtbar für deine Teams.' : 'Geburtstag entfernt.');
   });
 }
+
+/* ---------- Kalender-Abo: persönlicher, geheimer Link (Outlook, iPhone, Google) ---------- */
+async function calendarTokens(): Promise<Record<string, string>> {
+  const row = await prisma.appSetting.findUnique({ where: { key: 'icalTokens' } });
+  return { ...((row?.value || {}) as Record<string, string>) };
+}
+async function calendarUrl(token: string): Promise<string> {
+  const { appOrigin } = await import('../graph');
+  return `${(await appOrigin()).replace(/\/$/, '')}/api/kalender/${token}.ics`;
+}
+
+/** Link zum eigenen Kalender-Abo (wird beim ersten Mal erzeugt) */
+export async function getCalendarLink(create = false): Promise<{ url: string } | null> {
+  const user = await requireUser();
+  const map = await calendarTokens();
+  let token = map[user.id];
+  if (!token) {
+    if (!create) return null;
+    const { randomBytes } = await import('node:crypto');
+    token = randomBytes(24).toString('base64url');
+    map[user.id] = token;
+    await prisma.appSetting.upsert({ where: { key: 'icalTokens' }, create: { key: 'icalTokens', value: map }, update: { value: map } });
+  }
+  return { url: await calendarUrl(token) };
+}
+
+/** Neuen Link erzeugen – der alte funktioniert danach nicht mehr */
+export async function resetCalendarLink(): Promise<ActionResult> {
+  return withCtx(async (c) => {
+    const map = await calendarTokens();
+    const { randomBytes } = await import('node:crypto');
+    map[c.user.id] = randomBytes(24).toString('base64url');
+    await prisma.appSetting.upsert({ where: { key: 'icalTokens' }, create: { key: 'icalTokens', value: map }, update: { value: map } });
+    await audit(c, 'Geändert', 'Einstellungen', 'Kalender-Abo: neuer Link erzeugt', { title: 'Kalender-Abo erneuert', object: c.user.name, after: 'Alter Link ungültig' });
+    return ok('Neuer Link erzeugt – der alte funktioniert nicht mehr.');
+  });
+}

@@ -325,7 +325,7 @@ export function Dashboard() {
       },
       action: () => setPopup('absence'),
     },
-    { id: 'kIssues', title: 'Offene Punkte', desc: 'Automatisch erkannte Lücken & Konflikte', size: 'tile', lead: true, icon: 'alert', render: () => <StatCard label="Offene Punkte" value={c.issues.length} note={c.issues.length ? `${c.issues.filter((i) => i.level === 'crit').length} kritisch` : 'Alles erledigt'} icon="alert" tone="red" />, action: () => setPopup('issues') },
+    { id: 'kIssues', title: 'Offene Punkte', desc: 'Automatisch erkannte Lücken & Konflikte', size: 'tile', lead: true, icon: 'alert', render: () => <StatCard label="Offene Punkte" value={c.issues.length} note={c.issues.length ? <span className="tile-more">{c.issues.filter((i) => i.level === 'crit').length} kritisch<em>Anzeigen <Icon name="chev" className="rot180" /></em></span> : 'Alles erledigt'} icon="alert" tone="red" />, action: () => setPopup('issues') },
     {
       id: 'kSwaps', title: 'Diensttausch', desc: 'Offene Tauschanfragen an dich und von dir', size: 'tile', icon: 'refresh',
       render: () => {
@@ -1002,35 +1002,51 @@ export function Dashboard() {
       {popup === 'issues' && (
         <InfoDialog title="Offene Punkte" sub={c.issues.length ? `${c.issues.length} offen · ${c.issues.filter((i) => i.level === 'crit').length} kritisch · Antippen führt direkt zur betroffenen Stelle` : 'Automatisch erkannte Lücken & Konflikte'} onClose={() => setPopup(null)}>
           {c.issues.length ? (
-            c.issues.map((x, i) => {
-              const ok = allowed.includes(x.page);
+            ([
+              ['crit', 'Kritisch', 'Sollte bald gelöst werden'],
+              ['warn', 'Hinweise', 'Bei Gelegenheit erledigen'],
+            ] as const).map(([lvl, head, sub]) => {
+              const list = c.issues.filter((x) => (lvl === 'crit' ? x.level === 'crit' : x.level !== 'crit'));
+              if (!list.length) return null;
               return (
-                <button
-                  key={i}
-                  type="button"
-                  className={`dash-issue ${x.level}`}
-                  disabled={!ok}
-                  onClick={() => {
-                    setPopup(null);
-                    openIssue(x);
-                  }}
-                >
-                  <span className="issue-icon">
-                    <Icon name={x.icon} />
-                  </span>
-                  <span className="dash-issue-main">
-                    <b>{x.title}</b>
-                    <small>
-                      {x.text}
-                      {ok ? '' : ' · keine Berechtigung'}
-                    </small>
-                  </span>
-                  {ok && (
-                    <span className="dash-issue-go">
-                      <Icon name="chev" />
-                    </span>
-                  )}
-                </button>
+                <div className={`issue-group ${lvl}`} key={lvl}>
+                  <div className="issue-group-head">
+                    <b>{head}</b>
+                    <em>{list.length}</em>
+                    <small>{sub}</small>
+                  </div>
+                  {list.map((x, i) => {
+              const ok = allowed.includes(x.page);
+                  return (
+                    <button
+                      key={i}
+                      type="button"
+                      className={`dash-issue ${x.level}`}
+                      disabled={!ok}
+                      onClick={() => {
+                        setPopup(null);
+                        openIssue(x);
+                      }}
+                    >
+                      <span className="issue-icon">
+                        <Icon name={x.icon} />
+                      </span>
+                      <span className="dash-issue-main">
+                        <b>{x.title}</b>
+                        <small>
+                          {x.text}
+                          {ok ? '' : ' · keine Berechtigung'}
+                        </small>
+                      </span>
+                      {ok && (
+                        <span className="dash-issue-go">
+                          <Icon name="chev" />
+                        </span>
+                      )}
+                    </button>
+                  );
+                  })}
+                </div>
               );
             })
           ) : (

@@ -3,7 +3,7 @@
    der Versand selbst passiert serverseitig in src/server/notify.ts. */
 
 export type NotifyChannel = 'mail' | 'teams';
-export type NotifyEvent = 'newEntry' | 'changedEntry' | 'swap' | 'teamEntry' | 'absence';
+export type NotifyEvent = 'newEntry' | 'changedEntry' | 'swap' | 'teamEntry' | 'absence' | 'standbyReminder';
 
 export const NOTIFY_CHANNELS: { id: NotifyChannel; label: string; icon: string }[] = [
   { id: 'mail', label: 'E-Mail', icon: 'mail' },
@@ -13,6 +13,7 @@ export const NOTIFY_CHANNELS: { id: NotifyChannel; label: string; icon: string }
 export const NOTIFY_EVENTS: { id: NotifyEvent; title: string; sub: string; lead?: boolean }[] = [
   { id: 'newEntry', title: 'Neue Dienste & Bereitschaften', sub: 'Wenn du für einen Dienst oder eine Bereitschaft eingeteilt wirst' },
   { id: 'changedEntry', title: 'Dienständerungen', sub: 'Wenn einer deiner Dienste verschoben, getauscht oder gelöscht wird' },
+  { id: 'standbyReminder', title: 'Erinnerung vor Bereitschaft', sub: 'Kurz vor Beginn deiner eigenen Bereitschaft – wann genau, stellst du oben ein' },
   { id: 'swap', title: 'Tauschanfragen', sub: 'Neue Anfragen an dich sowie Zu- und Absagen zu deinen Anfragen' },
   { id: 'teamEntry', title: 'Neue Dienste in meinen Teams', sub: 'Nur für Teamleiter und Stellvertretungen', lead: true },
   { id: 'absence', title: 'Abwesenheiten in meinen Teams', sub: 'Urlaub, Krankenstand & Co. · nur für Teamleiter und Stellvertretungen', lead: true },
@@ -32,6 +33,7 @@ export const DEFAULT_EXTERNAL_NOTIFY: ExternalNotifyPrefs = {
   events: {
     newEntry: { mail: true, teams: true },
     changedEntry: { mail: true, teams: true },
+    standbyReminder: { mail: false, teams: true },
     swap: { mail: true, teams: true },
     teamEntry: { mail: false, teams: true },
     absence: { mail: false, teams: false },

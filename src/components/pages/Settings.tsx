@@ -10,6 +10,7 @@ import { downloadCsv, saveFile } from '@/lib/export/csv';
 import { archiveOldEntries } from '@/server/actions/entries';
 import { logExport, setCockpitLink, setFeature } from '@/server/actions/account';
 import { BannerAdmin } from './BannerAdmin';
+import { CalendarAbo } from './CalendarAbo';
 import type { DateFormat, ThemeMode } from '@/lib/types';
 import { offlineSavedAt, usePwaInstall } from '../PwaClient';
 import { checkPushSubscription, getPushKey, removePushSubscription, savePushSubscription, sendTestPush } from '@/server/actions/push';
@@ -26,6 +27,7 @@ export function Settings() {
   /* [id, Icon, Titel, Kurzbeschreibung, Gruppe] – es wird immer nur ein Bereich gezeigt (kein langes Scrollen) */
   const sections: [string, string, string, string, 'me' | 'org'][] = [
     ['set-cal', 'cal', 'Kalender', 'Ansichten, Wochenende, Monatsansicht', 'me'],
+    ['set-abo', 'refresh', 'Kalender-Abo', 'Outlook, iPhone, Google', 'me'],
     ['set-look', 'sun', 'Darstellung', 'Hell/Dunkel, Farbe, Fokus', 'me'],
     ['set-lang', 'grid', 'Sprache & Datum', 'Sprache, Datumsformat', 'me'],
     ['set-notify', 'bell', 'Benachrichtigungen', 'E-Mail, Teams, Ereignisse', 'me'],
@@ -42,8 +44,14 @@ export function Settings() {
   ];
   const [active, setActive] = useState('set-cal');
   useEffect(() => {
-    const h = window.location.hash.slice(1);
-    if (h && sections.some((x) => x[0] === h)) setActive(h);
+    const read = () => {
+      const h = window.location.hash.slice(1);
+      if (h && sections.some((x) => x[0] === h)) setActive(h);
+    };
+    read();
+    /* z. B. Sprung aus der Suche (Strg K), während die Einstellungen schon offen sind */
+    window.addEventListener('hashchange', read);
+    return () => window.removeEventListener('hashchange', read);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const pick = (id: string) => {
@@ -122,6 +130,7 @@ export function Settings() {
             )}
           </section>
 
+          <CalendarAbo />
           <section className="settings-card" id="set-look">
             <h2>Darstellung</h2>
             <div className="theme-cards">
@@ -392,6 +401,16 @@ function NotifySection() {
           )}
         </span>
       </div>
+      <Row title="Erinnerung vor meiner Bereitschaft" sub="Glocke und Push aufs Handy – sowie per E-Mail/Teams, wenn unten eingeschaltet">
+        <Segmented
+          value={prefs.reminderHours ?? 12}
+          options={[[0, 'Aus'], [1, '1 Std.'], [3, '3 Std.'], [12, '12 Std.'], [24, '1 Tag']]}
+          onChange={(v) => {
+            setPrefs({ reminderHours: v });
+            toast(v ? `Erinnerung ${v === 24 ? 'einen Tag' : v === 1 ? 'eine Stunde' : v + ' Stunden'} vor Beginn.` : 'Erinnerung ausgeschaltet.');
+          }}
+        />
+      </Row>
       <Row title="Per E-Mail benachrichtigen" sub={me?.email ? `An ${me.email}` : 'Keine E-Mail-Adresse hinterlegt – unter „Mein Konto“ eintragen'}>
         <Toggle on={np.mail} label="E-Mail-Benachrichtigungen" onChange={(v) => save({ ...np, mail: v })} />
       </Row>

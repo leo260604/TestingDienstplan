@@ -10,12 +10,12 @@ import { SwapCenter, SwapRequestDialog } from '../calendar/Swap';
 import { MobileTables, PageTopButton } from './PageExtras';
 import { PAGE_ROUTES, pageFromPath, roleLabel, visibleRole } from '@/lib/permissions';
 import { currentUserTeamNames, pagesFor } from '@/lib/access';
-import { isoWeek } from '@/lib/dates';
+import { day, isoDate, isoWeek } from '@/lib/dates';
 import { CHANGELOG, APP_VERSION } from '@/lib/changelog';
 import { deleteNotifications, markNotificationsRead, saveMyBirthday, updateMyAccount } from '@/server/actions/account';
 import { forgetDevice, PwaClient } from '../PwaClient';
 import { logout } from '@/server/actions/auth';
-import { tRange } from '@/lib/entries';
+import { standbyTimeByName, tRange } from '@/lib/entries';
 import { canDecideWorkplaceRequest } from '@/lib/officeLock';
 import { decideWorkplaceRequest } from '@/server/actions/workplaceRequests';
 import type { Page } from '@/lib/types';
@@ -439,6 +439,26 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </main>
       </div>
+      {/* Handy: untere Navigationsleiste – die wichtigsten Bereiche mit dem Daumen erreichbar, „Mehr“ öffnet das Menü */}
+      {!focus && (
+        <nav className="bottom-nav" aria-label="Schnellnavigation">
+          {(['Dashboard', 'Dienstplan', 'Bereitschaft', 'Kontakte'] as Page[])
+            .filter((p) => allowed.includes(p))
+            .map((p) => {
+              const n = NAV.find((x) => x.page === p)!;
+              return (
+                <Link key={p} href={PAGE_ROUTES[p]} className={`bn-item${page === p ? ' active' : ''}`} aria-current={page === p ? 'page' : undefined}>
+                  <Icon name={n.icon} />
+                  <span>{p === 'Dashboard' ? 'Start' : p}</span>
+                </Link>
+              );
+            })}
+          <button type="button" className={`bn-item${mobileOpen ? ' active' : ''}`} aria-label="Weitere Bereiche" aria-expanded={mobileOpen} onClick={() => setMobileOpen((o) => !o)}>
+            <Icon name="menu" />
+            <span>Mehr</span>
+          </button>
+        </nav>
+      )}
       <PageTopButton page={page} isAdmin={user.role === 'Admin'} />
       <MobileTables page={page} />
       {search && <GlobalSearch onClose={() => setSearch(false)} />}
@@ -821,8 +841,22 @@ function BirthdayField({ value, onSave }: { value: string; onSave: (v: { day: nu
 }
 
 /* ---------------- Globale Suche (Strg K) ---------------- */
+/* Einstellungen als Suchtreffer (Sprung direkt in den richtigen Bereich) */
+const SETTINGS_HITS: [string, string, string, string, boolean][] = [
+  ['set-cal', 'Kalender', 'Ansichten, Wochenende, Monatsansicht', 'cal', false],
+  ['set-abo', 'Kalender-Abo', 'Dienste in Outlook, iPhone oder Google Kalender', 'refresh', false],
+  ['set-look', 'Darstellung', 'Hell/Dunkel, Farbe, Schriftgröße, Fokus', 'sun', false],
+  ['set-lang', 'Sprache & Datum', 'Sprache, Datumsformat', 'grid', false],
+  ['set-notify', 'Benachrichtigungen', 'E-Mail, Teams, Erinnerung vor Bereitschaft', 'bell', false],
+  ['set-app', 'App & Push', 'App installieren, Push-Benachrichtigungen', 'phone', false],
+  ['set-m365', 'Microsoft 365', 'Anmeldung, Teams, Azure-Sync', 'build', true],
+  ['set-banner', 'Dashboard-Banner', 'Hinweise oben im Dashboard', 'star', true],
+  ['set-feat', 'Funktionen', 'Buttons im Dienstplan', 'spark', true],
+];
+const norm = (x: string) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
 function GlobalSearch({ onClose }: { onClose: () => void }) {
-  const { data, ctx, user, setCal } = useApp();
+  const { data, ctx, user, setCal, f } = useApp();
   const shell = useShell();
   const [q, setQ] = useState('');
   const [sel, setSel] = useState(0);
@@ -870,9 +904,41 @@ function GlobalSearch({ onClose }: { onClose: () => void }) {
         .filter((x) => x.name.toLowerCase().includes(s))
         .slice(0, 6)
         .forEach((x) => out.push({ group: 'Dienstzeiten', label: `${x.name} (${tRange(x)})`, sub: x.team, ic: 'clock', run: () => shell.go(allowed.includes('Dienstzeiten') ? 'Dienstzeiten' : 'Dienstplan') }));
+      /* Dienste & Bereitschaften: nach Person, Dienst, Service oder Datum (z. B. „24.12“) – kommende zuerst */
+      if (s.length >= 2) {
+        const today = isoDate(new Date());
+        const dm = s.match(/^(\d{1,2})\.(\d{1,2})\.?(\d{2,4})?$/);
+        const dateQ = dm ? `-${dm[2].padStart(2, '0')}-${dm[1].padStart(2, '0')}` : '';
+        const ns = norm(s);
+        const hits = data.entries
+          .filter((a) => (a.kind === 'Dienstplan' || a.kind === 'Bereitschaft') && !a.isAbsence)
+          .filter((a) => (a.kind === 'Bereitschaft' ? allowed.includes('Bereitschaft') : allowed.includes('Dienstplan')))
+          .map((a) => ({ a, svc: a.kind === 'Bereitschaft' ? standbyTimeByName(data.standbyTimes, data.teams, a.shift, a.team)?.service || '' : '' }))
+          .filter(({ a, svc }) => (dateQ ? a.date.endsWith(dateQ) : norm(`${a.employee} ${a.shift} ${svc}`).includes(ns)))
+          .sort((x, y) => (x.a.date >= today) === (y.a.date >= today) ? (x.a.date >= today ? x.a.date.localeCompare(y.a.date) : y.a.date.localeCompare(x.a.date)) : x.a.date >= today ? -1 : 1)
+          .slice(0, 8);
+        hits.forEach(({ a, svc }) => {
+          const sb = a.kind === 'Bereitschaft';
+          out.push({
+            group: 'Dienste & Bereitschaften',
+            label: `${a.employee} · ${a.shift}`,
+            sub: `${sb ? 'Bereitschaft' : 'Dienst'} · ${f.fmtWithWeekday(day(a.date))}${a.start && a.end ? ' · ' + tRange(a) : ''} · ${a.team}${svc ? ' · Service: ' + svc : ''}`,
+            ic: sb ? 'moon' : 'cal',
+            run: () => {
+              const area = sb ? 'Bereitschaft' : 'Dienstplan';
+              setCal(area, { date: a.date, mobileDate: a.date, view: 'Woche' });
+              shell.go(area);
+            },
+          });
+        });
+      }
     }
-    return out.slice(0, 24);
-  }, [q, allowed, data, user.role, shell, setCal]);
+    /* Einstellungen */
+    SETTINGS_HITS.filter(([, l, sub, , adm]) => (!adm || user.role === 'Admin') && s && norm(`${l} ${sub}`).includes(norm(s))).forEach(([id, l, sub, ic]) =>
+      out.push({ group: 'Einstellungen', label: l, sub, ic, run: () => window.location.assign(`/einstellungen#${id}`) }),
+    );
+    return out.slice(0, 30);
+  }, [q, allowed, data, user.role, shell, setCal, f]);
   const choose = (i: number) => {
     const it = items[i];
     if (!it) return;
@@ -888,7 +954,7 @@ function GlobalSearch({ onClose }: { onClose: () => void }) {
           <input
             type="search"
             autoFocus
-            placeholder="Mitarbeiter, Team, Dienst oder Seite suchen …"
+            placeholder="Person, Team, Dienst, Datum (z. B. 24.12.) oder Einstellung …"
             autoComplete="off"
             value={q}
             onChange={(e) => {
@@ -930,7 +996,10 @@ function GlobalSearch({ onClose }: { onClose: () => void }) {
               );
             })
           ) : (
-            <div className="empty-note">Keine Treffer.</div>
+            <div className="empty-note search-empty">
+              <b>Keine Treffer für „{q}“</b>
+              <small>Suche nach einem Namen, einem Team, einem Dienst, einem Service, einem Datum wie „24.12.“ oder einer Einstellung.</small>
+            </div>
           )}
         </div>
         <div className="search-foot">
