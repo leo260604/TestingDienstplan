@@ -1,5 +1,5 @@
 'use client';
-/* Kalender: Dienstplan & Bereitschaft – Ansichten Tag, Woche, Monat, Team (Dienstplan) bzw. Zeitleiste (Bereitschaft) */
+/* Kalender: Dienstplan & Bereitschaft – Ansichten Tag, Woche, Monat, Team (Dienstplan) bzw. Mein Team (Bereitschaft) */
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'next/navigation';
@@ -157,7 +157,7 @@ export function Calendar({ area }: { area: Area }) {
   const params = useSearchParams();
   const isDuty = area === 'Dienstplan';
   const st = cal[area];
-  const views = isDuty ? ['Tag', 'Woche', 'Monat', 'Team'] : ['Tag', 'Woche', 'Monat', 'Zeitleiste'];
+  const views = isDuty ? ['Tag', 'Woche', 'Monat', 'Team'] : ['Tag', 'Woche', 'Monat', 'Mein Team'];
   const [dlg, setDlg] = useState<Dlg>(null);
   const nowDate = useClientDate();
   const today = nowDate ? isoDate(nowDate) : '';
@@ -183,7 +183,7 @@ export function Calendar({ area }: { area: Area }) {
     const qView = params.get('view');
     const qTeam = params.get('team');
     const patch: Record<string, unknown> = {};
-    if (!st) Object.assign(patch, { teams: currentUserTeamNames(ctx).slice(0, 1), member: 'Alle Mitarbeiter', onlyConflicts: false, mobileDate: '' });
+    if (!st) Object.assign(patch, { teams: isDuty ? currentUserTeamNames(ctx).slice(0, 1) : [], member: 'Alle Mitarbeiter', onlyConflicts: false, mobileDate: '' });
     let defView = prefs.defaults[area] || 'Woche';
     if (!views.includes(defView)) defView = 'Woche';
     if (!st?.view) patch.view = defView;
@@ -197,22 +197,17 @@ export function Calendar({ area }: { area: Area }) {
   }, [area]);
 
   const view = st?.view && views.includes(st.view) ? st.view : 'Woche';
-  /* Notizen & Teamnotizen: im Dienstplan und in der Bereitschaft (Woche, Monat – nicht Tag und Zeitleiste) */
-  const notesOn = isDuty || (view !== 'Zeitleiste' && view !== 'Tag');
+  /* Notizen & Teamnotizen: im Dienstplan und in der Bereitschaft (Woche, Monat, Mein Team – nicht Tag) */
+  const notesOn = isDuty || view !== 'Tag';
+  /* Bereitschaft „Mein Team“: Monatsübersicht der eigenen Teams */
+  const myTeam = !isDuty && view === 'Mein Team';
+  const myTeamNames = useMemo(() => currentUserTeamNames(ctx), [ctx]);
   const cur = useMemo(() => (st?.date ? day(st.date) : day(isoDate(new Date()))), [st?.date]);
   const calTeams = st?.teams || [];
-  /* Zeitleiste und Bereitschaft-Tagesansicht: beim Öffnen immer alle Teams im Filter; beim Verlassen wieder die vorherige Auswahl */
-  const teamsBeforeTl = useRef<string[] | null>(null);
+  /* Bereitschaft: Tag, Woche und Monat zeigen immer alle Teams mit Bereitschaft – beim Wechsel der Ansicht wird ein Team-Filter zurückgesetzt */
   useEffect(() => {
-    if (!st) return;
-    if (view === 'Zeitleiste' || (!isDuty && view === 'Tag')) {
-      if (teamsBeforeTl.current === null) teamsBeforeTl.current = calTeams;
-      if (calTeams.length) setCal(area, { teams: [], member: 'Alle Mitarbeiter' });
-    } else if (teamsBeforeTl.current !== null) {
-      const prev = teamsBeforeTl.current;
-      teamsBeforeTl.current = null;
-      if (prev.length) setCal(area, { teams: prev });
-    }
+    if (!st || isDuty) return;
+    if (calTeams.length || (st.member && st.member !== 'Alle Mitarbeiter')) setCal(area, { teams: [], member: 'Alle Mitarbeiter' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, area, !!st]);
   const member = st?.member || 'Alle Mitarbeiter';
@@ -247,7 +242,7 @@ export function Calendar({ area }: { area: Area }) {
     [],
   );
 
-  const teamOk = (team: string) => !calTeams.length || calTeams.includes(team);
+  const teamOk = (team: string) => (myTeam ? myTeamNames.includes(team) : !calTeams.length || calTeams.includes(team));
   const conflicts = useMemo(() => computeConflicts(data.entries), [data.entries]);
   const wp = useMemo(() => buildWpIndex(data.entries), [data.entries]);
   const visible = useMemo(
@@ -257,7 +252,7 @@ export function Calendar({ area }: { area: Area }) {
         return kindOk && teamOk(a.team) && (member === 'Alle Mitarbeiter' || a.employee === member) && (!onlyConflicts || conflicts.has(a.id)) && !wp.merged(a);
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data.entries, isDuty, notesOn, calTeams, member, onlyConflicts, conflicts, wp, ctx],
+    [data.entries, isDuty, notesOn, calTeams, member, onlyConflicts, conflicts, wp, ctx, myTeam, myTeamNames],
   );
   const byDate = useMemo(() => {
     const m: Record<string, Entry[]> = {};
@@ -852,7 +847,7 @@ export function Calendar({ area }: { area: Area }) {
           <span className={`ca-wp ${a.shift === 'Homeoffice' ? 'is-home' : 'is-office'}`} aria-label={`Arbeitsort: ${a.shift}`}>
             <Icon name={a.shift === 'Homeoffice' ? 'home' : 'work'} />
           </span>
-        ) : (isDuty || (a.kind === 'Bereitschaft' && view !== 'Zeitleiste')) && !a.isAbsence && ((a.start && a.end) || isVariableStandby(a)) ? (
+        ) : (isDuty || a.kind === 'Bereitschaft') && !a.isAbsence && ((a.start && a.end) || isVariableStandby(a)) ? (
           /* Nur das Kürzel – Dienstname und Dienstzeit beim Darüberfahren */
           <span className="ca-shift ca-shift-row ca-code-only">
             {code ? codeView(code) : <span className="ca-shift-name">{a.shift}</span>}
@@ -1865,6 +1860,55 @@ export function Calendar({ area }: { area: Area }) {
         </div>
       </>
     );
+  } else if (myTeam) {
+    /* Bereitschaft „Mein Team“: ganzer Monat, alle Mitglieder der eigenen Teams – auch ohne Bereitschaft */
+    const monthDays: string[] = [];
+    for (let d = 1; d <= last.getDate(); d++) {
+      const x = new Date(cur.getFullYear(), cur.getMonth(), d, 12);
+      if ((x.getDay() + 6) % 7 < n) monthDays.push(isoDate(x));
+    }
+    const mine = data.teams.filter((t) => myTeamNames.includes(t.name));
+    body = mine.length ? (
+      <div key="my-team" className="month-team-wrap my-team-wrap">
+        <TeamMatrix
+          dates={monthDays}
+          ws={first}
+          shownTeams={mine}
+          isDuty={false}
+          today={today}
+          member="Alle Mitarbeiter"
+          onlyConflicts={false}
+          dayEntries={dayEntries}
+          dayCard={dayCard}
+          agendaCard={agendaCard}
+          notesStrip={notesStrip}
+          cellCtx={cellCtx}
+          colorOf={colorOf}
+          holTag={holTag}
+          holCls={holCls}
+          dropProps={dropProps}
+          dropCls={dropCls}
+          rangeProps={rangeProps}
+          inRange={inRange}
+          cellCls={cellCls}
+          mobileDate={mobileDate}
+          onSelectDay={selectDay}
+          onQuickAdd={(team, emp, date) => setDlg({ t: 'duty', preset: { team, employee: emp, date } })}
+          conflicts={conflicts}
+          visible={visible}
+          wpFor={wp.wpFor}
+          sortable={false}
+          monthMode
+          allMembers
+        />
+      </div>
+    ) : (
+      <div className="my-team-empty">
+        <Icon name="users" />
+        <b>Du bist keinem Team zugeordnet</b>
+        <span className="muted">„Mein Team“ zeigt die Monatsübersicht deines eigenen Teams. Alle Bereitschaften findest du unter Woche und Monat.</span>
+      </div>
+    );
   } else if (view === 'Monat') {
     const firstDow = (first.getDay() + 6) % 7,
       offset = firstDow < n ? firstDow : 0;
@@ -2017,7 +2061,7 @@ export function Calendar({ area }: { area: Area }) {
         </div>
       </>
     );
-  } else if (view === 'Team' || view === 'Zeitleiste') {
+  } else if (view === 'Team') {
     body = (
       <TeamMatrix
         dates={Array.from({ length: n }, (_, i) => isoDate(addDays(ws, i)))}
@@ -2147,14 +2191,14 @@ export function Calendar({ area }: { area: Area }) {
 
   const step = (dir: 1 | -1) => {
     const d = new Date(cur);
-    if (view === 'Monat') {
+    if (view === 'Monat' || myTeam) {
       d.setDate(1);
       d.setMonth(d.getMonth() + dir);
     } else d.setDate(d.getDate() + (view === 'Tag' ? dir : dir * 7));
     set({ date: isoDate(d), mobileDate: '' });
   };
   const rangeLabel =
-    view === 'Woche' || view === 'Team' || view === 'Zeitleiste' ? (
+    view === 'Woche' || view === 'Team' ? (
       <>
         <span className="rl-long">
           {f.fmt(ws)} – {f.fmt(we)}
@@ -2163,7 +2207,7 @@ export function Calendar({ area }: { area: Area }) {
         <span className="rl-short">KW {isoWeek(ws)}</span>{' '}
         <span className="kw-pill">KW {isoWeek(ws)}</span>
       </>
-    ) : view === 'Monat' ? (
+    ) : view === 'Monat' || myTeam ? (
       <>
         <span className="rl-long">{f.monthName(cur)}</span>
         {/* Handy: zuerst die KW des ausgewählten Tages, dann Monat und Jahr */}
@@ -2482,7 +2526,7 @@ export function Calendar({ area }: { area: Area }) {
           </div>
         )}
         <div className="calendar-toolbar">
-          <div className={`calendar-nav nav-${view.toLowerCase()}`}>
+          <div className={`calendar-nav nav-${myTeam ? 'monat' : view.toLowerCase()}`}>
             <button className="btn" aria-label="Zurück" onClick={() => step(-1)}>
               ‹
             </button>
@@ -2490,7 +2534,7 @@ export function Calendar({ area }: { area: Area }) {
               ref={pickRef}
               type="button"
               className={`cal-pick${pickOpen ? ' open' : ''}`}
-              title={view === 'Tag' ? 'Tag auswählen' : view === 'Monat' ? 'Monat auswählen' : 'Kalenderwoche auswählen'}
+              title={view === 'Tag' ? 'Tag auswählen' : view === 'Monat' || myTeam ? 'Monat auswählen' : 'Kalenderwoche auswählen'}
               aria-haspopup="dialog"
               aria-expanded={pickOpen}
               onClick={(e) => {
@@ -2501,7 +2545,7 @@ export function Calendar({ area }: { area: Area }) {
               <strong>{rangeLabel}</strong>
             </button>
             {pickOpen &&
-              (view === 'Monat' ? (
+              (view === 'Monat' || myTeam ? (
                 <MonthPickerPop anchor={pickRef.current} value={isoDate(cur)} onClose={closePick} onPick={(v) => set({ date: v, mobileDate: '' })} />
               ) : (
                 <DayPickerPop anchor={pickRef.current} value={isoDate(cur)} week={view !== 'Tag'} onClose={closePick} onPick={(v) => v && set({ date: v, mobileDate: '' })} />
@@ -2563,7 +2607,7 @@ export function Calendar({ area }: { area: Area }) {
             )}
           </div>
         </div>
-        <div ref={cardRef} className={`calendar-card ${view === 'Monat' ? 'month-compact-card' : ''} view-${view.toLowerCase()}`} onMouseOver={trackHover} onMouseLeave={() => (hover.current = {})} onClick={(e) => selected && !(e.target as HTMLElement).closest('[data-entry-id]') && setSelected('')}>
+        <div ref={cardRef} className={`calendar-card ${view === 'Monat' ? 'month-compact-card' : ''} view-${view.toLowerCase().replace(' ', '-')}`} onMouseOver={trackHover} onMouseLeave={() => (hover.current = {})} onClick={(e) => selected && !(e.target as HTMLElement).closest('[data-entry-id]') && setSelected('')}>
           <div className="calendar-scroll">{body}</div>
         </div>
       </div>
@@ -2760,7 +2804,7 @@ function EntryMenu({ items }: { items: MenuItem[] }) {
   );
 }
 
-/* ======================= Team-Ansicht / Zeitleiste ======================= */
+/* ======================= Team-Ansicht / Mein Team ======================= */
 function TeamMatrix(props: {
   dates: string[];
   ws: Date;
@@ -2790,6 +2834,8 @@ function TeamMatrix(props: {
   wpFor: (a: Entry) => Entry | null;
   sortable: boolean;
   monthMode?: boolean;
+  /** Alle Teammitglieder zeigen, auch ohne Eintrag (Bereitschaft „Mein Team“) */
+  allMembers?: boolean;
 }) {
   const { ctx, data, user, prefs, setPrefs, f, teamColor } = useApp();
   const { dates, ws, shownTeams, isDuty, today, member, onlyConflicts, dayEntries, dayCard, agendaCard, notesStrip, holTag, holCls, dropProps, dropCls } = props;
@@ -2823,8 +2869,8 @@ function TeamMatrix(props: {
     const all = orderedMembers(t, data.staff, prefs.memberOrder[t.id]);
     let members = member === 'Alle Mitarbeiter' ? all : all.filter((p) => p.name === member);
     if (onlyConflicts) members = members.filter((p) => dates.some((d) => dayEntries(d).some((a) => a.employee === p.name)));
-    /* Zeitleiste (Bereitschaft): nur Mitarbeiter, die im Zeitraum wirklich Bereitschaft haben – kürzer und übersichtlicher */
-    if (!isDuty && !props.monthMode) members = members.filter((p) => dates.some((d) => data.entries.some((a) => a.kind === 'Bereitschaft' && a.employee === p.name && a.team === t.name && a.date === d)));
+    /* Bereitschaft: nur Mitarbeiter, die im Zeitraum wirklich Bereitschaft haben – außer in „Mein Team“ */
+    if (!isDuty && !props.allMembers) members = members.filter((p) => dates.some((d) => data.entries.some((a) => a.kind === 'Bereitschaft' && a.employee === p.name && a.team === t.name && a.date === d)));
     if (!members.length) return;
     const color = teamColor(t),
       manage = canManageTeam(ctx, t.name) && canEdit(ctx, editArea);
@@ -3599,7 +3645,7 @@ function MemberOrderDialog({ teamIds, onClose }: { teamIds: string[]; onClose: (
   return (
     <Modal
       title="Reihenfolge der Mitarbeiter"
-      sub="Nur für dich – so werden Dienste und Bereitschaften sowie die Zeilen in Team-Ansicht und Zeitleiste sortiert."
+      sub="Nur für dich – so werden Dienste und Bereitschaften sowie die Zeilen in Team-Ansicht und „Mein Team“ sortiert."
       icon="users"
       className="order-modal"
       onClose={onClose}

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useApp } from '../AppProvider';
 import { useShell } from '../shell/AppShell';
 import { Avatar, FilterDropdown, Heading, Icon, useOutside } from '../ui';
+import { DateField } from '../ui/pickers';
 import { isoDate, pad2 } from '@/lib/dates';
 import { canEdit, adminCaps, absenceTeams, manageableTeams, pagesFor, selfEditAllowed, standbyColorTeams, teamNoteTeams } from '@/lib/access';
 import { permsFor, roleLabel } from '@/lib/permissions';
@@ -310,6 +311,9 @@ export function AuditLog() {
   const [range, setRange] = useState('7');
   const [userF, setUserF] = useState('Alle');
   const [area, setArea] = useState('Alle');
+  /* Bestimmtes Datum (oder von–bis): hat Vorrang vor dem Zeitraum */
+  const [dFrom, setDFrom] = useState('');
+  const [dTo, setDTo] = useState('');
   const [limit, setLimit] = useState(100);
   const [dd, setDd] = useState<'' | 'range' | 'user' | 'area'>('');
   const barRef = useRef<HTMLDivElement>(null);
@@ -318,7 +322,12 @@ export function AuditLog() {
   const [now] = useState(() => Date.now());
   const minOf = (r: string) => (r === 'Alle' ? 0 : r === '1' ? new Date(new Date().setHours(0, 0, 0, 0)).getTime() : now - +r * 864e5);
   const minTs = minOf(range);
-  const inRange = log.filter((x) => x.ts >= minTs);
+  const dateMode = !!dFrom;
+  const okDate = (ts: number) => {
+    const d = isoDate(new Date(ts));
+    return d >= dFrom && d <= (dTo || dFrom);
+  };
+  const inRange = log.filter((x) => (dateMode ? okDate(x.ts) : x.ts >= minTs));
   const okQ = (x: (typeof log)[0]) => !q || JSON.stringify(x).toLowerCase().includes(q.toLowerCase());
   const okA = (x: (typeof log)[0]) => action === 'Alle' || x.action === action;
   const okU = (x: (typeof log)[0]) => userF === 'Alle' || x.user === userF;
@@ -338,14 +347,23 @@ export function AuditLog() {
     ['Alle', 'Gesamt'],
   ];
   const ACTIONS = ['Alle', 'Erstellt', 'Geändert', 'Gelöscht', 'Exportiert'];
-  const rangeLabel = RANGES.find(([v]) => v === range)?.[1] || 'Gesamt';
-  const anyFilter = action !== 'Alle' || userF !== 'Alle' || area !== 'Alle' || !!q || range !== '7';
+  const dateLabel = !dateMode ? '' : dTo && dTo !== dFrom ? `${f.fmtIsoDate(dFrom)} – ${f.fmtIsoDate(dTo)}` : `Am ${f.fmtIsoDate(dFrom)}`;
+  const rangeLabel = dateMode ? dateLabel : RANGES.find(([v]) => v === range)?.[1] || 'Gesamt';
+  const todayIso = isoDate(new Date(now));
+  const clearDate = () => {
+    setDFrom('');
+    setDTo('');
+    setLimit(100);
+  };
+  const anyFilter = action !== 'Alle' || userF !== 'Alle' || area !== 'Alle' || !!q || range !== '7' || dateMode;
   const reset = () => {
     setQ('');
     setAction('Alle');
     setUserF('Alle');
     setArea('Alle');
     setRange('7');
+    setDFrom('');
+    setDTo('');
     setLimit(100);
   };
   const radioList = (title: string, items: [string, string, number, ReactNode?][], value: string, pick: (v: string) => void) => (
@@ -382,12 +400,39 @@ export function AuditLog() {
           <input type="search" placeholder="Suchen in Aktionen, Personen …" value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
         <div className="ad-ddw">
-          <button type="button" className={`ad-ddbtn${range !== '7' ? ' act' : ''}`} aria-expanded={dd === 'range'} onClick={() => setDd(dd === 'range' ? '' : 'range')}>
-            <Icon name="cal" />
-            {rangeLabel}
+          <button type="button" className={`ad-ddbtn${range !== '7' && !dateMode ? ' act' : ''}`} aria-expanded={dd === 'range'} onClick={() => setDd(dd === 'range' ? '' : 'range')}>
+            <Icon name="clock" />
+            {dateMode ? 'Zeitraum' : rangeLabel}
             <Icon name="down" className="ad-caret" />
           </button>
-          {dd === 'range' && radioList('Zeitraum', RANGES.map(([v, l]) => [v, l, nRange(v)]), range, setRange)}
+          {dd === 'range' &&
+            radioList('Zeitraum', RANGES.map(([v, l]) => [v, l, nRange(v)]), dateMode ? '' : range, (v) => {
+              setRange(v);
+              setDFrom('');
+              setDTo('');
+            })}
+        </div>
+        <div className={`au-date${dateMode ? ' act' : ''}`} role="group" aria-label="Datum">
+          <DateField
+            value={dFrom}
+            compact
+            max={todayIso}
+            ariaLabel="Datum"
+            onChange={(v) => {
+              setDFrom(v);
+              if (dTo && dTo < v) setDTo('');
+              setLimit(100);
+            }}
+          />
+          {dateMode && (
+            <>
+              <span className="au-date-sep">bis</span>
+              <DateField value={dTo} compact min={dFrom} max={todayIso} ariaLabel="bis Datum" onChange={(v) => (setDTo(v), setLimit(100))} />
+              <button type="button" className="au-date-x" aria-label="Datum entfernen" title="Datum entfernen" onClick={clearDate}>
+                ×
+              </button>
+            </>
+          )}
         </div>
         <div className="au-seg" role="group" aria-label="Aktion">
           {ACTIONS.map((a) => (
@@ -431,7 +476,13 @@ export function AuditLog() {
         {anyFilter ? (
           <>
             <span>Gefiltert:</span>
-            {range !== '7' && (
+            {dateMode && (
+              <button type="button" className="ad-tag" onClick={clearDate}>
+                {dateLabel}
+                <span aria-label="entfernen">×</span>
+              </button>
+            )}
+            {range !== '7' && !dateMode && (
               <button type="button" className="ad-tag" onClick={() => setRange('7')}>
                 {rangeLabel}
                 <span aria-label="entfernen">×</span>

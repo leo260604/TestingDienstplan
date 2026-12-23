@@ -103,12 +103,12 @@ export function Settings() {
               <Segmented value={prefs.defaults.Dienstplan} options={[['Tag', 'Tag'], ['Woche', 'Woche'], ['Monat', 'Monat'], ['Team', 'Team']]} onChange={(v) => { setPrefs({ defaults: { ...prefs.defaults, Dienstplan: v } }); saved(); }} />
             </Row>
             <Row title="Standardansicht Bereitschaft" sub="Beim Öffnen anzeigen">
-              <Segmented value={prefs.defaults.Bereitschaft} options={[['Woche', 'Woche'], ['Monat', 'Monat'], ['Zeitleiste', 'Zeitleiste']]} onChange={(v) => { setPrefs({ defaults: { ...prefs.defaults, Bereitschaft: v } }); saved(); }} />
+              <Segmented value={prefs.defaults.Bereitschaft} options={[['Woche', 'Woche'], ['Monat', 'Monat'], ['Mein Team', 'Mein Team']]} onChange={(v) => { setPrefs({ defaults: { ...prefs.defaults, Bereitschaft: v } }); saved(); }} />
             </Row>
             <Row title="Wochenende im Dienstplan" sub="Welche Tage der Dienstplan in Woche, Monat und Team-Ansicht zeigt.">
               <Segmented value={prefs.dutyDays} options={[[5, 'Mo–Fr'], [6, 'Mo–Sa'], [7, 'Mo–So']]} onChange={(v) => { setPrefs({ dutyDays: v }); saved(); }} />
             </Row>
-            <Row title="Wochenende in der Bereitschaft" sub="Welche Tage die Bereitschaft in Woche, Monat und Zeitleiste zeigt.">
+            <Row title="Wochenende in der Bereitschaft" sub="Welche Tage die Bereitschaft in Woche, Monat und Mein Team zeigt.">
               <Segmented value={prefs.standbyDays} options={[[5, 'Mo–Fr'], [6, 'Mo–Sa'], [7, 'Mo–So']]} onChange={(v) => { setPrefs({ standbyDays: v }); saved(); }} />
             </Row>
             <Row title="Monatsansicht im Dienstplan" sub="Kalender = Wochen untereinander · Team = alle Mitarbeiter als Zeilen, jeder Tag des Monats als Spalte (am Handy immer Kalender)">
