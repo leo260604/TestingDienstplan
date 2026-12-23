@@ -111,6 +111,42 @@ function useEscape(onClose: () => void, layerRef?: RefObject<HTMLDivElement | nu
   }, [onClose, layerRef]);
 }
 
+/** Barrierefreiheit: Fokus beim Öffnen in den Dialog, Tab bleibt im Dialog, beim Schließen zurück zum Auslöser */
+function useDialogFocus(ref: RefObject<HTMLDivElement | null>) {
+  useEffect(() => {
+    const box = ref.current;
+    if (!box) return;
+    const prev = document.activeElement as HTMLElement | null;
+    const SEL = 'a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+    const items = () => [...box.querySelectorAll<HTMLElement>(SEL)].filter((el) => el.offsetParent !== null || el === document.activeElement);
+    if (!box.contains(document.activeElement)) {
+      const auto = box.querySelector<HTMLElement>('[autofocus],[data-autofocus]');
+      (auto || box).focus({ preventScroll: true });
+    }
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab') return;
+      const all = document.querySelectorAll('[role=dialog]');
+      if (all[all.length - 1] !== box) return;
+      const list = items();
+      if (!list.length) return;
+      const first = list[0],
+        last = list[list.length - 1];
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === box)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', key);
+    return () => {
+      document.removeEventListener('keydown', key);
+      if (prev && document.contains(prev) && typeof prev.focus === 'function') prev.focus({ preventScroll: true });
+    };
+  }, [ref]);
+}
+
 /** Dialog im Stil der Eingabemasken (wp-modal) */
 export function Modal({
   title,
@@ -138,6 +174,8 @@ export function Modal({
 }) {
   const layerRef = useRef<HTMLDivElement>(null);
   useEscape(onClose, layer ? layerRef : undefined);
+  const boxRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(boxRef);
   const down = useRef(false);
   const Body = onSubmit ? 'form' : 'div';
   return (
@@ -149,7 +187,7 @@ export function Modal({
         if (e.target === e.currentTarget && down.current) onClose();
       }}
     >
-      <div className={`modal wp-modal ${className}`} role="dialog" aria-modal="true">
+      <div ref={boxRef} tabIndex={-1} className={`modal wp-modal ${className}`} role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined}>
         <div className="wp-head">
           {icon && (
             <span className="wp-head-icon" style={headStyle}>
@@ -205,9 +243,11 @@ export function ModalActions({ onCancel, okLabel = 'Speichern', disabled, left }
 /** Info-Dialog (ohne Formular) */
 export function InfoDialog({ title, sub, onClose, children, className = '' }: { title: ReactNode; sub?: ReactNode; onClose: () => void; children: ReactNode; className?: string }) {
   useEscape(onClose);
+  const boxRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(boxRef);
   return (
     <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={`modal form-dialog dash-dialog ${className}`} role="dialog" aria-modal="true">
+      <div ref={boxRef} tabIndex={-1} className={`modal form-dialog dash-dialog ${className}`} role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined}>
         <div className="panel-head">
           <div>
             <h2>{title}</h2>

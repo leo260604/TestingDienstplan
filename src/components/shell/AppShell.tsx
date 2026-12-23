@@ -257,6 +257,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <ShellContext.Provider value={api}>
       <PwaClient />
+      <a className="skip-link" href="#content">Zum Inhalt springen</a>
       <div className={`app-shell${sbHidden ? ' sb-hidden' : ''}${peek ? ' sb-peek' : ''}`}>
         {edge && !peek && <div className="sidebar-edge" aria-hidden="true" onMouseEnter={() => { enter(); setPeek(true); }} />}
         {/* Handy: abgedunkelter Hintergrund hinter dem Menü – Tippen schließt es */}
@@ -425,7 +426,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
             </div>
           </header>
-          <div className="content" id="content">
+          <div className="content" id="content" tabIndex={-1}>
             {allowed.includes(page) ? (
               children
             ) : (

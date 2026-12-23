@@ -2714,3 +2714,25 @@ body.dark-mode .dp-hover-card{background:#0b0f14;border:1px solid rgba(255,255,2
 .search-empty{display:flex;flex-direction:column;align-items:center;gap:4px;padding:28px 20px}
 .search-empty b{color:var(--ink);font-size:calc((13.5px) * var(--fs,1))}
 .search-empty small{max-width:380px;line-height:1.45}
+
+/* ===== Barrierefreiheit & Hell-Modus Feinschliff ===== */
+.ca-code.is-time2>span+span{opacity:.94}
+.calendar-assignment .ca-svc{opacity:.92}
+body.dark-mode .month-kw.is-current{color:var(--accent-dark)}
+.calendar-assignment small{opacity:.9!important}
+.calendar-assignment .duty-actions-sum{opacity:.9}
+.standby-indicator,.workplace-indicator{color:var(--shift-fg,#fff)}
+.mt-tile:not(.is-standby):not(.is-absence){color:var(--shift-fg,#fff)}
+/* Hell-Modus: Akzent etwas satter, damit Text und Flächen mit weißer Schrift ≥ 4,5:1 erreichen */
+body:not(.dark-mode):not(.navy-accent){--accent-color:#0e8189;--accent-hover:#0b6f75;--accent-ring:rgba(14,129,137,.2)}
+.contact-teams .teams-btn{color:#3f47a8}
+body.dark-mode .contact-teams .teams-btn{color:#a9aef0}
+body.dark-mode .btn.danger{color:#f0868f}
+/* Tastatur: einheitlicher, gut sichtbarer Fokusrahmen */
+:where(a,button,summary,select,[role=button],[role=tab],[role=option],[role=menuitem],[role=switch],[tabindex]:not([tabindex="-1"])):focus-visible{outline:2px solid var(--accent-color);outline-offset:2px}
+.team-dd-opt:focus-visible,.pp-opt:focus-visible,.dp-sheet-item:focus-visible{outline:2px solid var(--accent-color)!important;outline-offset:-2px}
+#content:focus{outline:0}
+.skip-link{position:fixed;left:12px;top:-60px;z-index:9999;padding:10px 16px;border-radius:10px;background:var(--accent-btn,var(--accent-color));color:#fff;font-weight:700;text-decoration:none;box-shadow:var(--shadow);transition:top .15s}
+.skip-link:focus{top:12px;outline:2px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+.modal[role=dialog]:focus{outline:0}

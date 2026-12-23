@@ -341,9 +341,32 @@ export function distinctShiftColors(shiftTypes: ShiftType[]): Map<string, string
 export function entryColor(a: Entry, teams: Team[], shiftTypes: ShiftType[], distinct?: Map<string, string>): string {
   if (!a.isAbsence && a.kind === 'Dienstplan' && distinct) {
     const c = distinct.get(a.team + '|' + a.shift);
-    if (c) return c;
+    if (c) return legibleBg(c);
   }
-  return shiftHexColor(assignmentColor(a, teams, shiftTypes));
+  return legibleBg(shiftHexColor(assignmentColor(a, teams, shiftTypes)));
+}
+
+function relLum(hex: string): number {
+  const [r, g, b] = hexRgb(hex).map((v) => {
+    const x = v / 255;
+    return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** Barrierefreiheit: Mittlere Farbtöne, auf denen weiße Schrift zu schwach wäre (< 4,5:1), behutsam abdunkeln – Farbton bleibt erhalten */
+export function legibleBg(hex: string): string {
+  const base = shiftHexColor(hex);
+  if (!/^#[0-9a-f]{6}$/i.test(base)) return base;
+  const lum = relLum(base);
+  if (lum > 0.3 || 1.05 / (lum + 0.05) >= 4.5) return base;
+  const rgb = hexRgb(base);
+  for (let k = 0.04; k <= 0.5; k += 0.02) {
+    const d = rgb.map((v) => Math.round(v * (1 - k)));
+    const h = '#' + d.map((v) => v.toString(16).padStart(2, '0')).join('');
+    if (1.05 / (relLum(h) + 0.05) >= 4.5) return h;
+  }
+  return base;
 }
 
 /** Lesbare Schriftfarbe auf einer Hintergrundfarbe (weiß oder fast schwarz) */
@@ -353,7 +376,8 @@ export function readableOn(hex: string): string {
     return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
   });
   const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  return lum > 0.45 ? '#14181f' : '#ffffff';
+  /* Ab mittlerer Helligkeit ist dunkle Schrift deutlich besser lesbar (WCAG ≥ 4,5:1) */
+  return lum > 0.3 ? '#14181f' : '#ffffff';
 }
 
 /** Kurzes Kürzel für einen Dienst, z. B. Frühdienst → FD, Spätdienst 2 → SD2, Rufbereitschaft Wochenende → RW */
