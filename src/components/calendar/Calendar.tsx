@@ -155,6 +155,15 @@ export function Calendar({ area }: { area: Area }) {
   const app = useApp();
   const { ctx, data, user, prefs, setPrefs, f, cal, setCal, run, ask, toast, teamColor } = app;
   const shell = useShell();
+  /* Bereitschaft: Klick = „Bereitschaft kontaktieren“, Doppelklick = Seite „Jetzt erreichbar“.
+     Der Einzelklick wartet kurz, damit beim Doppelklick nicht erst der Dialog aufgeht. */
+  const sbClickTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const openStandby = (id: string, detail = 0) => {
+    clearTimeout(sbClickTimer.current);
+    if (detail >= 2) return shell.go('Jetzt erreichbar');
+    if (detail === 0) return setDlg({ t: 'contact', id });
+    sbClickTimer.current = setTimeout(() => setDlg({ t: 'contact', id }), 260);
+  };
   const params = useSearchParams();
   const isDuty = area === 'Dienstplan';
   const st = cal[area];
@@ -811,7 +820,7 @@ export function Calendar({ area }: { area: Area }) {
           data-tip={`Bereitschaft: ${sb.shift}${svcOf(sb) ? ' · Service: ' + svcOf(sb) : ''}${time ? ' · ' + time : ''}`}
           onClick={(e) => {
             e.stopPropagation();
-            setDlg({ t: 'contact', id: sb.id });
+            openStandby(sb.id, e.detail);
           }}
         >
           {shiftCode(sb.shift) || '◷'}
@@ -888,7 +897,7 @@ export function Calendar({ area }: { area: Area }) {
         onClick={(e) => {
           if ((e.target as HTMLElement).closest('button,a')) return;
           setSelected(a.id);
-          if (a.kind === 'Bereitschaft') setDlg({ t: 'contact', id: a.id });
+          if (a.kind === 'Bereitschaft') openStandby(a.id, e.detail);
         }}
         onContextMenu={(e) => entryCtx(e, a)}
       >
@@ -987,7 +996,7 @@ export function Calendar({ area }: { area: Area }) {
         key={a.id}
         className={`mobile-agenda-card ${a.kind === 'Bereitschaft' ? 'standby-assignment' : ''} ${a.isAbsence ? 'absence-assignment' : ''} ${conflicts.has(a.id) ? 'conflict' : ''}`}
         style={shiftVars(a)}
-        onClick={a.kind === 'Bereitschaft' ? () => setDlg({ t: 'contact', id: a.id }) : undefined}
+        onClick={a.kind === 'Bereitschaft' ? (ev) => openStandby(a.id, ev.detail) : undefined}
       >
         <div className={`mobile-agenda-time${a.kind === 'Arbeitsort' ? ' is-wp' : ''}`}>
           {a.kind === 'Arbeitsort' ? (
@@ -1574,7 +1583,7 @@ export function Calendar({ area }: { area: Area }) {
                   onClick={(ev) => {
                     if ((ev.target as HTMLElement).closest('a,button,details,.duty-actions')) return;
                     setSelected(e.id);
-                    setDlg({ t: 'contact', id: e.id });
+                    openStandby(e.id, ev.detail);
                   }}
                   onKeyDown={(ev) => {
                     if (ev.key === 'Enter' && ev.target === ev.currentTarget) setDlg({ t: 'contact', id: e.id });
