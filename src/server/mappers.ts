@@ -63,6 +63,7 @@ export const toStandbyTime = (t: P.StandbyTime & { teams: P.StandbyTimeTeam[] })
   hol: t.holidays ? undefined : false,
   teamIds: t.allTeams ? undefined : t.teams.map((x) => x.teamId),
   groupId: t.groupId || undefined,
+  service: t.service || undefined,
 });
 
 export function toEntry(e: P.Entry, names: { emp: Map<string, string>; team: Map<string, string> }): Entry {

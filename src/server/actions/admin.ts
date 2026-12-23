@@ -64,7 +64,7 @@ export async function deleteShiftType(id: string): Promise<ActionResult> {
 }
 
 /* ======================= Bereitschaftszeiten (nur Admin) ======================= */
-export async function saveStandbyTime(inp: { id?: string; name: string; type: 'fix' | 'variabel'; start: string; end: string; color: string; days: number[]; hol: boolean; teamIds: string[] }): Promise<ActionResult> {
+export async function saveStandbyTime(inp: { id?: string; name: string; type: 'fix' | 'variabel'; start: string; end: string; color: string; days: number[]; hol: boolean; teamIds: string[]; service?: string }): Promise<ActionResult> {
   return withCtx(async (c) => {
     if (c.user.role !== 'Admin') return fail('Bereitschaftszeiten kann nur ein Admin verwalten.');
     const name = inp.name.trim().slice(0, 60);
@@ -91,8 +91,9 @@ export async function saveStandbyTime(inp: { id?: string; name: string; type: 'f
       days,
       holidays: inp.hol,
       allTeams: allSel,
+      service: (inp.service || '').trim().slice(0, 80) || null,
     };
-    const teamTxt = allSel ? 'Alle Teams' : chosen.map((t) => t.name).join(', ');
+    const teamTxt = (allSel ? 'Alle Teams' : chosen.map((t) => t.name).join(', ')) + (data.service ? ` · Service: ${data.service}` : '');
     const range = vr ? 'variabel' : `${inp.start}–${inp.end}`;
     const ex = inp.id ? c.data.standbyTimes.find((t) => t.id === inp.id) : undefined;
     if (inp.id && !ex) return fail('Bereitschaftszeit nicht gefunden.');

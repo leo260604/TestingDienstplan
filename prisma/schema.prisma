@@ -144,6 +144,8 @@ model StandbyTime {
   start     String?
   end       String?
   color     String            @default("#159da8")
+  /// Für welchen Service die Bereitschaft gilt (z. B. Support Center)
+  service   String?
   /// Wochentage 0 = Mo … 6 = So
   days      Int[]             @default([0, 1, 2, 3, 4, 5, 6])
   /// an Feiertagen (Mo–Fr) erlaubt

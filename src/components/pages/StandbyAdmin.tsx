@@ -57,7 +57,7 @@ export function StandbyAdmin() {
   const pickedNames = names.filter((n) => nameList.includes(n));
   const ql = q.trim().toLowerCase();
   const rowOk = (t: StandbyTime) => (!pickedNames.length || pickedNames.includes(t.name)) && (!art || (art === 'variabel') === isVariableStandby(t));
-  const qOk = (t: StandbyTime) => !ql || (t.name + ' ' + (isVariableStandby(t) ? 'variabel' : `${t.start} ${t.end}`)).toLowerCase().includes(ql);
+  const qOk = (t: StandbyTime) => !ql || (t.name + ' ' + (t.service || '') + ' ' + (isVariableStandby(t) ? 'variabel' : `${t.start} ${t.end}`)).toLowerCase().includes(ql);
   const byStart = (a: StandbyTime, b: StandbyTime) => Number(isVariableStandby(a)) - Number(isVariableStandby(b)) || (a.start || '').localeCompare(b.start || '') || a.name.localeCompare(b.name, 'de');
   const anyFilter = picked.length > 0 || tab === 'mine' || pickedNames.length > 0 || !!art || !!ql;
   const narrow = pickedNames.length > 0 || !!art || !!ql;
@@ -469,6 +469,12 @@ export function StandbyAdmin() {
                                 <i />
                                 {t.name}
                               </span>
+                              {t.service && (
+                                <small className="sbx-svc" title="Service">
+                                  <Icon name="build" />
+                                  {t.service}
+                                </small>
+                              )}
                             </td>
                             <td className="dz-c-time">
                               {vari ? (
@@ -535,6 +541,7 @@ export function StandbyAdmin() {
 function StandbyTimeEditor({ value, onClose, initialTeams }: { value: StandbyTime | null; onClose: () => void; initialTeams?: string[] }) {
   const { data, run, ask, teamColor } = useApp();
   const [name, setName] = useState(value?.name || '');
+  const [service, setService] = useState(value?.service || '');
   const [type, setType] = useState<'fix' | 'variabel'>(value && isVariableStandby(value) ? 'variabel' : 'fix');
   const [start, setStart] = useState(value?.start || '');
   const [end, setEnd] = useState(value?.end || '');
@@ -579,7 +586,7 @@ function StandbyTimeEditor({ value, onClose, initialTeams }: { value: StandbyTim
       className="form-dialog sb-time-modal"
       onClose={onClose}
       onSubmit={async () => {
-        const r = await run(saveStandbyTime({ id: value?.id, name, type, start, end, color: keepColor, days, hol, teamIds }));
+        const r = await run(saveStandbyTime({ id: value?.id, name, type, start, end, color: keepColor, days, hol, teamIds, service }));
         if (r.ok) onClose();
       }}
       footer={
@@ -610,6 +617,14 @@ function StandbyTimeEditor({ value, onClose, initialTeams }: { value: StandbyTim
         <div className="sbt-col">
           <Field label="Bezeichnung">
             <input maxLength={60} autoComplete="off" placeholder="z. B. Nachtbereitschaft" value={name} autoFocus onChange={(e) => setName(e.target.value)} />
+          </Field>
+          <Field label="Service" note="Für welchen Service die Bereitschaft gilt – steht in der Übersicht und in der Tagesansicht der Bereitschaft.">
+            <input maxLength={80} autoComplete="off" list="sb-services" placeholder="z. B. Support Center, Netzwerk, Kasse" value={service} onChange={(e) => setService(e.target.value)} />
+            <datalist id="sb-services">
+              {[...new Set(data.standbyTimes.map((t) => t.service).filter(Boolean))].map((s) => (
+                <option key={s} value={s} />
+              ))}
+            </datalist>
           </Field>
           <MultiPick
             label="Teams mit dieser Bereitschaft"

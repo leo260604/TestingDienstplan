@@ -11,7 +11,7 @@ import { WeekTemplatesDialog } from './templates';
 import { NoteDialog, NoteTip, NotesPopup, TeamNoteDialog, TeamNotesPopup, noteKey } from './notes';
 import { addDays, day, daysBetween, durationHours, isoDate, isoWeek, weekStart } from '@/lib/dates';
 import { holidayName, isHoliday } from '@/lib/holidays';
-import { buildWpIndex, compactTime, groupRuns, computeConflicts, distinctShiftColors, entryColor, isVariableStandby, readableOn, shiftCode, shiftDayOk, standbyDayOk, standbyTimeForTeam, tRange } from '@/lib/entries';
+import { buildWpIndex, compactTime, groupRuns, computeConflicts, distinctShiftColors, entryColor, isVariableStandby, readableOn, shiftCode, shiftDayOk, standbyDayOk, standbyTimeByName, standbyTimeForTeam, tRange } from '@/lib/entries';
 import {
   absenceTeams,
   areaOf,
@@ -1500,6 +1500,7 @@ export function Calendar({ area }: { area: Area }) {
                   </div>
                 );
               const e = cur.e;
+              const svc = standbyTimeByName(data.standbyTimes, data.teams, e.shift, t.name)?.service;
               const p = data.staff.find((x) => x.name === e.employee);
               const tel = p?.phone || p?.teamsPhone || '';
               return (
@@ -1521,7 +1522,10 @@ export function Calendar({ area }: { area: Area }) {
                 >
                   <span className="sbd-team">
                     <i style={{ background: color }} />
-                    {t.name}
+                    <span className="sbd-team-txt">
+                      {t.name}
+                      {svc && <small className="sbd-svc">{svc}</small>}
+                    </span>
                   </span>
                   <span className="sbd-who">
                     <b>{e.employee}</b>
@@ -1535,7 +1539,7 @@ export function Calendar({ area }: { area: Area }) {
                     )}
                   </span>
                   <span className="dd-time sbd-time">
-                    <span className="dd-code" data-tip={e.shift}>
+                    <span className="dd-code" data-tip={svc ? `${e.shift} · Service: ${svc}` : e.shift}>
                       {shiftCode(e.shift) || '◷'}
                     </span>
                     {e.start && e.end ? `${e.start}–${e.end}` : 'variabel'}

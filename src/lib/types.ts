@@ -120,6 +120,8 @@ export interface StandbyTime {
   /** undefined = alle Teams */
   teamIds?: string[];
   groupId?: string;
+  /** Für welchen Service die Bereitschaft gilt */
+  service?: string;
 }
 
 export type EntryKind = 'Dienstplan' | 'Bereitschaft' | 'Arbeitsort' | 'Notiz';
