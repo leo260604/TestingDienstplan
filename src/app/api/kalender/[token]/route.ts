@@ -9,6 +9,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
   const { token: raw } = await params;
   const token = String(raw || '').replace(/\.ics$/i, '');
   if (!/^[A-Za-z0-9_-]{24,80}$/.test(token)) return new Response('Nicht gefunden', { status: 404 });
+  const cfg = await prisma.appSetting.findUnique({ where: { key: 'icalConfig' } });
+  if ((cfg?.value as { enabled?: boolean } | null)?.enabled === false) return new Response('Das Kalender-Abo ist deaktiviert.', { status: 403 });
   const row = await prisma.appSetting.findUnique({ where: { key: 'icalTokens' } });
   const map = (row?.value || {}) as Record<string, string>;
   const employeeId = Object.keys(map).find((id) => map[id] === token);

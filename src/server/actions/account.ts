@@ -187,9 +187,33 @@ async function calendarUrl(token: string): Promise<string> {
   return `${(await appOrigin()).replace(/\/$/, '')}/api/kalender/${token}.ics`;
 }
 
+/** Kalender-Abo für alle erlaubt? (Admin-Schalter, Standard: an) */
+export async function calendarAboEnabled(): Promise<boolean> {
+  const row = await prisma.appSetting.findUnique({ where: { key: 'icalConfig' } });
+  return (row?.value as { enabled?: boolean } | null)?.enabled !== false;
+}
+
+export interface CalendarAboState {
+  enabled: boolean;
+  url: string | null;
+  isAdmin: boolean;
+  /** nur für Admins: Anzahl vorhandener Abo-Links */
+  links?: number;
+}
+
+/** Zustand für Einstellungen → Kalender-Abo (eigener Link, Schalter, beim Admin die Anzahl Links) */
+export async function getCalendarAbo(): Promise<CalendarAboState> {
+  const user = await requireUser();
+  const [enabled, map] = await Promise.all([calendarAboEnabled(), calendarTokens()]);
+  const token = map[user.id];
+  const isAdmin = user.role === 'Admin';
+  return { enabled, isAdmin, url: enabled && token ? await calendarUrl(token) : null, links: isAdmin ? Object.keys(map).length : undefined };
+}
+
 /** Link zum eigenen Kalender-Abo (wird beim ersten Mal erzeugt) */
 export async function getCalendarLink(create = false): Promise<{ url: string } | null> {
   const user = await requireUser();
+  if (!(await calendarAboEnabled())) return null;
   const map = await calendarTokens();
   let token = map[user.id];
   if (!token) {
@@ -205,11 +229,38 @@ export async function getCalendarLink(create = false): Promise<{ url: string } |
 /** Neuen Link erzeugen – der alte funktioniert danach nicht mehr */
 export async function resetCalendarLink(): Promise<ActionResult> {
   return withCtx(async (c) => {
+    if (!(await calendarAboEnabled())) return fail('Das Kalender-Abo ist vom Admin deaktiviert.');
     const map = await calendarTokens();
     const { randomBytes } = await import('node:crypto');
     map[c.user.id] = randomBytes(24).toString('base64url');
     await prisma.appSetting.upsert({ where: { key: 'icalTokens' }, create: { key: 'icalTokens', value: map }, update: { value: map } });
     await audit(c, 'Geändert', 'Einstellungen', 'Kalender-Abo: neuer Link erzeugt', { title: 'Kalender-Abo erneuert', object: c.user.name, after: 'Alter Link ungültig' });
     return ok('Neuer Link erzeugt – der alte funktioniert nicht mehr.');
+  });
+}
+
+/** Admin: Kalender-Abo für alle erlauben oder sperren. Gesperrt liefern alle Links keine Termine mehr. */
+export async function setCalendarAboEnabled(enabled: boolean): Promise<ActionResult> {
+  return withCtx(async (c) => {
+    if (c.user.role !== 'Admin') return fail('Nur Admins können das Kalender-Abo ein- oder ausschalten.');
+    await prisma.appSetting.upsert({ where: { key: 'icalConfig' }, create: { key: 'icalConfig', value: { enabled } }, update: { value: { enabled } } });
+    await audit(c, 'Geändert', 'Einstellungen', `Kalender-Abo für alle ${enabled ? 'aktiviert' : 'deaktiviert'}`, {
+      title: 'Kalender-Abo ' + (enabled ? 'aktiviert' : 'deaktiviert'),
+      object: 'Kalender-Abo',
+      before: enabled ? 'Deaktiviert' : 'Aktiviert',
+      after: enabled ? 'Aktiviert' : 'Deaktiviert',
+    });
+    return ok(enabled ? 'Kalender-Abo ist wieder für alle verfügbar.' : 'Kalender-Abo deaktiviert – alle Abo-Links liefern ab sofort keine Termine mehr.');
+  });
+}
+
+/** Admin: alle vorhandenen Abo-Links ungültig machen (jede Person muss bei Bedarf einen neuen erstellen) */
+export async function revokeAllCalendarLinks(): Promise<ActionResult> {
+  return withCtx(async (c) => {
+    if (c.user.role !== 'Admin') return fail('Nur Admins können alle Abo-Links zurücksetzen.');
+    const n = Object.keys(await calendarTokens()).length;
+    await prisma.appSetting.upsert({ where: { key: 'icalTokens' }, create: { key: 'icalTokens', value: {} }, update: { value: {} } });
+    await audit(c, 'Gelöscht', 'Einstellungen', `Kalender-Abo: alle ${n} Links ungültig gemacht`, { title: 'Alle Abo-Links ungültig', object: 'Kalender-Abo', before: `${n} Links`, after: '0 Links' });
+    return ok(n === 1 ? '1 Abo-Link ungültig gemacht.' : `${n} Abo-Links ungültig gemacht.`);
   });
 }

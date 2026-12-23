@@ -2,20 +2,69 @@
 /* Einstellungen → Kalender-Abo: eigene Dienste & Bereitschaften in Outlook, iPhone oder Google Kalender */
 import { useEffect, useState } from 'react';
 import { useApp } from '../AppProvider';
-import { Icon } from '../ui';
-import { getCalendarLink, resetCalendarLink } from '@/server/actions/account';
+import { Icon, Toggle } from '../ui';
+import { getCalendarAbo, getCalendarLink, resetCalendarLink, revokeAllCalendarLinks, setCalendarAboEnabled, type CalendarAboState } from '@/server/actions/account';
 
 export function CalendarAbo() {
   const { run, ask, toast } = useApp();
   const [url, setUrl] = useState<string | null>(null);
+  const [state, setState] = useState<CalendarAboState | null>(null);
   const [busy, setBusy] = useState(false);
+  const load = async () => {
+    const st = await getCalendarAbo();
+    setState(st);
+    setUrl(st.url || '');
+  };
   useEffect(() => {
-    getCalendarLink(false).then((r) => setUrl(r?.url || ''));
+    load();
   }, []);
+  const enabled = state?.enabled !== false;
+  const admin = state?.isAdmin ? (
+    <div className="cal-abo-admin">
+      <div className="cal-abo-admin-row">
+        <span className="cal-abo-ic">
+          <Icon name="shield" />
+        </span>
+        <div>
+          <b>Kalender-Abo für alle erlauben</b>
+          <small className="muted">
+            Nur für Admins sichtbar. Abo-Links funktionieren ohne Microsoft-365-Anmeldung – also auch auf privaten, nicht verwalteten Geräten. Ausgeschaltet liefern alle Links sofort keine Termine mehr.
+          </small>
+        </div>
+        <Toggle
+          on={enabled}
+          label="Kalender-Abo für alle erlauben"
+          onChange={async (v) => {
+            if (!v && !(await ask('Kalender-Abo für alle deaktivieren? Bestehende Abos in Outlook, auf dem iPhone oder in Google bekommen ab sofort keine Termine mehr.', 'Deaktivieren'))) return;
+            const r = await run(setCalendarAboEnabled(v));
+            if (r.ok) await load();
+          }}
+        />
+      </div>
+      <div className="cal-abo-admin-foot">
+        <small className="muted">{state.links === 1 ? '1 Person hat einen Abo-Link erstellt.' : `${state.links ?? 0} Personen haben einen Abo-Link erstellt.`}</small>
+        {(state.links ?? 0) > 0 && (
+          <button
+            type="button"
+            className="btn ghost small danger"
+            onClick={async () => {
+              if (!(await ask(`Alle ${state.links} Abo-Links ungültig machen? Jede Person muss danach – falls erlaubt – einen neuen Link erstellen und neu abonnieren.`, 'Alle ungültig machen'))) return;
+              const r = await run(revokeAllCalendarLinks());
+              if (r.ok) await load();
+            }}
+          >
+            <Icon name="trash" />
+            Alle Links ungültig machen
+          </button>
+        )}
+      </div>
+    </div>
+  ) : null;
   const create = async () => {
     setBusy(true);
     const r = await getCalendarLink(true);
     setUrl(r?.url || '');
+    if (state?.isAdmin) await load();
     setBusy(false);
   };
   const copy = async () => {
@@ -34,8 +83,19 @@ export function CalendarAbo() {
     <section className="settings-card cal-abo" id="set-abo">
       <h2>Kalender-Abo</h2>
       <p className="muted cal-abo-lead">Deine Dienste, Bereitschaften und Abwesenheiten erscheinen automatisch in Outlook, auf dem iPhone oder in Google Kalender – Änderungen kommen von selbst nach (meist innerhalb einer Stunde).</p>
+      {admin}
       {url === null ? (
         <div className="cal-abo-skel" aria-busy="true" aria-label="Wird geladen" />
+      ) : !enabled ? (
+        <div className="cal-abo-empty is-off">
+          <span className="cal-abo-ic">
+            <Icon name="lock" />
+          </span>
+          <div>
+            <b>Kalender-Abo ist deaktiviert</b>
+            <small className="muted">{state?.isAdmin ? 'Du hast das Kalender-Abo für alle ausgeschaltet. Schalte es oben wieder ein, um Links zu erstellen.' : 'Das Kalender-Abo wurde vom Admin für alle ausgeschaltet. Deine Dienste siehst du weiterhin hier in DienstPlan Pro.'}</small>
+          </div>
+        </div>
       ) : !url ? (
         <div className="cal-abo-empty">
           <span className="cal-abo-ic">
