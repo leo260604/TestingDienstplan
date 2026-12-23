@@ -10,6 +10,7 @@ import { canEdit, adminCaps, absenceTeams, manageableTeams, pagesFor, selfEditAl
 import { permsFor, roleLabel } from '@/lib/permissions';
 import { canRequestSwap, SWAP_ROLES } from '@/lib/swaps';
 import { HELP_SECTIONS, type HelpCaps } from '@/lib/help';
+import { featureOn } from '@/lib/features';
 import { safeFileName, saveFile } from '@/lib/export/csv';
 import { makePdf, makeXlsx, KIND_HEX } from '@/lib/export/formats';
 import { addRole, deleteRole, renameRole, savePermissions } from '@/server/actions/admin';
@@ -589,7 +590,8 @@ export function Help() {
     return {
       role: user.role,
       admin: user.role === 'Admin',
-      lead: user.role !== 'Mitarbeiter',
+      /* Leitungsrollen – Lohnverrechnung und Bereitschaftsadmin planen keine Teams */
+      lead: ['Teamleiter', 'Deputy', 'Abteilungsleiter', 'Admin'].includes(user.role),
       plan: manageableTeams(ctx, 'Dienstplan').length > 0,
       planSb: manageableTeams(ctx, 'Bereitschaft').length > 0,
       selfDuty: data.teams.some((t) => selfEditAllowed(ctx, t.name, 'Dienstplan')),
@@ -606,6 +608,7 @@ export function Help() {
       teamNotes: teamNoteTeams(ctx).length > 0,
       rotDuty: data.settings.features.rotationDuty !== false,
       rotSb: data.settings.features.rotationStandby !== false,
+      feat: (k) => featureOn(data.settings, k),
       has: (p) => pages.includes(p),
     };
   }, [ctx, data, user.role]);
