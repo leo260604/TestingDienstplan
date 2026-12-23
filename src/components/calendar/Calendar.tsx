@@ -1918,7 +1918,8 @@ export function Calendar({ area }: { area: Area }) {
       if ((x.getDay() + 6) % 7 < n) monthDays.push(isoDate(x));
     }
     const monthKey = isoDate(first).slice(0, 7);
-    const teamMonth = prefs.monthLayout === 'team';
+    /* Team-Layout nur im Dienstplan – die Bereitschaft zeigt den Monat immer als Kalender */
+    const teamMonth = isDuty && prefs.monthLayout === 'team';
     const selected = mobileDate && mobileDate.startsWith(monthKey) ? mobileDate : isoDate(cur);
     body = (
       <>
@@ -2352,7 +2353,7 @@ export function Calendar({ area }: { area: Area }) {
       grid.style.gridTemplateRows = 'auto ' + weeks.map((w) => `minmax(${w.hdr + w.n * (rowH + 2)}px,1fr)`).join(' ');
       return;
     }
-    const fillView = (view === 'Woche' || (view === 'Monat' && prefs.monthLayout !== 'team')) && !prefs.expandedMonthView;
+    const fillView = (view === 'Woche' || (view === 'Monat' && !(isDuty && prefs.monthLayout === 'team'))) && !prefs.expandedMonthView;
     if (!card || !fillView || window.innerWidth < 901) {
       body.classList.remove('cal-fit', 'cal-one-team');
       fitRef.current = { key: '', guard: 0 };
