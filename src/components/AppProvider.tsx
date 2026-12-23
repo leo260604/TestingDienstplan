@@ -253,7 +253,7 @@ export function AppProvider({ data, user, prefs: initialPrefs, demoLogin, childr
       const ACCENTS = { turquoise: ['#0E8189', '#0b6f75', '#0a6a70', '#14A1A9'], navy: ['#0068A8', '#00588f', '#004d7d', '#2f8fd1'] } as const;
       const [base, hov, d, darkC] = ACCENTS[prefs.accent] || ACCENTS.turquoise;
       const c = dark ? darkC : base,
-        h = dark && darkC !== base ? base : hov;
+        h = dark ? (prefs.accent === 'navy' ? base : '#0e8a91') : hov;
       const rgb = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)).join(',');
       b.style.setProperty('--accent-color', c);
       /* auch am <html>: die Bildlaufleiste der ganzen Seite gehört zum <html> und soll die Akzentfarbe kennen */

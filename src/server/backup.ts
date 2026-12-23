@@ -43,7 +43,7 @@ export async function createBackup(kind: 'auto' | 'manual' = 'auto', by = 'Syste
   };
   const buf = gzipSync(Buffer.from(JSON.stringify(payload)));
   const summary: BackupSummary = { employees: employees.length, teams: teams.length, entries: entries.length, standbyTimes: standbyTimes.length, shiftTypes: shiftTypes.length };
-  const row = await prisma.backup.create({ data: { kind, size: buf.length, summary: summary as never, data: buf } });
+  const row = await prisma.backup.create({ data: { kind, size: buf.length, summary: summary as never, data: new Uint8Array(buf) } });
   /* Aufbewahrung: nur die letzten 14 automatischen Sicherungen behalten */
   const old = await prisma.backup.findMany({ where: { kind: 'auto' }, orderBy: { createdAt: 'desc' }, skip: BACKUP_KEEP, select: { id: true } });
   const oldManual = await prisma.backup.findMany({ where: { kind: 'manual' }, orderBy: { createdAt: 'desc' }, skip: 10, select: { id: true } });
