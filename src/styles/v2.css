@@ -2583,8 +2583,10 @@ a.brand-link:focus-visible{outline:2px solid var(--accent-color);outline-offset:
 
 /* Audit Log: Filter nach Datum (ein Tag oder von–bis) */
 .au-date{display:inline-flex;align-items:center;gap:6px;position:relative}
-.au-date .dpk-btn{height:40px;min-width:150px;border-radius:10px;font-weight:600}
-.au-date.act .dpk-btn{border-color:color-mix(in srgb,var(--accent-color) 55%,var(--line));background:color-mix(in srgb,var(--accent-color) 9%,var(--surface))}
+.au-bar .au-date .dpk-btn{height:40px;min-width:160px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-weight:600}
+.au-bar .au-date .dpk-btn:hover{border-color:color-mix(in srgb,var(--accent-color) 45%,var(--line))}
+.au-bar .au-date .dpk-btn .ph{color:var(--muted)}
+.au-bar .au-date.act .dpk-btn{border-color:color-mix(in srgb,var(--accent-color) 55%,var(--line));background:color-mix(in srgb,var(--accent-color) 9%,var(--surface))}
 .au-date-sep{font-size:calc((12.5px) * var(--fs,1));color:var(--muted);font-weight:600}
 .au-date-x{width:28px;height:28px;border:0;border-radius:8px;background:none;color:var(--muted);font-size:18px;line-height:1;cursor:pointer;display:grid;place-items:center}
 .au-date-x:hover{background:var(--surface-2);color:var(--ink)}
