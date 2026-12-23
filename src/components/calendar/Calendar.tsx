@@ -197,8 +197,8 @@ export function Calendar({ area }: { area: Area }) {
   }, [area]);
 
   const view = st?.view && views.includes(st.view) ? st.view : 'Woche';
-  /* Notizen & Teamnotizen: im Dienstplan und in der Bereitschaft (Woche, Monat, Mein Team – nicht Tag) */
-  const notesOn = isDuty || view !== 'Tag';
+  /* Notizen & Teamnotizen: nur im Dienstplan – die Bereitschaft hat keine Notizen */
+  const notesOn = isDuty;
   /* Bereitschaft „Mein Team“: Monatsübersicht der eigenen Teams */
   const myTeam = !isDuty && view === 'Mein Team';
   const myTeamNames = useMemo(() => currentUserTeamNames(ctx), [ctx]);

@@ -13,6 +13,7 @@ export const CHANGELOG: Release[] = [
     date: '15.12.2026',
     title: 'Dienstplan am Handy neu gestaltet',
     items: [
+      ['verbessert', 'Bereitschaft', 'Keine Notizen mehr in der Bereitschaft', 'In der Bereitschaft gibt es keine Teamnotizen und keine eigenen Notizen mehr – weder in Woche, Monat noch „Mein Team“, auch nicht im Rechtsklick-Menü. Notizen bleiben im Dienstplan wie gewohnt.'],
       ['verbessert', 'Bereitschaft', 'Monat immer als Kalender', 'Die Monatsansicht der Bereitschaft zeigt jetzt immer den Kalender (Wochen untereinander). Die Team-Zeilen pro Monat gibt es dort nicht mehr – dafür ist „Mein Team“ da. Die Einstellung „Monatsansicht im Dienstplan“ gilt nur noch für den Dienstplan.'],
       ['neu', 'Bereitschaft', 'Ansicht „Mein Team“ statt Zeitleiste', 'Die Zeitleiste ist durch „Mein Team“ ersetzt: eine Monatsübersicht mit allen Mitgliedern deines eigenen Teams – auch an Tagen ohne Bereitschaft. Woche und Monat zeigen jetzt immer alle Teams, in denen Bereitschaft eingetragen ist, statt nur das eigene Team.'],
       ['neu', 'Audit Log', 'Filter nach Datum', 'Neben dem Zeitraum gibt es jetzt ein Datumsfeld: einen Tag wählen oder mit „bis“ einen Zeitraum von–bis. Das Datum steht oben als Chip und lässt sich mit × wieder entfernen.'],
