@@ -6,12 +6,13 @@ import { useSearchParams } from 'next/navigation';
 import { useApp } from '../AppProvider';
 import { useShell } from '../shell/AppShell';
 import { Avatar, DayPickerPop, Dot, Icon, InfoDialog, Modal, ModalActions, MonthPickerPop, Segmented, TeamFilter, Toggle, useClientDate } from '../ui';
+import { setUnavailable } from '@/server/actions/availability';
 import { AbsenceDialog, DutyDialog, DutyRotationDialog, StandbyRotationDialog, WorkplaceDialog, type DutyPreset } from './dialogs';
 import { WeekTemplatesDialog } from './templates';
 import { NoteDialog, NoteTip, NotesPopup, TeamNoteDialog, TeamNotesPopup, noteKey } from './notes';
 import { addDays, day, daysBetween, durationHours, isoDate, isoWeek, weekStart } from '@/lib/dates';
 import { holidayName, isHoliday } from '@/lib/holidays';
-import { buildWpIndex, compactTime, groupRuns, computeConflicts, distinctShiftColors, entryColor, isVariableStandby, readableOn, shiftCode, shiftDayOk, standbyDayOk, standbyTimeByName, standbyTimeForTeam, tRange } from '@/lib/entries';
+import { buildWpIndex, compactTime, groupRuns, computeConflicts, computeRestIssues, distinctShiftColors, entryColor, isVariableStandby, readableOn, shiftCode, shiftDayOk, standbyDayOk, standbyTimeByName, standbyTimeForTeam, tRange } from '@/lib/entries';
 import {
   absenceTeams,
   areaOf,
@@ -164,18 +165,22 @@ export function Calendar({ area }: { area: Area }) {
   const [limit, setLimit] = useState(99);
 
   /* Strg Z / ⌘ Z: letzte eigene Änderung zurücknehmen (nur Dienstplan & Bereitschaft, nicht in Eingabefeldern) */
-  const { undo } = app;
+  const { undo, redo } = app;
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'z') return;
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const k = e.key.toLowerCase();
+      const isUndo = k === 'z' && !e.shiftKey,
+        isRedo = (k === 'y' && !e.shiftKey) || (k === 'z' && e.shiftKey);
+      if (!isUndo && !isRedo) return;
       const t = e.target as HTMLElement | null;
       if (t?.closest('input,textarea,select,[contenteditable]') || document.querySelector('.modal-backdrop,.cp-layer,.dpk-pop')) return;
       e.preventDefault();
-      void undo();
+      void (isUndo ? undo() : redo());
     };
     document.addEventListener('keydown', key);
     return () => document.removeEventListener('keydown', key);
-  }, [undo]);
+  }, [undo, redo]);
 
   /* Startzustand: eigenes Team, Standardansicht, Datum aus der URL (z. B. aus einer Benachrichtigung) */
   useEffect(() => {
@@ -244,6 +249,10 @@ export function Calendar({ area }: { area: Area }) {
 
   const teamOk = (team: string) => (myTeam ? myTeamNames.includes(team) : !calTeams.length || calTeams.includes(team));
   const conflicts = useMemo(() => computeConflicts(data.entries), [data.entries]);
+  /* Ruhezeit nach AZG: weniger als 11 h zwischen zwei Diensten */
+  const restIssues = useMemo(() => computeRestIssues(data.entries), [data.entries]);
+  /* Wunsch-frei: Person|Datum → Eintrag (nur eigene und die der geplanten Personen) */
+  const wish = useMemo(() => new Map((data.unavailable || []).map((u) => [u.employee + '|' + u.date, u])), [data.unavailable]);
   const wp = useMemo(() => buildWpIndex(data.entries), [data.entries]);
   const visible = useMemo(
     () =>
@@ -475,6 +484,21 @@ export function Calendar({ area }: { area: Area }) {
     if (isDuty && emp && canSetWorkplaceFor(ctx, emp) && ![0, 6].includes(day(date).getDay()) && !isHoliday(date)) {
       const w = data.entries.find((x) => x.kind === 'Arbeitsort' && x.employee === emp && x.date === date);
       items.push({ label: w ? 'Arbeitsort ändern' : 'Arbeitsort hinzufügen', icon: 'home', run: () => setDlg({ t: 'workplace', preset: { from: date, to: date, employee: emp, ...(w ? { type: w.shift as 'Homeoffice' } : {}) } }), sep: true });
+    }
+    /* Wunsch-frei: für sich selbst (Admins auch für andere) – ab heute */
+    {
+      const who = emp || user.name;
+      if ((who === user.name || user.role === 'Admin') && date >= isoDate(new Date()) && data.staff.some((p) => p.name === who)) {
+        const w = wish.get(who + '|' + date);
+        items.push({
+          label: w ? 'Wunsch-frei entfernen' : who === user.name ? 'Wunsch-frei an diesem Tag' : `Wunsch-frei für ${who.split(' ')[0]}`,
+          icon: 'flag',
+          sep: true,
+          run: async () => {
+            await run(setUnavailable({ dates: [date], on: !w, employee: who }));
+          },
+        });
+      }
     }
     if (isDuty) {
       const who = emp || (noteSelfShown ? noteSelf : '');
@@ -812,19 +836,21 @@ export function Calendar({ area }: { area: Area }) {
   const dayCard = (a: Item, standby?: Entry[]) => {
     if (a.kind === 'NotizGruppe') return noteStub(a);
     const c = conflicts.has(a.id);
+    const rest = restIssues.get(a.id);
+    const wf = !a.isAbsence && a.kind !== 'Arbeitsort' ? wish.get(a.employee + '|' + a.date) : undefined;
     const drag = movable(a);
     const code = !a.isAbsence && a.kind !== 'Arbeitsort' ? codeOf(a as Entry) : '';
     return (
       <div
         key={a.id}
         data-entry-id={a.id}
-        className={`calendar-assignment ${a.kind === 'Bereitschaft' ? 'standby-assignment ' : ''}${a.isAbsence ? 'absence-assignment ' : ''}${(a as Entry).approval === 'pending' ? 'is-pending ' : ''}${a.kind === 'Arbeitsort' ? 'workplace-assignment ' : ''}${c ? 'conflict ' : ''}${selected === a.id ? 'is-selected ' : ''}${a.kind === 'Bereitschaft' && svcOf(a) ? 'has-svc ' : ''}`}
+        className={`calendar-assignment ${a.kind === 'Bereitschaft' ? 'standby-assignment ' : ''}${a.isAbsence ? 'absence-assignment ' : ''}${(a as Entry).approval === 'pending' ? 'is-pending ' : ''}${a.kind === 'Arbeitsort' ? 'workplace-assignment ' : ''}${c ? 'conflict ' : ''}${(rest || wf) && !c ? 'rest-warn ' : ''}${selected === a.id ? 'is-selected ' : ''}${a.kind === 'Bereitschaft' && svcOf(a) ? 'has-svc ' : ''}`}
         data-tip={(() => {
           /* Beim Darüberfahren: welcher Dienst (mit Zeit) und Arbeitsort ausgeschrieben */
           const w = a.kind !== 'Arbeitsort' && !a.isAbsence ? wp.wpFor(a as Entry) : null;
           const time = a.start && a.end ? tRange(a as Entry) : isVariableStandby(a as Entry) ? 'variabel' : '';
           const svc = svcOf(a);
-          return `${a.employee} · ${a.isAbsence ? 'Abwesenheit: ' : ''}${a.shift}${svc ? ' · Service: ' + svc : ''}${time ? ' · ' + time : ''}${w ? ' · ' + w.shift : ''}${multiTeam ? ' · ' + a.team : ''}${a.note ? ' · ' + a.note : ''}${(a as Entry).approval === 'pending' ? ' · Warten auf Freigabe / Bestätigung' : (a as Entry).approval === 'approved' ? ' · ' + ((a as Entry).approvalNote || 'Bestätigt') : ''}${c ? ' · Konflikt' : ''}`;
+          return `${a.employee} · ${a.isAbsence ? 'Abwesenheit: ' : ''}${a.shift}${svc ? ' · Service: ' + svc : ''}${time ? ' · ' + time : ''}${w ? ' · ' + w.shift : ''}${multiTeam ? ' · ' + a.team : ''}${a.note ? ' · ' + a.note : ''}${(a as Entry).approval === 'pending' ? ' · Warten auf Freigabe / Bestätigung' : (a as Entry).approval === 'approved' ? ' · ' + ((a as Entry).approvalNote || 'Bestätigt') : ''}${c ? ' · Konflikt' : ''}${rest ? ' · ' + rest : ''}${wf ? ' · Wunsch-frei' + (wf.note ? ': ' + wf.note : '') : ''}`;
         })()}
         data-tip-card={(() => {
           /* Strukturierter Hinweis beim Darüberfahren: Kopf mit Person + Dienst, darunter Zeilen mit Symbol */
@@ -842,6 +868,8 @@ export function Calendar({ area }: { area: Area }) {
           if ((a as Entry).approval === 'pending') flags.push(['warn', 'Warten auf Freigabe']);
           else if ((a as Entry).approval === 'approved') flags.push(['ok', (a as Entry).approvalNote || 'Bestätigt']);
           if (c) flags.push(['bad', 'Konflikt']);
+          if (rest) flags.push(['warn', rest]);
+          if (wf) flags.push(['warn', 'Wunsch-frei' + (wf.note ? ': ' + wf.note : '')]);
           return JSON.stringify({
             t: a.employee,
             s: a.kind === 'Arbeitsort' ? 'Arbeitsort' : `${a.isAbsence ? 'Abwesenheit: ' : a.kind === 'Bereitschaft' ? 'Bereitschaft · ' : ''}${a.shift}`,
@@ -1353,7 +1381,7 @@ export function Calendar({ area }: { area: Area }) {
   }, []);
   const cellCls = (date: string, emp?: string, team?: string) => {
     const k = ck(date, emp, team);
-    return `${sel && !range && sel.cells.includes(k) ? ' cell-selected' : ''}${copySrc.includes(k) ? ' cell-copied' : ''}`;
+    return `${sel && !range && sel.cells.includes(k) ? ' cell-selected' : ''}${copySrc.includes(k) ? ' cell-copied' : ''}${emp && wish.has(emp + '|' + date) ? ' is-wish' : ''}`;
   };
   const inRange = (date: string, emp?: string) => (!!pick && pick.emp === emp && pick.dates.includes(date)) || !!range && range.emp === emp && date >= (range.a < range.b ? range.a : range.b) && date <= (range.a < range.b ? range.b : range.a);
 
@@ -1893,7 +1921,16 @@ export function Calendar({ area }: { area: Area }) {
           >
             {(o) => dateStrip(addDays(ws, o * 7), shiftIso(selected, o * 7), selectDay)}
           </SwipePager>
-          {dayPanel(selected)}
+          {/* Tag darunter: wischen = Tag für Tag (über das Wochenende hinaus wechselt die Woche mit) */}
+          <SwipePager
+            className="mobile-day-pager"
+            onPage={(dir) => {
+              const nx = shiftIso(selected, dir);
+              set({ date: nx, mobileDate: nx });
+            }}
+          >
+            {(o) => dayPanel(shiftIso(selected, o))}
+          </SwipePager>
         </div>
       </>
     );
@@ -2227,6 +2264,7 @@ export function Calendar({ area }: { area: Area }) {
     };
   }, [actionsOpen, actPop]);
 
+  const swipe = useRef<{ x: number; y: number; t: number; sc: HTMLElement | null } | null>(null);
   const step = (dir: 1 | -1) => {
     const d = new Date(cur);
     if (view === 'Monat' || myTeam) {
@@ -2535,7 +2573,33 @@ export function Calendar({ area }: { area: Area }) {
 
   return (
     <>
-      <div className={`calendar-shell panel standby-shell${isDuty ? ' duty-shell' : ''}`}>
+      <div
+        className={`calendar-shell panel standby-shell${isDuty ? ' duty-shell' : ''}`}
+        onTouchStart={(e) => {
+          /* Handy: in Team-Ansicht und „Mein Team“ wechselt Wischen den Zeitraum – erst, wenn die Tabelle seitlich am Rand ist */
+          if (!(view === 'Team' || myTeam) || e.touches.length !== 1) return (swipe.current = null);
+          const t = e.touches[0];
+          let sc = e.target as HTMLElement | null;
+          while (sc && sc !== e.currentTarget && !(sc.scrollWidth > sc.clientWidth + 2 && /(auto|scroll)/.test(getComputedStyle(sc).overflowX))) sc = sc.parentElement;
+          swipe.current = { x: t.clientX, y: t.clientY, t: Date.now(), sc: sc && sc !== e.currentTarget ? sc : null };
+        }}
+        onTouchEnd={(e) => {
+          const s0 = swipe.current;
+          swipe.current = null;
+          if (!s0) return;
+          const t = e.changedTouches[0];
+          const dx = t.clientX - s0.x,
+            dy = t.clientY - s0.y;
+          if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.6 || Date.now() - s0.t > 700) return;
+          const sc = s0.sc;
+          if (sc) {
+            const atStart = sc.scrollLeft <= 2,
+              atEnd = sc.scrollLeft + sc.clientWidth >= sc.scrollWidth - 2;
+            if ((dx > 0 && !atStart) || (dx < 0 && !atEnd)) return;
+          }
+          step(dx < 0 ? 1 : -1);
+        }}
+      >
         {isDuty && pendingVac.length > 0 && (
           <div className="vac-banner" role="status">
             <span className="vac-banner-ic">

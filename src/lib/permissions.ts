@@ -32,7 +32,10 @@ export const canViewArea = (area: PermArea, role: string, stored?: Record<string
 export const canEditArea = (area: PermArea, role: string, stored?: Record<string, RolePermissions>) => perm(area, role, stored) === 'E';
 
 export function allowedPages(role: string, stored?: Record<string, RolePermissions>): Page[] {
-  return [...PERM_AREAS.filter((a) => perm(a, role, stored) !== 'N'), 'Hilfe'];
+  const list: Page[] = [...PERM_AREAS.filter((a) => perm(a, role, stored) !== 'N'), 'Hilfe'];
+  /* „Jetzt erreichbar“ sieht, wer die Bereitschaft sehen darf */
+  if (list.includes('Bereitschaft')) list.splice(list.indexOf('Bereitschaft') + 1, 0, 'Jetzt erreichbar');
+  return list;
 }
 
 /** Sichtbare Rolle: Admin sehen nur Teamleiter, Abteilungsleiter & Admin; Deputy sieht nur der Admin – sonst „Mitarbeiter“ */
@@ -51,6 +54,7 @@ export const PAGE_ROUTES: Record<Page, string> = {
   Dashboard: '/dashboard',
   Dienstplan: '/dienstplan',
   Bereitschaft: '/bereitschaft',
+  'Jetzt erreichbar': '/erreichbar',
   Dienstzeiten: '/dienstzeiten',
   Kontakte: '/kontakte',
   'Berichte / Export': '/berichte',

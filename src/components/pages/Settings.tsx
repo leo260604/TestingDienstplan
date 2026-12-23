@@ -11,6 +11,8 @@ import { archiveOldEntries } from '@/server/actions/entries';
 import { logExport, setCockpitLink, setFeature } from '@/server/actions/account';
 import { BannerAdmin } from './BannerAdmin';
 import { CalendarAbo } from './CalendarAbo';
+import { WishFree } from './WishFree';
+import { BackupCard, TeamsDigestCard } from './OpsSettings';
 import type { DateFormat, ThemeMode } from '@/lib/types';
 import { offlineSavedAt, usePwaInstall } from '../PwaClient';
 import { checkPushSubscription, getPushKey, removePushSubscription, savePushSubscription, sendTestPush } from '@/server/actions/push';
@@ -27,6 +29,7 @@ export function Settings() {
   /* [id, Icon, Titel, Kurzbeschreibung, Gruppe] – es wird immer nur ein Bereich gezeigt (kein langes Scrollen) */
   const sections: [string, string, string, string, 'me' | 'org'][] = [
     ['set-cal', 'cal', 'Kalender', 'Ansichten, Wochenende, Monatsansicht', 'me'],
+    ['set-frei', 'flag', 'Wunsch-frei', 'Tage, an denen du nicht kannst', 'me'],
     ['set-abo', 'refresh', 'Kalender-Abo', 'Outlook, iPhone, Google', 'me'],
     ['set-look', 'sun', 'Darstellung', 'Hell/Dunkel, Farbe, Fokus', 'me'],
     ['set-lang', 'grid', 'Sprache & Datum', 'Sprache, Datumsformat', 'me'],
@@ -36,6 +39,7 @@ export function Settings() {
       ? ([
           ['set-m365', 'build', 'Microsoft 365', 'Anmeldung, Teams, Azure-Sync', 'org'],
           ['set-banner', 'star', 'Dashboard-Banner', 'Hinweise oben im Dashboard', 'org'],
+          ['set-digest', 'chat', 'Teams-Wochenplan', 'Bereitschaften montags im Kanal', 'org'],
           ['set-feat', 'spark', 'Funktionen', 'Buttons im Dienstplan', 'org'],
           ['link-admin', 'external', 'Links', 'Weiterleitungen', 'org'],
         ] as [string, string, string, string, 'org'][])
@@ -130,6 +134,7 @@ export function Settings() {
             )}
           </section>
 
+          <WishFree />
           <CalendarAbo />
           <section className="settings-card" id="set-look">
             <h2>Darstellung</h2>
@@ -202,6 +207,7 @@ export function Settings() {
           {admin && <Microsoft365Section />}
 
           {admin && <BannerAdmin />}
+          {admin && <TeamsDigestCard />}
           {admin && (
             <section className="settings-card" id="set-feat">
               <h2>Funktionen</h2>
@@ -280,6 +286,7 @@ export function Settings() {
                   Daten herunterladen (.json)
                 </button>
               </div>
+              {admin && <BackupCard />}
               {admin && (
                 <Row title="Alte Einträge archivieren" sub="Einträge, die älter als 12 Monate sind, werden als CSV-Datei gespeichert und danach aus der Datenbank entfernt.">
                   <button

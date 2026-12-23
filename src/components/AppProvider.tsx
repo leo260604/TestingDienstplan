@@ -16,6 +16,7 @@ type CalPageState = { teams: string[]; member: string; onlyConflicts: boolean; v
 /** Ein Schritt im Rückgängig-Verlauf: Zustand vor der Änderung, danach berechnete Gegenoperation */
 interface UndoStep {
   label: string;
+  at: number;
   before: Entry[];
   inverse?: { remove: string[]; upsert: Entry[] };
 }
@@ -55,6 +56,12 @@ interface AppContextValue {
   run: <T>(p: Promise<ActionResult<T>>, opts?: { silent?: boolean; undo?: string; undoHint?: boolean }) => Promise<ActionResult<T>>;
   /** Letzte eigene Änderung an Diensten/Bereitschaften zurücknehmen (Strg Z) */
   undo: () => Promise<void>;
+  /** Zurückgenommene Änderung wiederherstellen (Strg Y / Strg ⇧ Z) */
+  redo: () => Promise<void>;
+  /** Mehrere Schritte auf einmal zurücknehmen (Verlauf) */
+  undoMany: (n: number) => Promise<void>;
+  /** Verlauf für die Anzeige: neueste zuerst */
+  history: { undo: { label: string; at: number }[]; redo: { label: string; at: number }[] };
   refresh: () => void;
   busy: boolean;
   teamColor: (t?: Team | string) => string;
@@ -80,6 +87,9 @@ export function AppProvider({ data, user, prefs: initialPrefs, demoLogin, childr
   const [cal, setCalState] = useState<Record<string, CalPageState>>({});
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const undoStack = useRef<UndoStep[]>([]);
+  const redoStack = useRef<UndoStep[]>([]);
+  const [histVer, setHistVer] = useState(0);
+  const bumpHist = useCallback(() => setHistVer((v) => v + 1), []);
   const entriesRef = useRef(data.entries);
 
   setLang(prefs.lang);
@@ -116,7 +126,7 @@ export function AppProvider({ data, user, prefs: initialPrefs, demoLogin, childr
   /* Nach dem Neuladen der Daten: Gegenoperation für offene Rückgängig-Schritte berechnen */
   useEffect(() => {
     entriesRef.current = data.entries;
-    for (const step of undoStack.current) {
+    for (const step of [...undoStack.current, ...redoStack.current]) {
       if (step.inverse) continue;
       const inv = diffEntries(step.before, data.entries);
       if (inv.remove.length || inv.upsert.length) step.inverse = inv;
@@ -132,10 +142,13 @@ export function AppProvider({ data, user, prefs: initialPrefs, demoLogin, childr
         const res = await p;
         if (res.ok && before && opts.undo) {
           // höchstens 25 Schritte merken (wie bisher). Sind die neuen Daten schon da, Gegenoperation gleich berechnen.
-          const step: UndoStep = { label: opts.undo, before };
+          const step: UndoStep = { label: opts.undo, at: Date.now(), before };
           const inv = diffEntries(before, entriesRef.current);
           if (inv.remove.length || inv.upsert.length) step.inverse = inv;
           undoStack.current = [...undoStack.current, step].slice(-25);
+          /* neue Änderung: Wiederherstellen ist nicht mehr sinnvoll */
+          redoStack.current = [];
+          bumpHist();
         }
         if (res.message && (!opts.silent || !res.ok)) toast(res.ok && opts.undoHint && !window.matchMedia('(pointer: coarse)').matches ? `${res.message.replace(/\.$/, '')}. Strg Z macht es rückgängig.` : res.message);
         if (res.ok) router.refresh();
@@ -148,30 +161,78 @@ export function AppProvider({ data, user, prefs: initialPrefs, demoLogin, childr
         setBusy(false);
       }
     },
-    [router, toast],
+    [router, toast, bumpHist],
   );
 
+  /* Einen Schritt aus einem Stapel anwenden; der Gegenschritt landet im anderen Stapel */
+  const applyStep = useCallback(
+    async (from: { current: UndoStep[] }, to: { current: UndoStep[] }, verb: 'Rückgängig' | 'Wiederhergestellt', quiet = false): Promise<boolean> => {
+      const step = from.current[from.current.length - 1];
+      if (!step) {
+        if (!quiet) toast(verb === 'Rückgängig' ? 'Nichts zum Rückgängigmachen.' : 'Nichts zum Wiederherstellen.');
+        return false;
+      }
+      from.current = from.current.slice(0, -1);
+      bumpHist();
+      if (!step.inverse) {
+        // Änderung noch nicht neu geladen oder ohne Auswirkung
+        if (!quiet) toast(verb === 'Rückgängig' ? 'Nichts zum Rückgängigmachen.' : 'Nichts zum Wiederherstellen.');
+        return false;
+      }
+      const before = entriesRef.current;
+      setBusy(true);
+      try {
+        const res = await restoreEntries({ label: step.label, ...step.inverse });
+        if (res.ok) {
+          const back: UndoStep = { label: step.label, at: Date.now(), before };
+          const inv = diffEntries(before, entriesRef.current);
+          if (inv.remove.length || inv.upsert.length) back.inverse = inv;
+          to.current = [...to.current, back].slice(-25);
+          bumpHist();
+          router.refresh();
+        }
+        if (!quiet || !res.ok) toast(res.message || (res.ok ? `${verb}: ${step.label}` : `${verb} nicht möglich.`));
+        return res.ok;
+      } catch (e) {
+        console.error(e);
+        toast('Die Änderung konnte nicht übernommen werden.');
+        return false;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [router, toast, bumpHist],
+  );
   const undo = useCallback(async () => {
-    const step = undoStack.current[undoStack.current.length - 1];
-    if (!step) return toast('Nichts zum Rückgängigmachen.');
-    if (!step.inverse) {
-      // Änderung noch nicht neu geladen oder ohne Auswirkung
-      undoStack.current = undoStack.current.slice(0, -1);
-      return toast('Nichts zum Rückgängigmachen.');
-    }
-    undoStack.current = undoStack.current.slice(0, -1);
-    setBusy(true);
-    try {
-      const res = await restoreEntries({ label: step.label, ...step.inverse });
-      toast(res.message || (res.ok ? 'Rückgängig: ' + step.label : 'Rückgängig nicht möglich.'));
-      if (res.ok) router.refresh();
-    } catch (e) {
-      console.error(e);
-      toast('Die Änderung konnte nicht rückgängig gemacht werden.');
-    } finally {
-      setBusy(false);
-    }
-  }, [router, toast]);
+    await applyStep(undoStack, redoStack, 'Rückgängig');
+  }, [applyStep]);
+  const redo = useCallback(async () => {
+    await applyStep(redoStack, undoStack, 'Wiederhergestellt');
+  }, [applyStep]);
+  /* Mehrere Schritte: nacheinander, jeweils nach dem Neuladen (damit die Gegenoperation stimmt) */
+  const undoMany = useCallback(
+    async (n: number) => {
+      let done = 0;
+      for (let i = 0; i < n; i++) {
+        if (i > 0) {
+          const t0 = Date.now();
+          while (!undoStack.current[undoStack.current.length - 1]?.inverse && Date.now() - t0 < 4000) await new Promise((r) => setTimeout(r, 150));
+        }
+        if (!(await applyStep(undoStack, redoStack, 'Rückgängig', true))) break;
+        done++;
+      }
+      if (done) toast(done === 1 ? '1 Schritt rückgängig gemacht.' : `${done} Schritte rückgängig gemacht.`);
+    },
+    [applyStep, toast],
+  );
+  const history = useMemo(
+    () => ({
+      undo: [...undoStack.current].reverse().map((x) => ({ label: x.label, at: x.at })),
+      redo: [...redoStack.current].reverse().map((x) => ({ label: x.label, at: x.at })),
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [histVer],
+  );
 
   const teamColor = useCallback(
     (t?: Team | string) => teamColorOf(typeof t === 'string' ? data.teams.find((x) => x.name === t) : t, data.shiftTypes),
@@ -189,7 +250,7 @@ export function AppProvider({ data, user, prefs: initialPrefs, demoLogin, childr
       const b = document.body;
       b.classList.toggle('dark-mode', dark);
       document.cookie = `dp-theme=${dark ? 'dark' : 'light'};path=/;max-age=31536000;samesite=lax`;
-      const ACCENTS = { turquoise: ['#14A1A9', '#0e8a91', '#0b7f86', '#14A1A9'], navy: ['#0068A8', '#00588f', '#004d7d', '#2f8fd1'] } as const;
+      const ACCENTS = { turquoise: ['#0E8189', '#0b6f75', '#0a6a70', '#14A1A9'], navy: ['#0068A8', '#00588f', '#004d7d', '#2f8fd1'] } as const;
       const [base, hov, d, darkC] = ACCENTS[prefs.accent] || ACCENTS.turquoise;
       const c = dark ? darkC : base,
         h = dark && darkC !== base ? base : hov;
@@ -212,7 +273,7 @@ export function AppProvider({ data, user, prefs: initialPrefs, demoLogin, childr
     return () => mq.removeEventListener('change', apply);
   }, [prefs.theme, prefs.accent, prefs.lang]);
 
-  const value: AppContextValue = { data, user, ctx, prefs, setPrefs, f, toast, ask, askText, run, undo, refresh, busy, teamColor, cal, setCal, demoLogin };
+  const value: AppContextValue = { data, user, ctx, prefs, setPrefs, f, toast, ask, askText, run, undo, redo, undoMany, history, refresh, busy, teamColor, cal, setCal, demoLogin };
 
   return (
     <AppContext.Provider value={value}>

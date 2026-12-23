@@ -188,6 +188,13 @@ export function DutyDialog({ area, preset, onClose, head, modalClass = '' }: { a
     if (!employee) return toast('Bitte einen Mitarbeiter auswählen.');
     if (!service && !isAuto) return toast(sb ? 'Für dieses Team ist noch keine Bereitschaftszeit angelegt.' : 'Bitte zuerst unter „Dienstzeiten“ eine Dienstzeit für dieses Team anlegen.');
     if (!validDateInput(from) || !validDateInput(to || from)) return toast('Bitte ein gültiges Datum wählen.');
+    // Wunsch-frei: einmal fragen, auch bei mehreren Tagen
+    const wishDays = eachDay(from, to || from, 367).filter((d) => (data.unavailable || []).some((u) => u.employee === employee && u.date === d));
+    if (wishDays.length) {
+      const w = (data.unavailable || []).find((u) => u.employee === employee && u.date === wishDays[0]);
+      const list = wishDays.length === 1 ? `am ${f.fmtIsoDate(wishDays[0])}${w?.note ? ` (${w.note})` : ''}` : `an ${wishDays.length} Tagen (ab ${f.fmtIsoDate(wishDays[0])})`;
+      if (!(await ask(`${employee} hat sich ${list} „Wunsch-frei“ eingetragen. Trotzdem einteilen?`, 'Einteilen'))) return;
+    }
     // Weiche Prüfungen (Bestätigung) wie in der Browser-Version
     for (const date of eachDay(from, to || from, 367)) {
       const others = data.entries.filter((a) => a.employee === employee && a.date === date && a.id !== edit?.id);
@@ -202,6 +209,14 @@ export function DutyDialog({ area, preset, onClose, head, modalClass = '' }: { a
         const near = (o: number) => data.entries.filter((a) => a.employee === employee && a.date === isoDate(addDays(day(date), o)) && a.kind === 'Dienstplan' && !a.isAbsence && a.start && a.end && a.id !== edit?.id);
         const clash = near(-1).find((a) => timeSpan(a)[1] - 1440 > ns) || (ne > 1440 ? near(1).find((a) => timeSpan(a)[0] < ne - 1440) : undefined);
         if (clash && !(await ask(`${employee} hat am ${f.fmtIsoDate(clash.date)} bereits ${clash.shift} (${tRange(clash)}). Die Zeiten überschneiden sich. Trotzdem einteilen?`, 'Einteilen'))) return;
+        /* Ruhezeit nach AZG: mind. 11 Stunden zwischen zwei Diensten */
+        if (!clash) {
+          const REST = 11 * 60;
+          const before = near(-1).map((a) => ({ a, gap: ns - (timeSpan(a)[1] - 1440) })).concat(near(0).filter((a) => timeSpan(a)[1] <= ns).map((a) => ({ a, gap: ns - timeSpan(a)[1] })));
+          const after = near(1).map((a) => ({ a, gap: timeSpan(a)[0] + 1440 - ne })).concat(near(0).filter((a) => timeSpan(a)[0] >= ne).map((a) => ({ a, gap: timeSpan(a)[0] - ne })));
+          const tight = [...before, ...after].filter((x) => x.gap >= 0 && x.gap < REST).sort((x, y) => x.gap - y.gap)[0];
+          if (tight && !(await ask(`Zwischen ${tight.a.shift} am ${f.fmtIsoDate(tight.a.date)} (${tRange(tight.a)}) und diesem Dienst liegen nur ${(Math.round((tight.gap / 60) * 10) / 10).toLocaleString('de-AT')} Stunden Ruhezeit – vorgeschrieben sind mindestens 11 Stunden. Trotzdem einteilen?`, 'Einteilen'))) return;
+        }
       }
     }
     const r = await run(saveDuty({ area, team, employee, serviceId, from, to: to || from, start, end, editId: edit?.id || null, dutyDays: prefs.dutyDays, only: preset.only }), { undo: edit ? `${employee} bearbeitet` : `${area === 'Bereitschaft' ? 'Bereitschaft' : 'Dienst'} für ${employee}` });

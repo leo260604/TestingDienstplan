@@ -9,11 +9,27 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    v: '2026.12.23',
+    date: '23.12.2026',
+    title: 'Jetzt erreichbar, Wunsch-frei, Ruhezeit & mehr',
+    items: [
+      ['neu', 'Bereitschaft', 'Seite „Jetzt erreichbar“', 'Neu in der Seitenleiste: wer gerade Bereitschaft hat – nach Service sortiert, mit Bereitschaftsnummer, Teams-Status sowie Anruf-, Teams-Anruf- und Chat-Knopf. Darunter steht, wer in den nächsten 24 Stunden übernimmt, und oben ein Hinweis, falls ein Service gerade ohne Bereitschaft ist. Die Seite aktualisiert sich von selbst.'],
+      ['neu', 'Einstellungen', 'Wunsch-frei', 'Unter Einstellungen → Wunsch-frei (oder per Rechtsklick auf einen Tag im Dienstplan) trägst du Tage ein, an denen du nicht eingeteilt werden möchtest – optional mit Grund. Teamleitung, Abteilungsleitung und Admins sehen die Tage im Team-Plan (orange schraffiert), Einträge an solchen Tagen sind orange umrandet, und beim Einteilen kommt ein Hinweis.'],
+      ['neu', 'Dienstplan', 'Ruhezeit-Prüfung (11 Stunden)', 'Liegen zwischen zwei Diensten einer Person weniger als 11 Stunden Ruhezeit, sind beide Dienste orange gestrichelt umrandet, der Hover zeigt die tatsächliche Ruhezeit, und „Offene Punkte“ im Dashboard meldet die Fälle der nächsten 14 Tage. Beim Einteilen eines Dienstes kommt vorher ein Hinweis.'],
+      ['verbessert', 'Kalender', 'Wischen am Handy', 'In der Wochenansicht wechselt Wischen über den Tag jetzt Tag für Tag. In der Team-Ansicht und bei „Mein Team“ wechselt Wischen den Zeitraum, sobald die Tabelle seitlich am Rand ist.'],
+      ['neu', 'Einstellungen', 'Teams-Wochenplan', 'Admins können unter Einstellungen → Teams-Wochenplan einen Teams-Kanal hinterlegen (über einen Teams-Workflow). Jeden Montag um ca. 7:30 Uhr erscheinen dort die Bereitschaften der Woche als Karte – je Team mit Tag, Person, Uhrzeit und Service. Mit Testnachricht.'],
+      ['neu', 'Einstellungen', 'Automatische Sicherung', 'Jede Nacht wird automatisch eine komplette Sicherung erstellt, die letzten 14 bleiben erhalten. Admins sehen die Sicherungen unter Daten & Sicherung, können sie herunterladen oder jederzeit „Jetzt sichern“.'],
+      ['neu', 'Allgemein', 'Verlauf: Rückgängig und Wiederherstellen', 'Oben rechts erscheint nach einer Änderung das Verlauf-Symbol: Es listet deine letzten Änderungen; du kannst einen oder mehrere Schritte auf einmal zurücknehmen („Bis hier“). Neu ist auch Wiederherstellen mit Strg Y (oder Strg ⇧ Z).'],
+      ['neu', 'Allgemein', 'Einführungs-Tour', 'Beim ersten Öffnen führt eine kurze Tour durch die wichtigsten Stellen. Jederzeit erneut über Mein Konto → Einführung.'],
+      ['verbessert', 'Oberfläche', 'Hell-Modus: Türkis satter', 'Der Türkis-Akzent ist im hellen Modus jetzt durchgehend etwas dunkler, damit Text und Buttons den Mindestkontrast erreichen. Team und Service am Bereitschafts-Eintrag sind im hellen Modus kräftiger.'],
+      ['neu', 'Einstellungen', 'Kalender-Abo: Admin-Schalter', 'Admins können das Kalender-Abo unter Einstellungen → Kalender-Abo für alle aus- und wieder einschalten. Ausgeschaltet liefern alle Abo-Links sofort keine Termine mehr, und es lassen sich keine neuen Links erstellen. Zusätzlich zeigt der Bereich, wie viele Personen einen Link haben, und mit „Alle Links ungültig machen“ lassen sich alle bestehenden Links auf einmal sperren. Beides steht im Audit Log.'],
+    ],
+  },
+  {
     v: '2026.12.15',
     date: '15.12.2026',
     title: 'Dienstplan am Handy neu gestaltet',
     items: [
-      ['neu', 'Einstellungen', 'Kalender-Abo: Admin-Schalter', 'Admins können das Kalender-Abo unter Einstellungen → Kalender-Abo für alle aus- und wieder einschalten. Ausgeschaltet liefern alle Abo-Links sofort keine Termine mehr, und es lassen sich keine neuen Links erstellen. Zusätzlich zeigt der Bereich, wie viele Personen einen Link haben, und mit „Alle Links ungültig machen“ lassen sich alle bestehenden Links auf einmal sperren. Beides steht im Audit Log.'],
       ['verbessert', 'Oberfläche', 'Hell-Modus: bessere Lesbarkeit', 'Graue Nebentexte, Bereichs-Überschriften in der Seitenleiste und das „Pro“ im Logo sind im hellen Modus kräftiger. Der Türkis-Akzent ist im hellen Modus etwas satter, damit weiße Schrift auf Buttons und aktiven Auswahlen gut lesbar ist (Kontrast mindestens 4,5:1).'],
       ['verbessert', 'Kalender', 'Lesbare Schrift auf allen Dienstfarben', 'Auf hellen und mittleren Dienstfarben (z. B. Orange/Gelb) steht jetzt dunkle statt weißer Schrift. Mittlere Farben mit weißer Schrift werden dafür minimal abgedunkelt – der Farbton bleibt gleich. Endzeit und Service am Eintrag sind kräftiger.'],
       ['verbessert', 'Barrierefreiheit', 'Bedienung per Tastatur', 'Einheitlicher, gut sichtbarer Fokusrahmen bei allen Buttons, Links und Auswahllisten. Neu: „Zum Inhalt springen“ (erste Tab-Taste). Dialoge holen den Fokus, Tab bleibt im Dialog und nach dem Schließen geht es beim auslösenden Button weiter. Wer im System „Bewegung reduzieren“ eingestellt hat, bekommt keine Animationen mehr.'],

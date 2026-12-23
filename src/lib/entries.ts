@@ -145,6 +145,37 @@ export function computeConflicts(list: Entry[]): Set<string> {
   return ids;
 }
 
+/** Ruhezeit (AZG § 12: mind. 11 Stunden zwischen zwei Diensten). Liefert je betroffenem Dienst einen Hinweis. */
+export const REST_MIN_HOURS = 11;
+export function computeRestIssues(list: Entry[], minHours = REST_MIN_HOURS): Map<string, string> {
+  const out = new Map<string, string>();
+  const by: Record<string, { a: Entry; s: number; e: number }[]> = {};
+  list.forEach((a) => {
+    if (a.kind !== 'Dienstplan' || a.isAbsence || !a.start || !a.end) return;
+    const d = Date.UTC(+a.date.slice(0, 4), +a.date.slice(5, 7) - 1, +a.date.slice(8, 10)) / 60000;
+    const [s, e] = timeSpan(a);
+    (by[a.employee] ||= []).push({ a, s: d + s, e: d + e });
+  });
+  const h = (min: number) => {
+    const v = Math.max(0, min) / 60;
+    return (Math.round(v * 10) / 10).toLocaleString('de-AT');
+  };
+  Object.values(by).forEach((items) => {
+    items.sort((x, y) => x.s - y.s);
+    for (let i = 1; i < items.length; i++) {
+      const prev = items[i - 1],
+        cur = items[i];
+      const gap = cur.s - prev.e;
+      if (gap >= minHours * 60) continue;
+      if (gap < 0 && cur.a.date === prev.a.date) continue; // gleiche Tages-Überschneidung zeigt der Konflikt
+      const msg = gap < 0 ? 'Dienste überschneiden sich' : `Nur ${h(gap)} h Ruhezeit (mind. ${minHours} h)`;
+      if (!out.has(prev.a.id)) out.set(prev.a.id, msg + ' bis zum nächsten Dienst');
+      out.set(cur.a.id, msg + ' nach dem vorherigen Dienst');
+    }
+  });
+  return out;
+}
+
 /* ---------- Bereitschaftszeiten ---------- */
 
 export const standbyTimeAllTeams = (t?: StandbyTime) => !Array.isArray(t?.teamIds);

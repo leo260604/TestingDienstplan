@@ -21,7 +21,7 @@ export const PERM_AREAS = [
   'Einstellungen',
 ] as const;
 export type PermArea = (typeof PERM_AREAS)[number];
-export type Page = PermArea | 'Hilfe';
+export type Page = PermArea | 'Hilfe' | 'Jetzt erreichbar';
 
 export type RolePermissions = Partial<Record<PermArea, PermLevel>>;
 
@@ -272,6 +272,8 @@ export interface UserPrefs {
   /** Monatsansicht im Dienstplan: Kalender (Wochen untereinander) oder Team (Mitarbeiter × Tage des Monats) */
   monthLayout: 'calendar' | 'team';
   seenVersion: string;
+  /** Einführungs-Tour gesehen */
+  tourDone: boolean;
 }
 
 export const DEFAULT_PREFS: UserPrefs = {
@@ -297,6 +299,7 @@ export const DEFAULT_PREFS: UserPrefs = {
   focusDefault: false,
   monthLayout: 'calendar',
   seenVersion: '',
+  tourDone: false,
 };
 
 /** Wochenvorlage: Musterwoche eines Teams (Dienste oder Bereitschaften), auf beliebige Wochen anwendbar */
@@ -357,6 +360,15 @@ export interface AppData {
   notifications: AppNotification[];
   auditLog: AuditEntry[];
   settings: AppSettings;
+  /** Wunsch-frei-Tage – nur eigene und die der Personen, die man plant */
+  unavailable?: Unavailable[];
+}
+
+export interface Unavailable {
+  id: string;
+  employee: string;
+  date: string;
+  note?: string;
 }
 
 /** Kontext für alle Berechtigungs- und Fachfunktionen */

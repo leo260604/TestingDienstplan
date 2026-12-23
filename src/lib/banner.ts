@@ -49,6 +49,7 @@ export const BANNER_LINKS: [string, string][] = [
   ['', 'Kein Button'],
   ['/dienstplan', 'Dienstplan'],
   ['/bereitschaft', 'Bereitschaft'],
+  ['/erreichbar', 'Jetzt erreichbar'],
   ['/kontakte', 'Kontakte'],
   ['/berichte', 'Berichte / Export'],
   ['/hilfe', 'Hilfe'],

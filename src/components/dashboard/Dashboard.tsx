@@ -7,7 +7,7 @@ import { useApp } from '../AppProvider';
 import { useShell } from '../shell/AppShell';
 import { Avatar, Field, Heading, Icon, InfoDialog, Modal, ModalActions, StatCard } from '../ui';
 import { addDays, day, isoDate, isoWeek, weekStart } from '@/lib/dates';
-import { ABSENCE_FULLDAY, assignmentColor, buildWpIndex, computeConflicts, netHours, shiftHexColor, tRange } from '@/lib/entries';
+import { ABSENCE_FULLDAY, assignmentColor, buildWpIndex, computeConflicts, computeRestIssues, netHours, shiftHexColor, tRange } from '@/lib/entries';
 import { currentUserTeamNames, manageableTeams, pagesFor, scopeTeams } from '@/lib/access';
 import { swapOpenFor, swapsIncoming, swapsOutgoing } from '@/lib/swaps';
 import { setCockpitLink } from '@/server/actions/account';
@@ -208,6 +208,18 @@ export function Dashboard() {
       });
       const ids = computeConflicts(data.entries);
       const hits = data.entries.filter((a) => !a.isAbsence && ids.has(a.id) && horizon.includes(a.date) && scopeNames.has(a.team)).sort((a, b) => a.date.localeCompare(b.date));
+      const rest = computeRestIssues(data.entries);
+      const restHits = data.entries.filter((a) => rest.has(a.id) && !ids.has(a.id) && horizon.includes(a.date) && scopeNames.has(a.team)).sort((a, b) => a.date.localeCompare(b.date));
+      const restPeople = new Set(restHits.map((a) => a.employee));
+      if (restHits.length)
+        issues.push({
+          level: 'warn',
+          icon: 'clock',
+          title: `Ruhezeit unter 11 h bei ${restPeople.size} ${restPeople.size === 1 ? 'Person' : 'Personen'}`,
+          text: `Erster Fall: ${restHits[0].employee} am ${f.fmtIsoDate(restHits[0].date)} – ${rest.get(restHits[0].id)} (nächste 14 Tage)`,
+          page: 'Dienstplan',
+          query: { view: 'Woche', date: restHits[0].date, team: restHits[0].team },
+        });
       if (hits.length) issues.unshift({ level: 'crit', icon: 'cal', title: `${hits.length} Überschneidung${hits.length === 1 ? '' : 'en'}`, text: 'Dienst oder Bereitschaft trifft auf Abwesenheit oder einen anderen Dienst (nächste 14 Tage)', page: 'Dienstplan', query: { view: 'Woche', date: hits[0].date, team: hits[0].team, conflicts: '1' } });
     }
     return {

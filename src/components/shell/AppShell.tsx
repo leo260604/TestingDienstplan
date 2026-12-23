@@ -19,11 +19,13 @@ import { standbyTimeByName, tRange } from '@/lib/entries';
 import { canDecideWorkplaceRequest } from '@/lib/officeLock';
 import { decideWorkplaceRequest } from '@/server/actions/workplaceRequests';
 import type { Page } from '@/lib/types';
+import { Tour } from './Tour';
 
 const NAV: { page: Page; icon: string; group: 'work' | 'admin' }[] = [
   { page: 'Dashboard', icon: 'grid', group: 'work' },
   { page: 'Dienstplan', icon: 'cal', group: 'work' },
   { page: 'Bereitschaft', icon: 'moon', group: 'work' },
+  { page: 'Jetzt erreichbar', icon: 'phone', group: 'work' },
   { page: 'Dienstzeiten', icon: 'clock', group: 'work' },
   { page: 'Kontakte', icon: 'users', group: 'work' },
   { page: 'Berichte / Export', icon: 'chart', group: 'work' },
@@ -138,6 +140,19 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [focus, setFocus] = useState(false);
   const focusInit = useRef(false);
   const [search, setSearch] = useState(false);
+  /* Einführungs-Tour: beim allerersten Öffnen automatisch, sonst über „Mein Konto → Einführung starten“ */
+  const [tour, setTour] = useState(false);
+  useEffect(() => {
+    const start = () => setTour(true);
+    window.addEventListener('dp-tour', start);
+    let t: ReturnType<typeof setTimeout> | undefined;
+    if (!prefs.tourDone && !prefs.seenVersion) t = setTimeout(() => !document.querySelector('.modal-backdrop') && setTour(true), 1200);
+    return () => {
+      window.removeEventListener('dp-tour', start);
+      clearTimeout(t);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [whatsNew, setWhatsNew] = useState(false);
   const [swapCenter, setSwapCenter] = useState<{ focus?: string } | null>(null);
   const [swapReq, setSwapReq] = useState<{ entryId?: string } | null>(null);
@@ -373,6 +388,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Icon name="search" />
             </button>
             <Notifications place="top" />
+            <UndoHistory />
             <button type="button" className="top-icon-btn" title="Tastenkürzel (?)" aria-label="Tastenkürzel anzeigen" onClick={() => setKeys(true)}>
               <Icon name="keyboard" />
             </button>
@@ -448,7 +464,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             .map((p) => {
               const n = NAV.find((x) => x.page === p)!;
               return (
-                <Link key={p} href={PAGE_ROUTES[p]} className={`bn-item${page === p ? ' active' : ''}`} aria-current={page === p ? 'page' : undefined}>
+                <Link key={p} href={PAGE_ROUTES[p]} data-page={p} className={`bn-item${page === p ? ' active' : ''}`} aria-current={page === p ? 'page' : undefined}>
                   <Icon name={n.icon} />
                   <span>{p === 'Dashboard' ? 'Start' : p}</span>
                 </Link>
@@ -463,6 +479,14 @@ export function AppShell({ children }: { children: ReactNode }) {
       <PageTopButton page={page} isAdmin={user.role === 'Admin'} />
       <MobileTables page={page} />
       {search && <GlobalSearch onClose={() => setSearch(false)} />}
+      {tour && (
+        <Tour
+          onClose={() => {
+            setTour(false);
+            if (!prefs.tourDone) setPrefs({ tourDone: true });
+          }}
+        />
+      )}
       {whatsNew && (
         <WhatsNew
           onClose={() => {
@@ -487,6 +511,73 @@ function useSidePanel(open: boolean, place: 'side' | 'top', trigger: React.RefOb
     setPos({ position: 'fixed', left: r.right + 10, bottom: Math.max(10, window.innerHeight - r.bottom - 8), top: 'auto', right: 'auto' });
   }, [open, place, trigger]);
   return pos;
+}
+
+/* ---------------- Verlauf: Rückgängig / Wiederherstellen ---------------- */
+function UndoHistory() {
+  const { history, undo, redo, undoMany, busy } = useApp();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useOutside(open, ref, () => setOpen(false));
+  const n = history.undo.length + history.redo.length;
+  if (!n) return null;
+  const ago = (t: number) => {
+    const m = Math.round((Date.now() - t) / 60000);
+    return m < 1 ? 'gerade eben' : m === 1 ? 'vor 1 Min.' : m < 60 ? `vor ${m} Min.` : new Date(t).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' }) + ' Uhr';
+  };
+  return (
+    <div className="notification-wrap place-top undo-wrap" ref={ref}>
+      <button type="button" className="top-icon-btn" title="Verlauf: Rückgängig (Strg Z) / Wiederherstellen (Strg Y)" aria-label="Verlauf der Änderungen" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <Icon name="undo" />
+        {history.undo.length > 0 && <span className="undo-count">{history.undo.length}</span>}
+      </button>
+      {open && (
+        <section className="notification-panel undo-panel" aria-label="Verlauf der Änderungen">
+          <div className="notification-panel-head">
+            <div>
+              <b>Verlauf</b>
+              <small>Deine letzten Änderungen in dieser Sitzung</small>
+            </div>
+            <div className="notification-head-actions">
+              <button type="button" className="notification-read-all" disabled={busy || !history.undo.length} onClick={() => undo()} title="Strg Z">
+                Rückgängig
+              </button>
+              <button type="button" className="notification-read-all" disabled={busy || !history.redo.length} onClick={() => redo()} title="Strg Y">
+                Wiederherstellen
+              </button>
+            </div>
+          </div>
+          <ol className="undo-list">
+            {history.redo
+              .slice()
+              .reverse()
+              .map((h, i) => (
+                <li key={'r' + i} className="is-undone">
+                  <span className="undo-dot" aria-hidden="true" />
+                  <span>
+                    <b>{h.label}</b>
+                    <small>zurückgenommen · {ago(h.at)}</small>
+                  </span>
+                </li>
+              ))}
+            {history.undo.map((h, i) => (
+              <li key={'u' + i}>
+                <span className="undo-dot" aria-hidden="true" />
+                <span>
+                  <b>{h.label}</b>
+                  <small>{ago(h.at)}</small>
+                </span>
+                <button type="button" className="btn ghost small" disabled={busy} onClick={() => undoMany(i + 1)} title={i === 0 ? 'Diesen Schritt zurücknehmen' : `Diesen und ${i} neuere Schritte zurücknehmen`}>
+                  <Icon name="undo" />
+                  {i === 0 ? 'Rückgängig' : `Bis hier (${i + 1})`}
+                </button>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+    </div>
+  );
 }
 
 /* ---------------- Benachrichtigungen ---------------- */
@@ -710,6 +801,17 @@ function AccountMenu({ place }: { place: 'side' | 'top' }) {
               <Icon name="gear" />
               Einstellungen
             </Link>
+            <button
+              type="button"
+              className="btn ghost"
+              onClick={() => {
+                setOpen(false);
+                window.dispatchEvent(new Event('dp-tour'));
+              }}
+            >
+              <Icon name="spark" />
+              Einführung
+            </button>
             <button type="button" className="btn" onClick={async () => {
                 await forgetDevice();
                 void logout();
@@ -845,6 +947,7 @@ function BirthdayField({ value, onSave }: { value: string; onSave: (v: { day: nu
 /* Einstellungen als Suchtreffer (Sprung direkt in den richtigen Bereich) */
 const SETTINGS_HITS: [string, string, string, string, boolean][] = [
   ['set-cal', 'Kalender', 'Ansichten, Wochenende, Monatsansicht', 'cal', false],
+  ['set-frei', 'Wunsch-frei', 'Tage, an denen ich nicht eingeteilt werden möchte, Verfügbarkeit', 'flag', false],
   ['set-abo', 'Kalender-Abo', 'Dienste in Outlook, iPhone oder Google Kalender', 'refresh', false],
   ['set-look', 'Darstellung', 'Hell/Dunkel, Farbe, Schriftgröße, Fokus', 'sun', false],
   ['set-lang', 'Sprache & Datum', 'Sprache, Datumsformat', 'grid', false],
@@ -853,6 +956,8 @@ const SETTINGS_HITS: [string, string, string, string, boolean][] = [
   ['set-m365', 'Microsoft 365', 'Anmeldung, Teams, Azure-Sync', 'build', true],
   ['set-banner', 'Dashboard-Banner', 'Hinweise oben im Dashboard', 'star', true],
   ['set-feat', 'Funktionen', 'Buttons im Dienstplan', 'spark', true],
+  ['set-digest', 'Teams-Wochenplan', 'Bereitschaften montags in einen Teams-Kanal posten', 'chat', true],
+  ['set-data', 'Daten & Sicherung', 'Automatische Sicherung, Backup herunterladen, Archiv', 'download', true],
 ];
 const norm = (x: string) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
