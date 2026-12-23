@@ -13,6 +13,7 @@ export const CHANGELOG: Release[] = [
     date: '15.12.2026',
     title: 'Dienstplan am Handy neu gestaltet',
     items: [
+      ['verbessert', 'Bereitschaft', 'Service bei jeder Bereitschaft sichtbar', 'Hat eine Bereitschaftszeit einen Service, steht er jetzt auch im Hinweis beim Darüberfahren über eine Bereitschaft (z. B. „Julia Lang · Nachtbereitschaft · Service: Support Center · 18:00–22:15“) und im Fenster „Bereitschaft kontaktieren“.'],
       ['verbessert', 'Kalender', 'Hover-Hinweise vollständig', 'Die kleine Beschriftung beim Darüberfahren über einen Eintrag (z. B. Person · Bereitschaft · Uhrzeit · Team) wird nicht mehr mit „…“ abgeschnitten. Lange Texte brechen in eine zweite Zeile um, und der Hinweis bleibt immer ganz im Fenster.'],
       ['neu', 'Bereitschaft verwalten', 'Service je Bereitschaftszeit', 'Beim Anlegen oder Bearbeiten einer Bereitschaftszeit gibt es das Feld „Service“ – für welchen Service die Bereitschaft gilt (z. B. Support Center). Bereits verwendete Services werden vorgeschlagen. Der Service steht in der Übersicht neben der Bezeichnung, ist durchsuchbar und erscheint in der Tagesansicht der Bereitschaft unter dem Team.'],
       ['verbessert', 'Bereitschaft', 'Keine Notizen mehr in der Bereitschaft', 'In der Bereitschaft gibt es keine Teamnotizen und keine eigenen Notizen mehr – weder in Woche, Monat noch „Mein Team“, auch nicht im Rechtsklick-Menü. Notizen bleiben im Dienstplan wie gewohnt.'],

@@ -772,6 +772,8 @@ export function Calendar({ area }: { area: Area }) {
     );
   };
 
+  /* Service der Bereitschaftszeit (für Hover-Hinweise) */
+  const svcOf = (a: Item) => (a.kind === 'Bereitschaft' ? standbyTimeByName(data.standbyTimes, data.teams, a.shift, a.team)?.service : undefined);
   /* Woche: Bereitschaft desselben Mitarbeiters als farbiges Kürzel direkt im Dienst (keine eigene Zeile) */
   const sbChips = (list?: Entry[]) =>
     list?.map((sb) => {
@@ -782,7 +784,7 @@ export function Calendar({ area }: { area: Area }) {
           key={sb.id}
           className="ca-code ca-sb-code"
           style={{ '--sb-color': c, '--sb-fg': readableOn(c) } as CSSProperties}
-          data-tip={`Bereitschaft: ${sb.shift}${time ? ' · ' + time : ''}`}
+          data-tip={`Bereitschaft: ${sb.shift}${svcOf(sb) ? ' · Service: ' + svcOf(sb) : ''}${time ? ' · ' + time : ''}`}
           onClick={(e) => {
             e.stopPropagation();
             setDlg({ t: 'contact', id: sb.id });
@@ -821,7 +823,8 @@ export function Calendar({ area }: { area: Area }) {
           /* Beim Darüberfahren: welcher Dienst (mit Zeit) und Arbeitsort ausgeschrieben */
           const w = a.kind !== 'Arbeitsort' && !a.isAbsence ? wp.wpFor(a as Entry) : null;
           const time = a.start && a.end ? tRange(a as Entry) : isVariableStandby(a as Entry) ? 'variabel' : '';
-          return `${a.employee} · ${a.isAbsence ? 'Abwesenheit: ' : ''}${a.shift}${time ? ' · ' + time : ''}${w ? ' · ' + w.shift : ''}${multiTeam ? ' · ' + a.team : ''}${a.note ? ' · ' + a.note : ''}${(a as Entry).approval === 'pending' ? ' · Warten auf Freigabe / Bestätigung' : (a as Entry).approval === 'approved' ? ' · ' + ((a as Entry).approvalNote || 'Bestätigt') : ''}${c ? ' · Konflikt' : ''}`;
+          const svc = svcOf(a);
+          return `${a.employee} · ${a.isAbsence ? 'Abwesenheit: ' : ''}${a.shift}${svc ? ' · Service: ' + svc : ''}${time ? ' · ' + time : ''}${w ? ' · ' + w.shift : ''}${multiTeam ? ' · ' + a.team : ''}${a.note ? ' · ' + a.note : ''}${(a as Entry).approval === 'pending' ? ' · Warten auf Freigabe / Bestätigung' : (a as Entry).approval === 'approved' ? ' · ' + ((a as Entry).approvalNote || 'Bestätigt') : ''}${c ? ' · Konflikt' : ''}`;
         })()}
         style={shiftVars(a)}
         draggable={drag}
@@ -3253,6 +3256,7 @@ function StandbyContact({ id, onClose }: { id: string; onClose: () => void }) {
     c = teamColor(a.team);
   const now = new Date(),
     hm = now.toTimeString().slice(0, 5);
+  const svc = standbyTimeByName(data.standbyTimes, data.teams, a.shift, a.team)?.service;
   const active = a.date === isoDate(now) && (!a.start || !a.end || (a.end > a.start ? hm >= a.start && hm < a.end : hm >= a.start || hm < a.end));
   return (
     <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
@@ -3286,6 +3290,15 @@ function StandbyContact({ id, onClose }: { id: string; onClose: () => void }) {
               {active && <span className="pill sbc-live">● Jetzt in Bereitschaft</span>}
             </div>
           </div>
+          {svc && (
+            <div className="wp-field">
+              <span className="wp-label">Service</span>
+              <div className="sbc-value">
+                <Icon name="build" />
+                <b>{svc}</b>
+              </div>
+            </div>
+          )}
           <div className="wp-field">
             <span className="wp-label">Zeit</span>
             <div className="sbc-value">
