@@ -13,6 +13,7 @@ export const CHANGELOG: Release[] = [
     date: '15.12.2026',
     title: 'Dienstplan am Handy neu gestaltet',
     items: [
+      ['verbessert', 'Kalender', 'Hover-Hinweise vollständig', 'Die kleine Beschriftung beim Darüberfahren über einen Eintrag (z. B. Person · Bereitschaft · Uhrzeit · Team) wird nicht mehr mit „…“ abgeschnitten. Lange Texte brechen in eine zweite Zeile um, und der Hinweis bleibt immer ganz im Fenster.'],
       ['neu', 'Bereitschaft verwalten', 'Service je Bereitschaftszeit', 'Beim Anlegen oder Bearbeiten einer Bereitschaftszeit gibt es das Feld „Service“ – für welchen Service die Bereitschaft gilt (z. B. Support Center). Bereits verwendete Services werden vorgeschlagen. Der Service steht in der Übersicht neben der Bezeichnung, ist durchsuchbar und erscheint in der Tagesansicht der Bereitschaft unter dem Team.'],
       ['verbessert', 'Bereitschaft', 'Keine Notizen mehr in der Bereitschaft', 'In der Bereitschaft gibt es keine Teamnotizen und keine eigenen Notizen mehr – weder in Woche, Monat noch „Mein Team“, auch nicht im Rechtsklick-Menü. Notizen bleiben im Dienstplan wie gewohnt.'],
       ['verbessert', 'Bereitschaft', 'Monat immer als Kalender', 'Die Monatsansicht der Bereitschaft zeigt jetzt immer den Kalender (Wochen untereinander). Die Team-Zeilen pro Monat gibt es dort nicht mehr – dafür ist „Mein Team“ da. Die Einstellung „Monatsansicht im Dienstplan“ gilt nur noch für den Dienstplan.'],

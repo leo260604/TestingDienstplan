@@ -3370,9 +3370,18 @@ function HoverTip() {
       document.removeEventListener('pointerdown', hide);
     };
   }, []);
+  /* Ganze Beschriftung zeigen: nach dem Messen so verschieben, dass sie vollständig im Fenster bleibt */
+  const ref = useRef<HTMLDivElement>(null);
+  const [x, setX] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    if (!tip || !ref.current) return setX(null);
+    const w = ref.current.offsetWidth;
+    const pad = 8;
+    setX(Math.min(Math.max(tip.x, w / 2 + pad), window.innerWidth - w / 2 - pad));
+  }, [tip]);
   if (!tip || !tip.text) return null;
   return (
-    <div className={`dp-hover-tip ${tip.below ? 'below' : ''}`} role="tooltip" style={{ left: tip.x, top: tip.y }}>
+    <div ref={ref} className={`dp-hover-tip ${tip.below ? 'below' : ''}`} role="tooltip" style={{ left: x ?? tip.x, top: tip.y }}>
       {tip.text}
     </div>
   );

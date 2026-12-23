@@ -2598,3 +2598,6 @@ a.brand-link:focus-visible{outline:2px solid var(--accent-color);outline-offset:
 .sbd-team-txt{display:flex;flex-direction:column;min-width:0;line-height:1.25}
 .sbd-svc{font-size:calc((11.5px) * var(--fs,1));color:var(--muted);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:700px){.sbx-svc{display:flex;margin:4px 0 0}}
+
+/* Hover-Beschriftung: nie abschneiden – lange Texte umbrechen, Breite passt sich dem Fenster an */
+.dp-hover-tip{max-width:min(420px,calc(100vw - 16px));white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;width:max-content;text-align:left}
