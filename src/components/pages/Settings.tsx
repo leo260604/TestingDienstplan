@@ -25,6 +25,7 @@ export function Settings() {
   const admin = user.role === 'Admin';
   /* „Daten & Sicherung“ nur für Leitungsrollen, nicht für normale Mitarbeiter */
   const showData = user.role !== 'Mitarbeiter';
+  const leadBanner = user.role === 'Teamleiter' && data.teams.some((t) => t.leaderId === user.id);
   const saved = () => toast('Einstellungen gespeichert.');
   /* [id, Icon, Titel, Kurzbeschreibung, Gruppe] – es wird immer nur ein Bereich gezeigt (kein langes Scrollen) */
   const sections: [string, string, string, string, 'me' | 'org'][] = [
@@ -43,6 +44,8 @@ export function Settings() {
           ['link-admin', 'external', 'Links', 'Weiterleitungen', 'org'],
         ] as [string, string, string, string, 'org'][])
       : []),
+    /* Teamleitung: Banner für die eigenen Teams (Geburtstage, wichtige Infos) */
+    ...(leadBanner ? ([['set-banner', 'star', 'Dashboard-Banner', 'Geburtstage & Infos für dein Team', 'org']] as [string, string, string, string, 'org'][]) : []),
     ...(showData ? ([['set-data', 'download', 'Daten & Sicherung', 'Sicherung, Archiv', 'org']] as [string, string, string, string, 'org'][]) : []),
   ];
   const [active, setActive] = useState('set-cal');
@@ -203,7 +206,7 @@ export function Settings() {
 
           {admin && <Microsoft365Section />}
 
-          {admin && <BannerAdmin />}
+          {(admin || leadBanner) && <BannerAdmin />}
           {admin && <TeamsDigestCard />}
           {admin && (
             <section className="settings-card" id="set-feat">

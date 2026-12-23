@@ -336,6 +336,8 @@ export interface AppSettings {
   hoModels?: Record<string, 'gross' | 'klein'>;
   /** Dashboard-Banner (Admin) */
   banner?: import('./banner').BannerSettings;
+  /** Teamleitung: eigene Banner-Themen (zum Bearbeiten, auch ausgeblendete) */
+  bannerOwn?: import('./banner').BannerSlide[];
 }
 
 export interface CurrentUser {

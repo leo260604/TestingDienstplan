@@ -101,8 +101,10 @@ export async function loadAppData(user: CurrentUser): Promise<AppData> {
         const b = normalizeBanner(settings.find((s) => s.key === 'dashBanner')?.value);
         if (user.role === 'Admin') return b;
         const mine = teams.filter((t) => t.members.some((m) => m.employeeId === user.id)).map((t) => t.id);
-        return { ...b, slides: b.slides.filter((x) => x.active && (!x.teams?.length || x.teams.some((t) => mine.includes(t)))).map((x) => ({ ...x, teams: [] })) };
+        return { ...b, slides: b.slides.filter((x) => x.active && (!x.teams?.length || x.teams.some((t) => mine.includes(t)))).map((x) => ({ ...x, teams: [], owner: undefined })) };
       })(),
+      /* Teamleitung: eigene Themen vollständig (auch ausgeblendete), damit sie bearbeitet werden können */
+      bannerOwn: user.role === 'Teamleiter' ? normalizeBanner(settings.find((s) => s.key === 'dashBanner')?.value).slides.filter((x) => x.owner === user.id) : undefined,
       weekTemplates: (() => {
         const v = settings.find((s) => s.key === 'weekTemplates')?.value;
         return Array.isArray(v) ? (v as unknown as WeekTemplate[]) : [];

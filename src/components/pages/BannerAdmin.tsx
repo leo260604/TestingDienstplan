@@ -1,12 +1,12 @@
 'use client';
-/* Einstellungen → Dashboard-Banner (nur Admin) */
+/* Einstellungen → Dashboard-Banner. Admin: alles. Teamleitung: nur Geburtstage & wichtige Infos für die eigenen Teams. */
 import { useMemo, useState } from 'react';
 import { useApp } from '../AppProvider';
 import { DateRange, Field, Icon, Modal, ModalActions, MultiPick, Picker, Segmented, Toggle } from '../ui';
 import { DateField } from '../ui/pickers';
 import { DashBanner } from '../dashboard/DashBanner';
-import { saveBanner } from '@/server/actions/account';
-import { BANNER_DEFAULT, BANNER_LINKS, BANNER_THEME_KEYS, BANNER_THEMES, slideStatus, type BannerSettings, type BannerSlide, type BannerTheme } from '@/lib/banner';
+import { saveBanner, saveLeadBannerSlide } from '@/server/actions/account';
+import { BANNER_DEFAULT, BANNER_LINKS, BANNER_THEME_KEYS, BANNER_THEMES, LEAD_BANNER_THEMES, slideStatus, type BannerSettings, type BannerSlide, type BannerTheme } from '@/lib/banner';
 import { isoDate } from '@/lib/dates';
 
 const STATUS: Record<string, [string, string]> = {
@@ -17,11 +17,19 @@ const STATUS: Record<string, [string, string]> = {
 };
 
 export function BannerAdmin() {
-  const { data, run, ask, f, teamColor } = useApp();
-  const b: BannerSettings = data.settings.banner || BANNER_DEFAULT;
+  const { data, user, run, ask, f, teamColor } = useApp();
+  const lead = user.role !== 'Admin';
+  const myTeams = data.teams.filter((t) => t.leaderId === user.id);
+  const base: BannerSettings = data.settings.banner || BANNER_DEFAULT;
+  /* Teamleitung arbeitet nur mit den eigenen Themen */
+  const b: BannerSettings = lead ? { ...base, slides: data.settings.bannerOwn || [] } : base;
+  const themes = lead ? LEAD_BANNER_THEMES : BANNER_THEME_KEYS;
   const [edit, setEdit] = useState<BannerSlide | null>(null);
   const today = isoDate(new Date());
   const save = (next: Partial<BannerSettings>, what: string) => run(saveBanner({ ...b, ...next }, what));
+  /* Teamleitung: ein Thema speichern / löschen */
+  const saveOne = (s: BannerSlide) => run(saveLeadBannerSlide(s));
+  const fresh = (t: BannerTheme) => ({ ...newSlide(t), teams: lead ? myTeams.map((x) => x.id) : [] });
   const live = b.slides.filter((s) => slideStatus(s, today) === 'aktiv' && s.title);
   const move = (k: number, d: number) => {
     const list = b.slides.slice();
@@ -36,9 +44,13 @@ export function BannerAdmin() {
       <div className="bn-head">
         <div>
           <h2>Dashboard-Banner</h2>
-          <p className="muted">Hinweise ganz oben im Dashboard, z. B. Feiertage, Geburtstage oder Ankündigungen. Mehrere Themen werden nacheinander gezeigt – zum Wischen oder automatisch.</p>
+          <p className="muted">
+            {lead
+              ? `Hinweise ganz oben im Dashboard deines Teams${myTeams.length > 1 ? ' bzw. deiner Teams' : ''}: Geburtstage und wichtige Infos. Nur Mitglieder der gewählten Teams sehen sie.`
+              : 'Hinweise ganz oben im Dashboard, z. B. Feiertage, Geburtstage oder Ankündigungen. Mehrere Themen werden nacheinander gezeigt – zum Wischen oder automatisch.'}
+          </p>
         </div>
-        <button type="button" className="btn primary" onClick={() => setEdit(newSlide('feiertag'))}>
+        <button type="button" className="btn primary" onClick={() => setEdit(fresh(lead ? 'info' : 'feiertag'))}>
           <Icon name="plus" />
           Thema hinzufügen
         </button>
@@ -47,7 +59,7 @@ export function BannerAdmin() {
       <div className="bn-preview">
         <div className="bn-preview-h">
           <span>Vorschau</span>
-          <small className="muted">So sehen es alle Teams heute{live.length ? ` · ${live.length} ${live.length === 1 ? 'Thema' : 'Themen'}` : ''}</small>
+          <small className="muted">{lead ? 'Deine Themen' : 'So sehen es alle Teams'} heute{live.length ? ` · ${live.length} ${live.length === 1 ? 'Thema' : 'Themen'}` : ''}</small>
         </div>
         {b.enabled && live.length ? (
           <DashBanner settings={b} slides={live} preview />
@@ -59,6 +71,7 @@ export function BannerAdmin() {
         )}
       </div>
 
+      {!lead && (
       <div className="bn-opts">
         <div className={`vac-remove bn-opt${b.enabled ? ' on' : ''}`} onClick={() => save({ enabled: !b.enabled }, b.enabled ? 'ausgeschaltet' : 'eingeschaltet')}>
           <span className="vac-remove-txt">
@@ -78,6 +91,7 @@ export function BannerAdmin() {
           <Toggle on={b.autoplay} label="Automatisch weiterblättern" onChange={(v) => save({ autoplay: v }, v ? 'automatisches Weiterblättern an' : 'automatisches Weiterblättern aus')} />
         </div>
       </div>
+      )}
 
       <div className="bn-list">
         <div className="bn-list-h">
@@ -101,13 +115,17 @@ export function BannerAdmin() {
                   </small>
                 </button>
                 <span className="bn-row-act">
-                  <Toggle on={s.active} label={`${s.title} anzeigen`} onChange={(v) => save({ slides: b.slides.map((x) => (x.id === s.id ? { ...x, active: v } : x)) }, `„${s.title}“ ${v ? 'eingeblendet' : 'ausgeblendet'}`)} />
-                  <button type="button" className="icon-btn" aria-label="Nach oben" disabled={k === 0} onClick={() => move(k, -1)}>
-                    <Icon name="chev" className="rot90" />
-                  </button>
-                  <button type="button" className="icon-btn" aria-label="Nach unten" disabled={k === b.slides.length - 1} onClick={() => move(k, 1)}>
-                    <Icon name="chev" className="rot-90" />
-                  </button>
+                  <Toggle on={s.active} label={`${s.title} anzeigen`} onChange={(v) => (lead ? saveOne({ ...s, active: v }) : save({ slides: b.slides.map((x) => (x.id === s.id ? { ...x, active: v } : x)) }, `„${s.title}“ ${v ? 'eingeblendet' : 'ausgeblendet'}`))} />
+                  {!lead && (
+                    <>
+                      <button type="button" className="icon-btn" aria-label="Nach oben" disabled={k === 0} onClick={() => move(k, -1)}>
+                        <Icon name="chev" className="rot90" />
+                      </button>
+                      <button type="button" className="icon-btn" aria-label="Nach unten" disabled={k === b.slides.length - 1} onClick={() => move(k, 1)}>
+                        <Icon name="chev" className="rot-90" />
+                      </button>
+                    </>
+                  )}
                   <button type="button" className="icon-btn" aria-label="Bearbeiten" onClick={() => setEdit(s)}>
                     <Icon name="edit" />
                   </button>
@@ -117,7 +135,8 @@ export function BannerAdmin() {
                     aria-label="Löschen"
                     onClick={async () => {
                       if (!(await ask(`Banner-Thema „${s.title || 'Ohne Titel'}“ löschen?`, 'Löschen'))) return;
-                      save({ slides: b.slides.filter((x) => x.id !== s.id) }, `„${s.title}“ gelöscht`);
+                      if (lead) run(saveLeadBannerSlide(null, s.id));
+                      else save({ slides: b.slides.filter((x) => x.id !== s.id) }, `„${s.title}“ gelöscht`);
                     }}
                   >
                     <Icon name="trash" />
@@ -131,8 +150,8 @@ export function BannerAdmin() {
             <b>Noch keine Themen</b>
             <span className="muted">Wähle eine Vorlage – Text, Zeitraum und Teams kannst du danach anpassen.</span>
             <div className="bn-tpl-row">
-              {BANNER_THEME_KEYS.map((t) => (
-                <button type="button" key={t} className={`bn-tpl t-${t}`} onClick={() => setEdit(newSlide(t))}>
+              {themes.map((t) => (
+                <button type="button" key={t} className={`bn-tpl t-${t}`} onClick={() => setEdit(fresh(t))}>
                   <i />
                   {BANNER_THEMES[t].label}
                 </button>
@@ -146,8 +165,15 @@ export function BannerAdmin() {
           value={edit}
           isNew={!b.slides.some((x) => x.id === edit.id)}
           teamColor={teamColor}
+          themes={themes}
+          teamIds={lead ? myTeams.map((t) => t.id) : undefined}
           onClose={() => setEdit(null)}
           onSave={async (s) => {
+            if (lead) {
+              const r = await saveOne(s);
+              if (r.ok) setEdit(null);
+              return;
+            }
             const exists = b.slides.some((x) => x.id === s.id);
             const r = await save({ slides: exists ? b.slides.map((x) => (x.id === s.id ? s : x)) : [...b.slides, s] }, exists ? `„${s.title}“ geändert` : `„${s.title}“ hinzugefügt`);
             if (r.ok) setEdit(null);
@@ -163,7 +189,7 @@ function newSlide(theme: BannerTheme): BannerSlide {
   return { id: 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), theme, badge: t.badge, title: t.preset.title, text: t.preset.text, cta: t.preset.cta || '', link: t.preset.link || '', date: '', from: '', to: '', teams: [], active: true };
 }
 
-function SlideEditor({ value, isNew, onClose, onSave, teamColor }: { value: BannerSlide; isNew: boolean; onClose: () => void; onSave: (s: BannerSlide) => void; teamColor: (t: string) => string }) {
+function SlideEditor({ value, isNew, onClose, onSave, teamColor, themes = BANNER_THEME_KEYS, teamIds }: { value: BannerSlide; isNew: boolean; onClose: () => void; onSave: (s: BannerSlide) => void; teamColor: (t: string) => string; themes?: BannerTheme[]; teamIds?: string[] }) {
   const { data } = useApp();
   const [s, setS] = useState<BannerSlide>(value);
   const [timed, setTimed] = useState(!!(value.from || value.to));
@@ -200,13 +226,13 @@ function SlideEditor({ value, isNew, onClose, onSave, teamColor }: { value: Bann
         if (urlBad) return;
         onSave({ ...s, from: timed ? s.from : '', to: timed ? s.to : '' });
       }}
-      footer={<ModalActions onCancel={onClose} okLabel={isNew ? 'Hinzufügen' : 'Speichern'} disabled={!s.title.trim() || urlBad || (timed && !s.from)} />}
+      footer={<ModalActions onCancel={onClose} okLabel={isNew ? 'Hinzufügen' : 'Speichern'} disabled={!s.title.trim() || urlBad || (timed && !s.from) || (!!teamIds && !(s.teams || []).length)} />}
     >
       <div className="bn-modal-prev">
         <DashBanner settings={{ enabled: true, autoplay: false, interval: 8, slides: [preview] }} slides={[preview]} preview />
       </div>
       <div className="bn-themes" role="radiogroup" aria-label="Thema">
-        {BANNER_THEME_KEYS.map((t) => (
+        {themes.map((t) => (
           <button type="button" role="radio" aria-checked={s.theme === t} key={t} className={`bn-tpl t-${t}${s.theme === t ? ' on' : ''}`} onClick={() => pickTheme(t)}>
             <i />
             {BANNER_THEMES[t].label}
@@ -248,11 +274,11 @@ function SlideEditor({ value, isNew, onClose, onSave, teamColor }: { value: Bann
           </Field>
           <Field label="Für wen?">
             <MultiPick
-              items={data.teams.map((t) => ({ value: t.id, label: t.name, color: teamColor(t.name) }))}
+              items={data.teams.filter((t) => !teamIds || teamIds.includes(t.id)).map((t) => ({ value: t.id, label: t.name, color: teamColor(t.name) }))}
               selected={s.teams || []}
               onChange={(v) => set({ teams: v })}
-              allLabel="Alle Teams"
-              emptyLabel="Alle Teams"
+              allLabel={teamIds ? 'Alle meine Teams' : 'Alle Teams'}
+              emptyLabel={teamIds ? 'Bitte Team wählen' : 'Alle Teams'}
             />
           </Field>
           <div className={`vac-remove bn-opt${timed ? ' on' : ''}`} onClick={() => toggleTimed(!timed)}>

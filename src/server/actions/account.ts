@@ -9,7 +9,7 @@ import { canEditArea } from '@/lib/permissions';
 import type { UserPrefs } from '@/lib/types';
 import { normalizeUrl } from '@/lib/url';
 import { hoModelPeople } from '@/lib/access';
-import { normalizeBanner, type BannerSettings } from '@/lib/banner';
+import { LEAD_BANNER_THEMES, normalizeBanner, type BannerSettings, type BannerSlide } from '@/lib/banner';
 import { FEATURES, featureOn, type FeatureKey } from '@/lib/features';
 
 export async function markNotificationsRead(ids?: string[]): Promise<ActionResult> {
@@ -147,6 +147,40 @@ export async function saveBanner(input: BannerSettings, what = 'Banner geändert
     await prisma.appSetting.upsert({ where: { key: 'dashBanner' }, create: { key: 'dashBanner', value: value as never }, update: { value: value as never } });
     await audit(c, 'Geändert', 'Einstellungen', `Dashboard-Banner: ${what}`, { title: 'Dashboard-Banner geändert', object: 'Dashboard-Banner', after: what });
     return ok(what.endsWith('.') ? what : what + '.');
+  });
+}
+
+/** Teamleitung: eigenes Banner-Thema speichern oder löschen – nur „Geburtstag“ und „Wichtige Info“, nur für die eigenen Teams */
+export async function saveLeadBannerSlide(input: BannerSlide | null, deleteId?: string): Promise<ActionResult> {
+  return withCtx(async (c) => {
+    if (c.user.role !== 'Teamleiter') return fail('Nur Teamleitungen können hier Banner-Themen anlegen.');
+    const myTeams = c.data.teams.filter((t) => t.leaderId === c.user.id).map((t) => t.id);
+    if (!myTeams.length) return fail('Du leitest derzeit kein Team.');
+    const row = await prisma.appSetting.findUnique({ where: { key: 'dashBanner' } });
+    const cur = normalizeBanner(row?.value);
+    let what = '';
+    if (deleteId) {
+      const old = cur.slides.find((s) => s.id === deleteId);
+      if (!old || old.owner !== c.user.id) return fail('Dieses Thema kannst du nicht löschen.');
+      cur.slides = cur.slides.filter((s) => s.id !== deleteId);
+      what = `„${old.title}“ gelöscht`;
+    } else if (input) {
+      const s = normalizeBanner({ slides: [input] }).slides[0];
+      if (!LEAD_BANNER_THEMES.includes(s.theme)) return fail('Als Teamleitung kannst du nur Geburtstage und wichtige Infos anlegen.');
+      s.teams = (s.teams || []).filter((t) => myTeams.includes(t));
+      if (!s.teams.length) return fail('Bitte mindestens eines deiner Teams auswählen.');
+      if (!s.title) return fail('Bitte einen Titel eingeben.');
+      s.owner = c.user.id;
+      const old = cur.slides.find((x) => x.id === s.id);
+      if (old && old.owner !== c.user.id) return fail('Dieses Thema kannst du nicht bearbeiten.');
+      if (!old && cur.slides.length >= 20) return fail('Es sind bereits 20 Banner-Themen angelegt.');
+      cur.slides = old ? cur.slides.map((x) => (x.id === s.id ? s : x)) : [...cur.slides, s];
+      what = old ? `„${s.title}“ geändert` : `„${s.title}“ hinzugefügt`;
+    } else return fail('Nichts zu speichern.');
+    await prisma.appSetting.upsert({ where: { key: 'dashBanner' }, create: { key: 'dashBanner', value: cur as never }, update: { value: cur as never } });
+    const names = myTeams.map((id) => c.data.teams.find((t) => t.id === id)?.name).filter(Boolean).join(', ');
+    await audit(c, 'Geändert', 'Einstellungen', `Dashboard-Banner (Team): ${what}`, { title: 'Dashboard-Banner geändert', object: `Dashboard-Banner · ${names}`, after: what });
+    return ok(what + '.');
   });
 }
 

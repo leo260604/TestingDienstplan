@@ -20,6 +20,8 @@ export interface BannerSlide {
   /** Team-IDs, die die Folie sehen. Leer = alle */
   teams?: string[];
   active: boolean;
+  /** Von einer Teamleitung angelegt (Mitarbeiter-ID) – leer = vom Admin */
+  owner?: string;
 }
 
 export interface BannerSettings {
@@ -43,6 +45,9 @@ export const BANNER_THEMES: Record<BannerTheme, { label: string; badge: string; 
 };
 
 export const BANNER_THEME_KEYS = Object.keys(BANNER_THEMES) as BannerTheme[];
+
+/** Teamleitungen dürfen nur diese Themen für ihre eigenen Teams anlegen */
+export const LEAD_BANNER_THEMES: BannerTheme[] = ['geburtstag', 'info'];
 
 /** Interne Ziele für den Button */
 export const BANNER_LINKS: [string, string][] = [
@@ -84,6 +89,7 @@ export function normalizeBanner(v: unknown): BannerSettings {
         to: ISO.test(String(s.to || '')) ? String(s.to) : '',
         teams: Array.isArray(s.teams) ? s.teams.map((t) => String(t)).slice(0, 100) : [],
         active: s.active !== false,
+        owner: str(s.owner, 40) || undefined,
       };
     }),
   };
