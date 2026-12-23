@@ -818,7 +818,7 @@ export function Calendar({ area }: { area: Area }) {
       <div
         key={a.id}
         data-entry-id={a.id}
-        className={`calendar-assignment ${a.kind === 'Bereitschaft' ? 'standby-assignment ' : ''}${a.isAbsence ? 'absence-assignment ' : ''}${(a as Entry).approval === 'pending' ? 'is-pending ' : ''}${a.kind === 'Arbeitsort' ? 'workplace-assignment ' : ''}${c ? 'conflict ' : ''}${selected === a.id ? 'is-selected ' : ''}`}
+        className={`calendar-assignment ${a.kind === 'Bereitschaft' ? 'standby-assignment ' : ''}${a.isAbsence ? 'absence-assignment ' : ''}${(a as Entry).approval === 'pending' ? 'is-pending ' : ''}${a.kind === 'Arbeitsort' ? 'workplace-assignment ' : ''}${c ? 'conflict ' : ''}${selected === a.id ? 'is-selected ' : ''}${a.kind === 'Bereitschaft' && svcOf(a) ? 'has-svc ' : ''}`}
         data-tip={(() => {
           /* Beim Darüberfahren: welcher Dienst (mit Zeit) und Arbeitsort ausgeschrieben */
           const w = a.kind !== 'Arbeitsort' && !a.isAbsence ? wp.wpFor(a as Entry) : null;

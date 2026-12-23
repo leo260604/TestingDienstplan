@@ -2630,3 +2630,6 @@ body.dark-mode .dp-hover-card{background:#0b0f14;border:1px solid rgba(255,255,2
 .calendar-assignment .ca-svc{display:flex;align-items:center;gap:4px;flex-basis:100%;order:9;min-width:0;margin-top:1px;font-size:calc((11px) * var(--fs,1));font-weight:600;line-height:1.2;color:inherit;opacity:.78}
 .calendar-assignment .ca-svc svg,.calendar-assignment .ca-svc .icon{width:11px;height:11px;flex:none}
 .calendar-assignment .ca-svc>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* Eintrag mit Service: zweite Zeile unter Name und Kürzel */
+.calendar-assignment.has-svc{flex-wrap:wrap!important;height:auto!important;min-height:34px!important;max-height:none!important;row-gap:1px!important;align-content:center!important;padding-top:5px!important;padding-bottom:5px!important}
+.calendar-assignment.has-svc>.ca-svc{flex:0 0 100%!important;order:9!important}
