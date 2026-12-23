@@ -11,7 +11,6 @@ import { archiveOldEntries } from '@/server/actions/entries';
 import { logExport, setCockpitLink, setFeature } from '@/server/actions/account';
 import { BannerAdmin } from './BannerAdmin';
 import { CalendarAbo } from './CalendarAbo';
-import { WishFree } from './WishFree';
 import { BackupCard, TeamsDigestCard } from './OpsSettings';
 import type { DateFormat, ThemeMode } from '@/lib/types';
 import { offlineSavedAt, usePwaInstall } from '../PwaClient';
@@ -29,7 +28,6 @@ export function Settings() {
   /* [id, Icon, Titel, Kurzbeschreibung, Gruppe] – es wird immer nur ein Bereich gezeigt (kein langes Scrollen) */
   const sections: [string, string, string, string, 'me' | 'org'][] = [
     ['set-cal', 'cal', 'Kalender', 'Ansichten, Wochenende, Monatsansicht', 'me'],
-    ['set-frei', 'flag', 'Wunsch-frei', 'Tage, an denen du nicht kannst', 'me'],
     ['set-abo', 'refresh', 'Kalender-Abo', 'Outlook, iPhone, Google', 'me'],
     ['set-look', 'sun', 'Darstellung', 'Hell/Dunkel, Farbe, Fokus', 'me'],
     ['set-lang', 'grid', 'Sprache & Datum', 'Sprache, Datumsformat', 'me'],
@@ -134,7 +132,6 @@ export function Settings() {
             )}
           </section>
 
-          <WishFree />
           <CalendarAbo />
           <section className="settings-card" id="set-look">
             <h2>Darstellung</h2>

@@ -360,15 +360,6 @@ export interface AppData {
   notifications: AppNotification[];
   auditLog: AuditEntry[];
   settings: AppSettings;
-  /** Wunsch-frei-Tage – nur eigene und die der Personen, die man plant */
-  unavailable?: Unavailable[];
-}
-
-export interface Unavailable {
-  id: string;
-  employee: string;
-  date: string;
-  note?: string;
 }
 
 /** Kontext für alle Berechtigungs- und Fachfunktionen */

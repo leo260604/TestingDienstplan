@@ -15,12 +15,12 @@ interface Step {
 const STEPS: Step[] = [
   { sel: [], icon: 'logo', title: 'Willkommen bei DienstPlan Pro', text: 'In einer Minute zeigen wir dir die wichtigsten Stellen. Du kannst die Tour jederzeit beenden und später unter „Mein Konto“ wieder starten.' },
   { sel: ['#main-nav [data-page="Dashboard"]', '.bottom-nav [data-page="Dashboard"]'], icon: 'grid', title: 'Dashboard', text: 'Deine nächsten Dienste und Bereitschaften, wer heute im Dienst ist und offene Punkte – alles auf einen Blick. Über „Dashboard anpassen“ ordnest du die Bereiche selbst an.' },
-  { sel: ['#main-nav [data-page="Dienstplan"]', '.bottom-nav [data-page="Dienstplan"]'], icon: 'cal', title: 'Dienstplan', text: 'Tag, Woche, Monat oder Team-Ansicht. Ein Rechtsklick auf einen Tag zeigt alle Aktionen – z. B. Dienst eintragen, kopieren oder „Wunsch-frei“ markieren.' },
+  { sel: ['#main-nav [data-page="Dienstplan"]', '.bottom-nav [data-page="Dienstplan"]'], icon: 'cal', title: 'Dienstplan', text: 'Tag, Woche, Monat oder Team-Ansicht. Ein Rechtsklick auf einen Tag zeigt alle Aktionen – z. B. Dienst eintragen, kopieren oder Urlaub eintragen.' },
   { sel: ['#main-nav [data-page="Bereitschaft"]', '.bottom-nav [data-page="Bereitschaft"]'], icon: 'moon', title: 'Bereitschaft', text: 'Alle eingetragenen Bereitschaften. Ein Klick auf einen Eintrag zeigt Nummer, Service und Teams-Anruf.' },
   { sel: ['#main-nav [data-page="Jetzt erreichbar"]'], icon: 'phone', title: 'Jetzt erreichbar', text: 'Wer gerade Bereitschaft hat – nach Service sortiert, mit Anruf- und Teams-Knopf. Ideal, wenn es schnell gehen muss.' },
   { sel: ['.top-tools [aria-label="Suche"]', '.side-tools [aria-label="Suche"]'], icon: 'search', title: 'Schnellsuche', text: 'Mit Strg K findest du Personen, Seiten, Einstellungen und einzelne Dienste – auch nach Datum, z. B. „24.12.“.' },
   { sel: ['.top-tools .notification-trigger', '.side-tools .notification-trigger-side'], icon: 'bell', title: 'Benachrichtigungen', text: 'Hier landen neue Einteilungen, Tauschanfragen und Erinnerungen vor deiner Bereitschaft.' },
-  { sel: ['.top-tools .top-avatar', '.side-profile'], icon: 'gear', title: 'Mein Konto & Einstellungen', text: 'Profil, Telefonnummer und Einstellungen – dort trägst du auch „Wunsch-frei“-Tage ein und stellst Erinnerungen ein.' },
+  { sel: ['.top-tools .top-avatar', '.side-profile'], icon: 'gear', title: 'Mein Konto & Einstellungen', text: 'Profil, Telefonnummer und Einstellungen – dort stellst du z. B. Erinnerungen und das Kalender-Abo ein.' },
   { sel: ['.top-tools a[aria-label="Hilfe"]', '.side-tools a[aria-label="Hilfe"]'], icon: 'help', title: 'Hilfe', text: 'Kurze Anleitungen zu allen Bereichen. Viel Spaß mit DienstPlan Pro!' },
 ];
 

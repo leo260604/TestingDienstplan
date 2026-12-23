@@ -6,7 +6,6 @@ import { useSearchParams } from 'next/navigation';
 import { useApp } from '../AppProvider';
 import { useShell } from '../shell/AppShell';
 import { Avatar, DayPickerPop, Dot, Icon, InfoDialog, Modal, ModalActions, MonthPickerPop, Segmented, TeamFilter, Toggle, useClientDate } from '../ui';
-import { setUnavailable } from '@/server/actions/availability';
 import { AbsenceDialog, DutyDialog, DutyRotationDialog, StandbyRotationDialog, WorkplaceDialog, type DutyPreset } from './dialogs';
 import { WeekTemplatesDialog } from './templates';
 import { NoteDialog, NoteTip, NotesPopup, TeamNoteDialog, TeamNotesPopup, noteKey } from './notes';
@@ -258,8 +257,6 @@ export function Calendar({ area }: { area: Area }) {
 
   const teamOk = (team: string) => (myTeam ? myTeamNames.includes(team) : !calTeams.length || calTeams.includes(team));
   const conflicts = useMemo(() => computeConflicts(data.entries), [data.entries]);
-  /* Wunsch-frei: Person|Datum → Eintrag (nur eigene und die der geplanten Personen) */
-  const wish = useMemo(() => new Map((data.unavailable || []).map((u) => [u.employee + '|' + u.date, u])), [data.unavailable]);
   const wp = useMemo(() => buildWpIndex(data.entries), [data.entries]);
   const visible = useMemo(
     () =>
@@ -491,21 +488,6 @@ export function Calendar({ area }: { area: Area }) {
     if (isDuty && emp && canSetWorkplaceFor(ctx, emp) && ![0, 6].includes(day(date).getDay()) && !isHoliday(date)) {
       const w = data.entries.find((x) => x.kind === 'Arbeitsort' && x.employee === emp && x.date === date);
       items.push({ label: w ? 'Arbeitsort ändern' : 'Arbeitsort hinzufügen', icon: 'home', run: () => setDlg({ t: 'workplace', preset: { from: date, to: date, employee: emp, ...(w ? { type: w.shift as 'Homeoffice' } : {}) } }), sep: true });
-    }
-    /* Wunsch-frei: für sich selbst (Admins auch für andere) – ab heute */
-    {
-      const who = emp || user.name;
-      if ((who === user.name || user.role === 'Admin') && date >= isoDate(new Date()) && data.staff.some((p) => p.name === who)) {
-        const w = wish.get(who + '|' + date);
-        items.push({
-          label: w ? 'Wunsch-frei entfernen' : who === user.name ? 'Wunsch-frei an diesem Tag' : `Wunsch-frei für ${who.split(' ')[0]}`,
-          icon: 'flag',
-          sep: true,
-          run: async () => {
-            await run(setUnavailable({ dates: [date], on: !w, employee: who }));
-          },
-        });
-      }
     }
     if (isDuty) {
       const who = emp || (noteSelfShown ? noteSelf : '');
@@ -843,20 +825,19 @@ export function Calendar({ area }: { area: Area }) {
   const dayCard = (a: Item, standby?: Entry[]) => {
     if (a.kind === 'NotizGruppe') return noteStub(a);
     const c = conflicts.has(a.id);
-    const wf = !a.isAbsence && a.kind !== 'Arbeitsort' ? wish.get(a.employee + '|' + a.date) : undefined;
     const drag = movable(a);
     const code = !a.isAbsence && a.kind !== 'Arbeitsort' ? codeOf(a as Entry) : '';
     return (
       <div
         key={a.id}
         data-entry-id={a.id}
-        className={`calendar-assignment ${a.kind === 'Bereitschaft' ? 'standby-assignment ' : ''}${a.isAbsence ? 'absence-assignment ' : ''}${(a as Entry).approval === 'pending' ? 'is-pending ' : ''}${a.kind === 'Arbeitsort' ? 'workplace-assignment ' : ''}${c ? 'conflict ' : ''}${wf && !c ? 'wish-warn ' : ''}${selected === a.id ? 'is-selected ' : ''}${a.kind === 'Bereitschaft' && svcOf(a) ? 'has-svc ' : ''}`}
+        className={`calendar-assignment ${a.kind === 'Bereitschaft' ? 'standby-assignment ' : ''}${a.isAbsence ? 'absence-assignment ' : ''}${(a as Entry).approval === 'pending' ? 'is-pending ' : ''}${a.kind === 'Arbeitsort' ? 'workplace-assignment ' : ''}${c ? 'conflict ' : ''}${selected === a.id ? 'is-selected ' : ''}${a.kind === 'Bereitschaft' && svcOf(a) ? 'has-svc ' : ''}`}
         data-tip={(() => {
           /* Beim Darüberfahren: welcher Dienst (mit Zeit) und Arbeitsort ausgeschrieben */
           const w = a.kind !== 'Arbeitsort' && !a.isAbsence ? wp.wpFor(a as Entry) : null;
           const time = a.start && a.end ? tRange(a as Entry) : isVariableStandby(a as Entry) ? 'variabel' : '';
           const svc = svcOf(a);
-          return `${a.employee} · ${a.isAbsence ? 'Abwesenheit: ' : ''}${a.shift}${svc ? ' · Service: ' + svc : ''}${time ? ' · ' + time : ''}${w ? ' · ' + w.shift : ''}${multiTeam ? ' · ' + a.team : ''}${a.note ? ' · ' + a.note : ''}${(a as Entry).approval === 'pending' ? ' · Warten auf Freigabe / Bestätigung' : (a as Entry).approval === 'approved' ? ' · ' + ((a as Entry).approvalNote || 'Bestätigt') : ''}${c ? ' · Konflikt' : ''}${wf ? ' · Wunsch-frei' + (wf.note ? ': ' + wf.note : '') : ''}`;
+          return `${a.employee} · ${a.isAbsence ? 'Abwesenheit: ' : ''}${a.shift}${svc ? ' · Service: ' + svc : ''}${time ? ' · ' + time : ''}${w ? ' · ' + w.shift : ''}${multiTeam ? ' · ' + a.team : ''}${a.note ? ' · ' + a.note : ''}${(a as Entry).approval === 'pending' ? ' · Warten auf Freigabe / Bestätigung' : (a as Entry).approval === 'approved' ? ' · ' + ((a as Entry).approvalNote || 'Bestätigt') : ''}${c ? ' · Konflikt' : ''}`;
         })()}
         data-tip-card={(() => {
           /* Strukturierter Hinweis beim Darüberfahren: Kopf mit Person + Dienst, darunter Zeilen mit Symbol */
@@ -874,7 +855,6 @@ export function Calendar({ area }: { area: Area }) {
           if ((a as Entry).approval === 'pending') flags.push(['warn', 'Warten auf Freigabe']);
           else if ((a as Entry).approval === 'approved') flags.push(['ok', (a as Entry).approvalNote || 'Bestätigt']);
           if (c) flags.push(['bad', 'Konflikt']);
-          if (wf) flags.push(['warn', 'Wunsch-frei' + (wf.note ? ': ' + wf.note : '')]);
           return JSON.stringify({
             t: a.employee,
             s: a.kind === 'Arbeitsort' ? 'Arbeitsort' : `${a.isAbsence ? 'Abwesenheit: ' : a.kind === 'Bereitschaft' ? 'Bereitschaft · ' : ''}${a.shift}`,
@@ -1386,7 +1366,7 @@ export function Calendar({ area }: { area: Area }) {
   }, []);
   const cellCls = (date: string, emp?: string, team?: string) => {
     const k = ck(date, emp, team);
-    return `${sel && !range && sel.cells.includes(k) ? ' cell-selected' : ''}${copySrc.includes(k) ? ' cell-copied' : ''}${emp && wish.has(emp + '|' + date) ? ' is-wish' : ''}`;
+    return `${sel && !range && sel.cells.includes(k) ? ' cell-selected' : ''}${copySrc.includes(k) ? ' cell-copied' : ''}`;
   };
   const inRange = (date: string, emp?: string) => (!!pick && pick.emp === emp && pick.dates.includes(date)) || !!range && range.emp === emp && date >= (range.a < range.b ? range.a : range.b) && date <= (range.a < range.b ? range.b : range.a);
 

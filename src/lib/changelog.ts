@@ -11,11 +11,10 @@ export const CHANGELOG: Release[] = [
   {
     v: '2026.12.23',
     date: '23.12.2026',
-    title: 'Jetzt erreichbar, Wunsch-frei & mehr',
+    title: 'Jetzt erreichbar, Teams-Wochenplan & mehr',
     items: [
       ['neu', 'Bereitschaft', 'Seite „Jetzt erreichbar“', 'Neu in der Seitenleiste: wer gerade Bereitschaft hat – nach Service sortiert, mit Bereitschaftsnummer, Teams-Status sowie Anruf-, Teams-Anruf- und Chat-Knopf. Darunter steht, wer in den nächsten 24 Stunden übernimmt, und oben ein Hinweis, falls ein Service gerade ohne Bereitschaft ist. Die Seite aktualisiert sich von selbst.'],
       ['neu', 'Bereitschaft', 'Doppelklick öffnet „Jetzt erreichbar“', 'Ein Doppelklick auf eine Bereitschaft (im Kalender, in der Tagesansicht oder am Handy) öffnet direkt die Seite „Jetzt erreichbar“. Ein einfacher Klick zeigt wie bisher „Bereitschaft kontaktieren“.'],
-      ['neu', 'Einstellungen', 'Wunsch-frei', 'Unter Einstellungen → Wunsch-frei (oder per Rechtsklick auf einen Tag im Dienstplan) trägst du Tage ein, an denen du nicht eingeteilt werden möchtest – optional mit Grund. Teamleitung, Abteilungsleitung und Admins sehen die Tage im Team-Plan (orange schraffiert), Einträge an solchen Tagen sind orange umrandet, und beim Einteilen kommt ein Hinweis.'],
       ['verbessert', 'Kalender', 'Wischen am Handy', 'In der Wochenansicht wechselt Wischen über den Tag jetzt Tag für Tag. In der Team-Ansicht und bei „Mein Team“ wechselt Wischen den Zeitraum, sobald die Tabelle seitlich am Rand ist.'],
       ['neu', 'Einstellungen', 'Teams-Wochenplan', 'Admins können unter Einstellungen → Teams-Wochenplan einen Teams-Kanal hinterlegen (über einen Teams-Workflow). Jeden Montag um ca. 7:30 Uhr erscheinen dort die Bereitschaften der Woche als Karte – je Team mit Tag, Person, Uhrzeit und Service. Mit Testnachricht.'],
       ['neu', 'Einstellungen', 'Automatische Sicherung', 'Jede Nacht wird automatisch eine komplette Sicherung erstellt, die letzten 14 bleiben erhalten. Admins sehen die Sicherungen unter Daten & Sicherung, können sie herunterladen oder jederzeit „Jetzt sichern“.'],

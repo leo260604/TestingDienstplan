@@ -188,13 +188,6 @@ export function DutyDialog({ area, preset, onClose, head, modalClass = '' }: { a
     if (!employee) return toast('Bitte einen Mitarbeiter auswählen.');
     if (!service && !isAuto) return toast(sb ? 'Für dieses Team ist noch keine Bereitschaftszeit angelegt.' : 'Bitte zuerst unter „Dienstzeiten“ eine Dienstzeit für dieses Team anlegen.');
     if (!validDateInput(from) || !validDateInput(to || from)) return toast('Bitte ein gültiges Datum wählen.');
-    // Wunsch-frei: einmal fragen, auch bei mehreren Tagen
-    const wishDays = eachDay(from, to || from, 367).filter((d) => (data.unavailable || []).some((u) => u.employee === employee && u.date === d));
-    if (wishDays.length) {
-      const w = (data.unavailable || []).find((u) => u.employee === employee && u.date === wishDays[0]);
-      const list = wishDays.length === 1 ? `am ${f.fmtIsoDate(wishDays[0])}${w?.note ? ` (${w.note})` : ''}` : `an ${wishDays.length} Tagen (ab ${f.fmtIsoDate(wishDays[0])})`;
-      if (!(await ask(`${employee} hat sich ${list} „Wunsch-frei“ eingetragen. Trotzdem einteilen?`, 'Einteilen'))) return;
-    }
     // Weiche Prüfungen (Bestätigung) wie in der Browser-Version
     for (const date of eachDay(from, to || from, 367)) {
       const others = data.entries.filter((a) => a.employee === employee && a.date === date && a.id !== edit?.id);

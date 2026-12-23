@@ -947,7 +947,6 @@ function BirthdayField({ value, onSave }: { value: string; onSave: (v: { day: nu
 /* Einstellungen als Suchtreffer (Sprung direkt in den richtigen Bereich) */
 const SETTINGS_HITS: [string, string, string, string, boolean][] = [
   ['set-cal', 'Kalender', 'Ansichten, Wochenende, Monatsansicht', 'cal', false],
-  ['set-frei', 'Wunsch-frei', 'Tage, an denen ich nicht eingeteilt werden möchte, Verfügbarkeit', 'flag', false],
   ['set-abo', 'Kalender-Abo', 'Dienste in Outlook, iPhone oder Google Kalender', 'refresh', false],
   ['set-look', 'Darstellung', 'Hell/Dunkel, Farbe, Schriftgröße, Fokus', 'sun', false],
   ['set-lang', 'Sprache & Datum', 'Sprache, Datumsformat', 'grid', false],

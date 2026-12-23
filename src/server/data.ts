@@ -17,8 +17,7 @@ export async function loadPermissions(): Promise<{ roles: string[]; permissions:
 export async function loadAppData(user: CurrentUser): Promise<AppData> {
   void backgroundTick();
   const { roles, permissions } = await loadPermissions();
-  const unavailSince = new Date(Date.now() - 31 * 864e5);
-  const [employees, teams, departments, shiftTypes, groups, times, entries, teamNotes, swaps, wpRequests, notifications, settings, unavail] = await Promise.all([
+  const [employees, teams, departments, shiftTypes, groups, times, entries, teamNotes, swaps, wpRequests, notifications, settings] = await Promise.all([
     prisma.employee.findMany({ where: { active: true }, orderBy: { name: 'asc' } }),
     prisma.team.findMany({ include: { members: true }, orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }] }),
     prisma.department.findMany({ include: { teams: { select: { id: true } } }, orderBy: { name: 'asc' } }),
@@ -31,7 +30,6 @@ export async function loadAppData(user: CurrentUser): Promise<AppData> {
     prisma.workplaceRequest.findMany({ where: { OR: [{ status: 'OFFEN' }, { employeeId: user.id }] }, orderBy: { createdAt: 'desc' }, take: 300 }),
     prisma.notification.findMany({ where: { recipientId: user.id }, orderBy: { createdAt: 'desc' }, take: 200 }),
     prisma.appSetting.findMany(),
-    prisma.unavailability.findMany({ where: { date: { gte: unavailSince } }, orderBy: { date: 'asc' } }),
   ]);
   const empNames = new Map(employees.map((e) => [e.id, e.name]));
   const teamNames = new Map(teams.map((t) => [t.id, t.name]));
@@ -46,20 +44,6 @@ export async function loadAppData(user: CurrentUser): Promise<AppData> {
       return employees.map((e) => ({ ...toPerson(e), birthday: e.id === user.id || mates.has(e.id) ? e.birthday || '' : '' }));
     })(),
     teams: teams.map(toTeam),
-    /* Wunsch-frei: eigene Tage und die aller Personen, die man plant (Teamleitung/Stellvertretung, Abteilungsleitung, Admin) */
-    unavailable: (() => {
-      const planned = new Set<string>();
-      if (user.role !== 'Admin') {
-        const headTeams = new Set(departments.filter((d) => d.headId === user.id).flatMap((d) => d.teams.map((t) => t.id)));
-        teams.forEach((t) => {
-          if (t.leaderId === user.id || t.deputyId === user.id || headTeams.has(t.id)) t.members.forEach((m) => planned.add(m.employeeId));
-        });
-      }
-      return unavail
-        .filter((u) => u.employeeId === user.id || user.role === 'Admin' || planned.has(u.employeeId))
-        .filter((u) => empNames.has(u.employeeId))
-        .map((u) => ({ id: u.id, employee: empNames.get(u.employeeId) as string, date: dateToIso(u.date), note: u.note || undefined }));
-    })(),
     departments: departments.map((d) => ({ id: d.id, name: d.name, headId: d.headId || '', color: d.color, teamIds: d.teams.map((t) => t.id) })),
     roles,
     permissions,
