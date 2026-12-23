@@ -10,6 +10,7 @@ import type { UserPrefs } from '@/lib/types';
 import { normalizeUrl } from '@/lib/url';
 import { hoModelPeople } from '@/lib/access';
 import { normalizeBanner, type BannerSettings } from '@/lib/banner';
+import { FEATURES, featureOn, type FeatureKey } from '@/lib/features';
 
 export async function markNotificationsRead(ids?: string[]): Promise<ActionResult> {
   const user = await requireUser();
@@ -110,14 +111,15 @@ export async function setHoModel(employeeIds: string[], model: 'gross' | 'klein'
 }
 
 /* ---------------- Globale Einstellungen (nur Admin) ---------------- */
-export async function setFeature(key: 'rotationDuty' | 'rotationStandby', on: boolean): Promise<ActionResult> {
+export async function setFeature(key: FeatureKey, on: boolean): Promise<ActionResult> {
   return withCtx(async (c) => {
     if (c.user.role !== 'Admin') return fail('Nur Admins können Funktionen ändern.');
-    const features = { ...c.data.settings.features, [key]: on };
+    const def = FEATURES.find((x) => x.key === key);
+    if (!def) return fail('Unbekannte Funktion.');
+    const features = { ...c.data.settings.features, [key]: !!on };
     await prisma.appSetting.upsert({ where: { key: 'features' }, create: { key: 'features', value: features }, update: { value: features } });
-    const label = key === 'rotationDuty' ? '„Rotation automatisch planen“ (Dienstplan)' : '„Rotation automatisch planen“ (Bereitschaft)';
-    await audit(c, 'Geändert', 'Einstellungen', `${label}: ${on ? 'eingeblendet' : 'ausgeblendet'}`, { title: 'Funktion geändert', object: label, before: on ? 'aus' : 'an', after: on ? 'an' : 'aus' });
-    return ok(on ? 'Button wird angezeigt.' : 'Button ist ausgeblendet.');
+    await audit(c, 'Geändert', 'Einstellungen', `Funktion „${def.title}“: ${on ? 'eingeschaltet' : 'ausgeschaltet'}`, { title: 'Funktion geändert', object: def.title, before: on ? 'aus' : 'an', after: on ? 'an' : 'aus' });
+    return ok(`„${def.title}“ ist ${on ? 'eingeschaltet' : 'ausgeschaltet'}.`);
   });
 }
 
@@ -163,6 +165,7 @@ export async function saveMyBirthday(inp: { day: number; month: number } | null)
   return withCtx(async (c) => {
     const me = c.data.staff.find((p) => p.id === c.user.id);
     if (!me) return fail('Nicht angemeldet.');
+    if (!featureOn(c.data.settings, 'birthdays')) return fail('Geburtstage sind vom Admin ausgeschaltet.');
     let value: string | null = null;
     if (inp) {
       const d = Math.trunc(Number(inp.day)),

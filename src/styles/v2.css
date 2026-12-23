@@ -2848,3 +2848,18 @@ body:not(.dark-mode) .calendar-assignment small,body:not(.dark-mode) .calendar-a
 .tour-actions{display:flex;justify-content:space-between;gap:8px}
 .tour-actions .btn{display:inline-flex;align-items:center;gap:6px}
 @media (prefers-reduced-motion:reduce){.tour-spot,.tour-card{transition:none}}
+/* ===== Einstellungen → Funktionen ===== */
+.feat-lead{margin:0 0 14px;max-width:68ch;font-size:calc((13px) * var(--fs,1));line-height:1.5}
+.feat-group{margin-top:14px}
+.feat-group>h3{margin:0 0 8px;font-size:calc((11.5px) * var(--fs,1));font-weight:750;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.feat-group .feat-row+.feat-row{margin-top:6px}
+.feat-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.feat-row>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.feat-row b{font-size:calc((13.5px) * var(--fs,1))}
+.feat-row small{color:var(--muted);font-size:calc((12px) * var(--fs,1));line-height:1.4}
+.feat-ic{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--accent-soft);color:var(--accent-dark);flex:none;transition:background .15s,color .15s}
+.feat-ic.off{background:var(--surface-3);color:var(--muted)}
+.feat-ic svg{width:17px;height:17px}
+.feat-link{text-decoration:none;color:inherit;cursor:pointer}
+.feat-link:hover{background:var(--surface-2)}
+.feat-link>svg:last-child{width:16px;height:16px;color:var(--muted);flex:none}

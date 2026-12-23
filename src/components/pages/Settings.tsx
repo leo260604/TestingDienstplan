@@ -10,6 +10,7 @@ import { downloadCsv, saveFile } from '@/lib/export/csv';
 import { archiveOldEntries } from '@/server/actions/entries';
 import { logExport, setCockpitLink, setFeature } from '@/server/actions/account';
 import { BannerAdmin } from './BannerAdmin';
+import { FEATURES, featureOn } from '@/lib/features';
 import { CalendarAbo } from './CalendarAbo';
 import { BackupCard, TeamsDigestCard } from './OpsSettings';
 import type { DateFormat, ThemeMode } from '@/lib/types';
@@ -38,7 +39,7 @@ export function Settings() {
           ['set-m365', 'build', 'Microsoft 365', 'Anmeldung, Teams, Azure-Sync', 'org'],
           ['set-banner', 'star', 'Dashboard-Banner', 'Hinweise oben im Dashboard', 'org'],
           ['set-digest', 'chat', 'Teams-Wochenplan', 'Bereitschaften montags im Kanal', 'org'],
-          ['set-feat', 'spark', 'Funktionen', 'Buttons im Dienstplan', 'org'],
+          ['set-feat', 'spark', 'Funktionen', 'Funktionen für alle ein-/ausschalten', 'org'],
           ['link-admin', 'external', 'Links', 'Weiterleitungen', 'org'],
         ] as [string, string, string, string, 'org'][])
       : []),
@@ -80,7 +81,6 @@ export function Settings() {
     </button>
   );
   const link = data.settings.cockpitLink;
-  const features = data.settings.features;
   return (
     <>
       <Heading title="Einstellungen" />
@@ -208,12 +208,66 @@ export function Settings() {
           {admin && (
             <section className="settings-card" id="set-feat">
               <h2>Funktionen</h2>
-              <Row title="„Rotation automatisch planen“ im Dienstplan" sub="Button oben im Dienstplan anzeigen">
-                <Toggle on={features.rotationDuty !== false} onChange={(v) => run(setFeature('rotationDuty', v))} />
-              </Row>
-              <Row title="„Rotation automatisch planen“ in der Bereitschaft" sub="Button oben in der Bereitschaft anzeigen">
-                <Toggle on={features.rotationStandby !== false} onChange={(v) => run(setFeature('rotationStandby', v))} />
-              </Row>
+              <p className="muted feat-lead">Hier schaltest du Funktionen für alle Benutzer:innen ein oder aus. Ausgeschaltete Funktionen verschwinden aus Menüs, Buttons und Einstellungen – gespeicherte Daten bleiben erhalten und sind beim Wiedereinschalten sofort wieder da.</p>
+              {[...new Set(FEATURES.map((x) => x.group))].map((g) => (
+                <div className="feat-group" key={g}>
+                  <h3>{g}</h3>
+                  {FEATURES.filter((x) => x.group === g).map((x) => (
+                    <div className="feat-row" key={x.key}>
+                      <span className={`feat-ic${featureOn(data.settings, x.key) ? '' : ' off'}`}>
+                        <Icon name={x.icon} />
+                      </span>
+                      <div>
+                        <b>{x.title}</b>
+                        <small>{x.sub}</small>
+                      </div>
+                      <Toggle
+                        on={featureOn(data.settings, x.key)}
+                        label={x.title}
+                        onChange={async (v) => {
+                          if (!v && !(await ask(`„${x.title}“ für alle ausschalten?`, 'Ausschalten'))) return;
+                          await run(setFeature(x.key, v));
+                        }}
+                      />
+                    </div>
+                  ))}
+                </div>
+              ))}
+              <div className="feat-group">
+                <h3>Mit eigener Einstellung</h3>
+                <a className="feat-row feat-link" href="#set-abo" onClick={(e) => { e.preventDefault(); pick('set-abo'); }}>
+                  <span className="feat-ic"><Icon name="refresh" /></span>
+                  <div>
+                    <b>Kalender-Abo</b>
+                    <small>Für alle erlauben oder sperren, alle Links ungültig machen</small>
+                  </div>
+                  <Icon name="chev" className="rot180" />
+                </a>
+                <a className="feat-row feat-link" href="#set-digest" onClick={(e) => { e.preventDefault(); pick('set-digest'); }}>
+                  <span className="feat-ic"><Icon name="chat" /></span>
+                  <div>
+                    <b>Teams-Wochenplan</b>
+                    <small>Montags die Bereitschaften der Woche in einen Teams-Kanal</small>
+                  </div>
+                  <Icon name="chev" className="rot180" />
+                </a>
+                <a className="feat-row feat-link" href="#set-banner" onClick={(e) => { e.preventDefault(); pick('set-banner'); }}>
+                  <span className="feat-ic"><Icon name="star" /></span>
+                  <div>
+                    <b>Dashboard-Banner</b>
+                    <small>Jedes Thema einzeln aktivieren oder ausblenden</small>
+                  </div>
+                  <Icon name="chev" className="rot180" />
+                </a>
+                <a className="feat-row feat-link" href="#set-m365" onClick={(e) => { e.preventDefault(); pick('set-m365'); }}>
+                  <span className="feat-ic"><Icon name="build" /></span>
+                  <div>
+                    <b>Microsoft 365</b>
+                    <small>Teams-Status, E-Mail- und Teams-Benachrichtigungen, Azure-Sync</small>
+                  </div>
+                  <Icon name="chev" className="rot180" />
+                </a>
+              </div>
             </section>
           )}
           {admin && (
@@ -405,6 +459,7 @@ function NotifySection() {
           )}
         </span>
       </div>
+      {featureOn(data.settings, 'standbyReminder') && (
       <Row title="Erinnerung vor meiner Bereitschaft" sub="Glocke und Push aufs Handy – sowie per E-Mail/Teams, wenn unten eingeschaltet">
         <Segmented
           value={prefs.reminderHours ?? 12}
@@ -415,6 +470,7 @@ function NotifySection() {
           }}
         />
       </Row>
+      )}
       <Row title="Per E-Mail benachrichtigen" sub={me?.email ? `An ${me.email}` : 'Keine E-Mail-Adresse hinterlegt – unter „Mein Konto“ eintragen'}>
         <Toggle on={np.mail} label="E-Mail-Benachrichtigungen" onChange={(v) => save({ ...np, mail: v })} />
       </Row>

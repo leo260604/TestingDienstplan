@@ -1,6 +1,7 @@
 /* Diensttausch: Anfrage an Kollegin/Kollegen (ein oder mehrere Tage).
    Getauscht wird erst nach Bestätigung durch die angefragte Person. */
 import { F, isoDate } from './dates';
+import { featureOn } from './features';
 import { fullDayAbsent } from './entries';
 import { teamSettings } from './access';
 import type { Ctx, Entry, SwapRequest, SwapSnap } from './types';
@@ -31,7 +32,7 @@ export function swapTeamsOf(c: Ctx, name: string): string[] {
   return p ? c.data.teams.filter((t) => t.memberIds.includes(p.id) && teamSettings(t).swap).map((t) => t.name) : [];
 }
 
-export const canRequestSwap = (c: Ctx) => SWAP_ROLES.includes(c.user.role) && swapTeamsOf(c, c.user.name).length > 0;
+export const canRequestSwap = (c: Ctx) => featureOn(c.data.settings, 'swap') && SWAP_ROLES.includes(c.user.role) && swapTeamsOf(c, c.user.name).length > 0;
 
 export function swapColleagues(c: Ctx, teamFilter?: string) {
   const me = c.user.name,

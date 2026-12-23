@@ -1,4 +1,5 @@
 'use server';
+import { featureOn } from '@/lib/features';
 /* Dienste, Bereitschaften, Abwesenheiten, Arbeitsorte, Notizen und Rotation */
 import { dispatchExternal } from '../notify';
 import { prisma } from '../db';
@@ -519,6 +520,7 @@ export async function saveWorkplace(inp: { employee: string; type: 'Homeoffice' 
 /* ---------------- Notizen ---------------- */
 export async function saveNote(inp: { id?: string; employee: string; date: string; text: string }): Promise<ActionResult> {
   return withCtx(async (c) => {
+    if (!featureOn(c.data.settings, 'notes')) return fail('Notizen sind vom Admin ausgeschaltet.');
     const text = String(inp.text || '').trim().slice(0, 500);
     if (!text) return fail('Bitte einen Text eingeben.');
     if (!validDateInput(inp.date)) return fail('Bitte ein gültiges Datum wählen.');
@@ -542,6 +544,7 @@ export async function saveNote(inp: { id?: string; employee: string; date: strin
 
 export async function saveTeamNote(inp: { id?: string; team: string; date: string; text: string }): Promise<ActionResult> {
   return withCtx(async (c) => {
+    if (!featureOn(c.data.settings, 'notes')) return fail('Notizen sind vom Admin ausgeschaltet.');
     const text = String(inp.text || '').trim().slice(0, 300);
     if (!text) return fail('Bitte einen Text eingeben.');
     if (!validDateInput(inp.date)) return fail('Bitte ein gültiges Datum wählen.');

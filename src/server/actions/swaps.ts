@@ -9,7 +9,7 @@ import type { Entry, SwapSnap } from '@/lib/types';
 export async function requestSwap(inp: { to: string; giveIds: string[]; takeIds: string[]; note: string }): Promise<ActionResult> {
   return withCtx(async (c) => {
     if (!SWAP_ROLES.includes(c.user.role)) return fail('Diensttausch-Anfragen können Mitarbeiter, Stellvertretungen und Admins stellen.');
-    if (!canRequestSwap(c)) return fail('Der Diensttausch ist in deinen Teams deaktiviert.');
+    if (!canRequestSwap(c)) return fail('Der Diensttausch ist deaktiviert.');
     const find = (id: string) => c.data.entries.find((e) => e.id === id);
     const G = inp.giveIds.map(find).filter((e): e is Entry => !!e).map(swapSnap);
     const T = inp.takeIds.map(find).filter((e): e is Entry => !!e).map(swapSnap);

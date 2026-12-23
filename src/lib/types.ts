@@ -325,7 +325,8 @@ export interface WeekTemplate {
 }
 
 export interface AppSettings {
-  features: { rotationDuty?: boolean; rotationStandby?: boolean };
+  /** Funktionen an/aus (siehe lib/features.ts); fehlt ein Eintrag, ist die Funktion an */
+  features: { rotationDuty?: boolean; rotationStandby?: boolean; templates?: boolean; swap?: boolean; notes?: boolean; onCallNow?: boolean; standbyReminder?: boolean; birthdays?: boolean; undoHistory?: boolean; tour?: boolean };
   cockpitLink: { url?: string; by?: string; at?: number };
   /** Anbindung an Microsoft Entra ID / Microsoft 365 (für Mail- und Teams-Benachrichtigungen) */
   integrations?: Partial<IntegrationSettings>;

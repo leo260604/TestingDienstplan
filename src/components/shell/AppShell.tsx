@@ -20,6 +20,7 @@ import { canDecideWorkplaceRequest } from '@/lib/officeLock';
 import { decideWorkplaceRequest } from '@/server/actions/workplaceRequests';
 import type { Page } from '@/lib/types';
 import { Tour } from './Tour';
+import { featureOn } from '@/lib/features';
 
 const NAV: { page: Page; icon: string; group: 'work' | 'admin' }[] = [
   { page: 'Dashboard', icon: 'grid', group: 'work' },
@@ -146,7 +147,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     const start = () => setTour(true);
     window.addEventListener('dp-tour', start);
     let t: ReturnType<typeof setTimeout> | undefined;
-    if (!prefs.tourDone && !prefs.seenVersion) t = setTimeout(() => !document.querySelector('.modal-backdrop') && setTour(true), 1200);
+    if (!prefs.tourDone && !prefs.seenVersion && featureOn(ctx.data.settings, 'tour')) t = setTimeout(() => !document.querySelector('.modal-backdrop') && setTour(true), 1200);
     return () => {
       window.removeEventListener('dp-tour', start);
       clearTimeout(t);
@@ -515,12 +516,12 @@ function useSidePanel(open: boolean, place: 'side' | 'top', trigger: React.RefOb
 
 /* ---------------- Verlauf: Rückgängig / Wiederherstellen ---------------- */
 function UndoHistory() {
-  const { history, undo, redo, undoMany, busy } = useApp();
+  const { history, undo, redo, undoMany, busy, data } = useApp();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useOutside(open, ref, () => setOpen(false));
   const n = history.undo.length + history.redo.length;
-  if (!n) return null;
+  if (!n || !featureOn(data.settings, 'undoHistory')) return null;
   const ago = (t: number) => {
     const m = Math.round((Date.now() - t) / 60000);
     return m < 1 ? 'gerade eben' : m === 1 ? 'vor 1 Min.' : m < 60 ? `vor ${m} Min.` : new Date(t).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' }) + ' Uhr';
@@ -766,7 +767,7 @@ function AccountMenu({ place }: { place: 'side' | 'top' }) {
           <div className="acc-body">
             {tab === 'konto' ? (
               <>
-                <BirthdayField value={me.birthday || ''} onSave={(v) => run(saveMyBirthday(v))} />
+                {featureOn(data.settings, 'birthdays') && <BirthdayField value={me.birthday || ''} onSave={(v) => run(saveMyBirthday(v))} />}
                 <AccountForm email={me.email} phone={me.phone} teamsPhone={me.teamsPhone} onSave={(v) => run(updateMyAccount(v))} />
               </>
             ) : (
@@ -801,17 +802,19 @@ function AccountMenu({ place }: { place: 'side' | 'top' }) {
               <Icon name="gear" />
               Einstellungen
             </Link>
-            <button
-              type="button"
-              className="btn ghost"
-              onClick={() => {
-                setOpen(false);
-                window.dispatchEvent(new Event('dp-tour'));
-              }}
-            >
-              <Icon name="spark" />
-              Einführung
-            </button>
+            {featureOn(data.settings, 'tour') && (
+              <button
+                type="button"
+                className="btn ghost"
+                onClick={() => {
+                  setOpen(false);
+                  window.dispatchEvent(new Event('dp-tour'));
+                }}
+              >
+                <Icon name="spark" />
+                Einführung
+              </button>
+            )}
             <button type="button" className="btn" onClick={async () => {
                 await forgetDevice();
                 void logout();

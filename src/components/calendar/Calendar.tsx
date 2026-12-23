@@ -8,6 +8,7 @@ import { useShell } from '../shell/AppShell';
 import { Avatar, DayPickerPop, Dot, Icon, InfoDialog, Modal, ModalActions, MonthPickerPop, Segmented, TeamFilter, Toggle, useClientDate } from '../ui';
 import { AbsenceDialog, DutyDialog, DutyRotationDialog, StandbyRotationDialog, WorkplaceDialog, type DutyPreset } from './dialogs';
 import { WeekTemplatesDialog } from './templates';
+import { featureOn } from '@/lib/features';
 import { NoteDialog, NoteTip, NotesPopup, TeamNoteDialog, TeamNotesPopup, noteKey } from './notes';
 import { addDays, day, daysBetween, durationHours, isoDate, isoWeek, weekStart } from '@/lib/dates';
 import { holidayName, isHoliday } from '@/lib/holidays';
@@ -159,7 +160,7 @@ export function Calendar({ area }: { area: Area }) {
   const sbClickTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const openStandby = (id: string, detail = 0) => {
     clearTimeout(sbClickTimer.current);
-    if (detail >= 2) return shell.go('Jetzt erreichbar');
+    if (detail >= 2 && featureOn(data.settings, 'onCallNow')) return shell.go('Jetzt erreichbar');
     if (detail === 0) return setDlg({ t: 'contact', id });
     sbClickTimer.current = setTimeout(() => setDlg({ t: 'contact', id }), 260);
   };
@@ -211,7 +212,7 @@ export function Calendar({ area }: { area: Area }) {
 
   const view = st?.view && views.includes(st.view) ? st.view : 'Woche';
   /* Notizen & Teamnotizen: nur im Dienstplan – die Bereitschaft hat keine Notizen */
-  const notesOn = isDuty;
+  const notesOn = isDuty && featureOn(data.settings, 'notes');
   /* Bereitschaft „Mein Team“: Monatsübersicht der eigenen Teams */
   const myTeam = !isDuty && view === 'Mein Team';
   const myTeamNames = useMemo(() => currentUserTeamNames(ctx), [ctx]);
@@ -261,7 +262,7 @@ export function Calendar({ area }: { area: Area }) {
   const visible = useMemo(
     () =>
       data.entries.filter((a) => {
-        const kindOk = !isDuty ? a.kind === 'Bereitschaft' || (a.kind === 'Notiz' && notesOn) : a.kind === 'Dienstplan' || a.kind === 'Arbeitsort' || a.kind === 'Notiz' || (a.kind === 'Bereitschaft' && canSeeStandbyInDutyPlan(ctx, a));
+        const kindOk = !isDuty ? a.kind === 'Bereitschaft' || (a.kind === 'Notiz' && notesOn) : a.kind === 'Dienstplan' || a.kind === 'Arbeitsort' || (a.kind === 'Notiz' && notesOn) || (a.kind === 'Bereitschaft' && canSeeStandbyInDutyPlan(ctx, a));
         return kindOk && teamOk(a.team) && (member === 'Alle Mitarbeiter' || a.employee === member) && (!onlyConflicts || conflicts.has(a.id)) && !wp.merged(a);
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -489,7 +490,7 @@ export function Calendar({ area }: { area: Area }) {
       const w = data.entries.find((x) => x.kind === 'Arbeitsort' && x.employee === emp && x.date === date);
       items.push({ label: w ? 'Arbeitsort ändern' : 'Arbeitsort hinzufügen', icon: 'home', run: () => setDlg({ t: 'workplace', preset: { from: date, to: date, employee: emp, ...(w ? { type: w.shift as 'Homeoffice' } : {}) } }), sep: true });
     }
-    if (isDuty) {
+    if (notesOn) {
       const who = emp || (noteSelfShown ? noteSelf : '');
       if (who ? canNoteFor(ctx, who) : data.staff.some((p) => canNoteFor(ctx, p.name))) items.push({ label: emp ? `Notiz für ${emp}` : 'Notiz hinzufügen', icon: 'chat', run: () => setDlg({ t: 'note', date, forWho: who || undefined }), sep: !canAdd });
       if (teamNoteTeams(ctx).some((t) => tnShown.has(t))) items.push({ label: 'Teamnotiz hinzufügen', icon: 'chat', run: () => setDlg({ t: 'teamNote', date }) });
@@ -1646,7 +1647,7 @@ export function Calendar({ area }: { area: Area }) {
     const wpOf = (name: string) => data.entries.find((a) => a.kind === 'Arbeitsort' && a.date === date && a.employee === name);
     const noteBtn = (name: string) => {
       const ns = notesOf(name, date);
-      if (!ns.length || !isDuty || onlyConflicts) return null;
+      if (!ns.length || !notesOn || onlyConflicts) return null;
       const k = name + '|' + date;
       return (
         <button type="button" className="ca-note-ic dd-note" data-notes-open={k} aria-label={`${ns.length === 1 ? 'Notiz' : ns.length + ' Notizen'} von ${name} anzeigen`} onClick={(e) => { e.stopPropagation(); setDlg({ t: 'notes', k }); }}>
@@ -2212,13 +2213,13 @@ export function Calendar({ area }: { area: Area }) {
     if (absenceTeams(ctx).length) actions.push({ id: 'add-absence', label: 'Abwesenheit', icon: 'travel', desc: 'Urlaub, Krankenstand & Co. eintragen', run: () => setDlg({ t: 'absence' }) });
     if (features.rotationDuty !== false && canManageAny && manageableTeams(ctx, 'Dienstplan').some((t) => data.shiftTypes.some((s) => s.team === t.name)))
       actions.push({ id: 'duty-rotation', label: 'Rotation automatisch planen', icon: 'spark', desc: 'Dienste im Wechsel automatisch verteilen', run: () => setDlg({ t: 'rotDuty' }) });
-    if (canManageAny) actions.push({ id: 'week-templates', label: 'Wochenvorlagen', icon: 'copy', desc: 'Musterwoche speichern & auf andere Wochen anwenden', run: () => setDlg({ t: 'templates' }) });
+    if (canManageAny && featureOn(data.settings, 'templates')) actions.push({ id: 'week-templates', label: 'Wochenvorlagen', icon: 'copy', desc: 'Musterwoche speichern & auf andere Wochen anwenden', run: () => setDlg({ t: 'templates' }) });
     actions.push({ id: 'member-order', label: 'Reihenfolge der Mitarbeiter', icon: 'users', desc: 'Selbst festlegen, in welcher Reihenfolge die Dienste angezeigt werden', run: () => setDlg({ t: 'order' }) });
     if (canAdd) actions.push({ id: 'add', label: 'Eintrag erstellen', icon: 'plus', desc: 'Neuen Dienst einteilen', primary: true, run: () => setDlg({ t: 'duty', preset: { date: isoDate(new Date()) } }) });
   } else {
     if (features.rotationStandby !== false && canManageAny && data.standbyTimes.length)
       actions.push({ id: 'auto-rotation', label: 'Rotation automatisch planen', icon: 'spark', desc: 'Bereitschaften im Wechsel automatisch verteilen', run: () => setDlg({ t: 'rotStandby' }) });
-    if (canManageAny) actions.push({ id: 'week-templates', label: 'Wochenvorlagen', icon: 'copy', desc: 'Musterwoche speichern & auf andere Wochen anwenden', run: () => setDlg({ t: 'templates' }) });
+    if (canManageAny && featureOn(data.settings, 'templates')) actions.push({ id: 'week-templates', label: 'Wochenvorlagen', icon: 'copy', desc: 'Musterwoche speichern & auf andere Wochen anwenden', run: () => setDlg({ t: 'templates' }) });
     actions.push({ id: 'member-order', label: 'Reihenfolge der Mitarbeiter', icon: 'users', desc: 'Selbst festlegen, in welcher Reihenfolge die Bereitschaften angezeigt werden', run: () => setDlg({ t: 'order' }) });
     if (canAdd) actions.push({ id: 'add', label: 'Bereitschaft einteilen', icon: 'plus', desc: 'Neue Bereitschaft einteilen', primary: true, run: () => setDlg({ t: 'duty', preset: { date: isoDate(new Date()) } }) });
   }
@@ -3205,7 +3206,7 @@ function TeamMatrix(props: {
             ))}
           </div>
           {/* Eigene Zeile für Teamnotizen (auch wenn leer – „+ Notiz“ beim Darüberfahren) */}
-          {isDuty && !onlyConflicts && (
+          {isDuty && !onlyConflicts && featureOn(data.settings, 'notes') && (
             <div className="tm-row tm-tn-row">
               <div className="tm-name tm-tn-label">Teamnotiz</div>
               {dates.map((date) => (

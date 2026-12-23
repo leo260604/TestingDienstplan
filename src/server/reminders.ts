@@ -26,6 +26,9 @@ const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 let running = false;
 export async function sendStandbyReminders(): Promise<{ sent: number }> {
   if (running) return { sent: 0 };
+  /* Vom Admin ausgeschaltet? */
+  const feat = await prisma.appSetting.findUnique({ where: { key: 'features' } });
+  if ((feat?.value as Record<string, unknown> | null)?.standbyReminder === false) return { sent: 0 };
   running = true;
   try {
     const now = Date.now();

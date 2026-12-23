@@ -1,4 +1,5 @@
 /* Team- und Eintragsrechte (Teamleitung, Stellvertretung, Selbst-Eintragung, Abwesenheiten …) */
+import { featureOn } from './features';
 import { canEditArea, canViewArea, allowedPages } from './permissions';
 import type { Ctx, Person, PermArea, Team, TeamSettings, Entry } from './types';
 
@@ -9,7 +10,8 @@ export const personById = (c: Ctx, id: string) => c.data.staff.find((p) => p.id 
 
 export const canEdit = (c: Ctx, area: PermArea) => canEditArea(area, c.user.role, c.data.permissions);
 export const canView = (c: Ctx, area: PermArea) => canViewArea(area, c.user.role, c.data.permissions);
-export const pagesFor = (c: Ctx) => allowedPages(c.user.role, c.data.permissions);
+/* Seiten der Rolle – ohne Seiten von Funktionen, die der Admin ausgeschaltet hat */
+export const pagesFor = (c: Ctx) => allowedPages(c.user.role, c.data.permissions).filter((p) => p !== 'Jetzt erreichbar' || featureOn(c.data.settings, 'onCallNow'));
 
 export function teamSettings(t?: Team | null): TeamSettings {
   const v = (t && t.settings && typeof t.settings === 'object' ? t.settings : {}) as Partial<TeamSettings>;
