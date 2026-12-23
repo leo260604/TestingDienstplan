@@ -2746,8 +2746,8 @@ body.dark-mode .btn.danger{color:#f0868f}
 @media (max-width:600px){.cal-abo-admin-row{align-items:flex-start}}
 /* Hell-Modus: Team und Service am Eintrag in voller Deckkraft (Kontrast ≥ 4,5:1) */
 body:not(.dark-mode) .calendar-assignment small,body:not(.dark-mode) .calendar-assignment .ca-svc{opacity:1!important}
-/* Ruhezeit unter 11 h: orange gestrichelter Rahmen (Details im Hover) */
-.calendar-assignment.rest-warn{outline:2px dashed var(--amber)!important;outline-offset:-1px}
+/* Wunsch-frei: Eintrag an einem Wunsch-frei-Tag orange gestrichelt umrandet (Details im Hover) */
+.calendar-assignment.wish-warn{outline:2px dashed var(--amber)!important;outline-offset:-1px}
 /* Wunsch-frei (Einstellungen) */
 .wf-lead{margin:0 0 16px;max-width:66ch;font-size:calc((13px) * var(--fs,1));line-height:1.5}
 .wf-form{display:grid;grid-template-columns:170px 170px minmax(0,1fr) auto;gap:12px;align-items:end;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}

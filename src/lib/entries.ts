@@ -145,44 +145,6 @@ export function computeConflicts(list: Entry[]): Set<string> {
   return ids;
 }
 
-/** Ruhezeit (AZG § 12: mind. 11 Stunden zwischen zwei Diensten). Liefert je betroffenem Dienst einen Hinweis. */
-export const REST_MIN_HOURS = 11;
-export function computeRestIssues(list: Entry[], minHours = REST_MIN_HOURS): Map<string, string> {
-  const out = new Map<string, string>();
-  const by: Record<string, { a: Entry; s: number; e: number }[]> = {};
-  list.forEach((a) => {
-    if (a.kind !== 'Dienstplan' || a.isAbsence || !a.start || !a.end) return;
-    const d = Date.UTC(+a.date.slice(0, 4), +a.date.slice(5, 7) - 1, +a.date.slice(8, 10)) / 60000;
-    const [s, e] = timeSpan(a);
-    (by[a.employee] ||= []).push({ a, s: d + s, e: d + e });
-  });
-  const h = (min: number) => {
-    const v = Math.max(0, min) / 60;
-    return (Math.round(v * 10) / 10).toLocaleString('de-AT');
-  };
-  const dm = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`;
-  const add = (id: string, msg: string) => out.set(id, out.has(id) ? `${out.get(id)} · ${msg}` : msg);
-  Object.values(by).forEach((items) => {
-    items.sort((x, y) => x.s - y.s);
-    for (let i = 1; i < items.length; i++) {
-      const prev = items[i - 1],
-        cur = items[i];
-      const gap = cur.s - prev.e;
-      if (gap >= minHours * 60) continue;
-      if (gap < 0 && cur.a.date === prev.a.date) continue; // gleiche Tages-Überschneidung zeigt der Konflikt
-      /* Klar benennen, zwischen welchen beiden Diensten die Ruhezeit zu kurz ist */
-      if (gap < 0) {
-        add(prev.a.id, `Überschneidung mit ${cur.a.shift} am ${dm(cur.a.date)} (ab ${cur.a.start})`);
-        add(cur.a.id, `Überschneidung mit ${prev.a.shift} am ${dm(prev.a.date)} (bis ${prev.a.end})`);
-      } else {
-        add(prev.a.id, `Nur ${h(gap)} h Ruhezeit bis ${cur.a.shift} am ${dm(cur.a.date)} um ${cur.a.start} (mind. ${minHours} h)`);
-        add(cur.a.id, `Nur ${h(gap)} h Ruhezeit nach ${prev.a.shift} am ${dm(prev.a.date)} bis ${prev.a.end} (mind. ${minHours} h)`);
-      }
-    }
-  });
-  return out;
-}
-
 /* ---------- Bereitschaftszeiten ---------- */
 
 export const standbyTimeAllTeams = (t?: StandbyTime) => !Array.isArray(t?.teamIds);
