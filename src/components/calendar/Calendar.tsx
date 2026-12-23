@@ -826,6 +826,30 @@ export function Calendar({ area }: { area: Area }) {
           const svc = svcOf(a);
           return `${a.employee} · ${a.isAbsence ? 'Abwesenheit: ' : ''}${a.shift}${svc ? ' · Service: ' + svc : ''}${time ? ' · ' + time : ''}${w ? ' · ' + w.shift : ''}${multiTeam ? ' · ' + a.team : ''}${a.note ? ' · ' + a.note : ''}${(a as Entry).approval === 'pending' ? ' · Warten auf Freigabe / Bestätigung' : (a as Entry).approval === 'approved' ? ' · ' + ((a as Entry).approvalNote || 'Bestätigt') : ''}${c ? ' · Konflikt' : ''}`;
         })()}
+        data-tip-card={(() => {
+          /* Strukturierter Hinweis beim Darüberfahren: Kopf mit Person + Dienst, darunter Zeilen mit Symbol */
+          const w = a.kind !== 'Arbeitsort' && !a.isAbsence ? wp.wpFor(a as Entry) : null;
+          const svc = svcOf(a);
+          const time = a.start && a.end ? `${tRange(a as Entry)} Uhr` : isVariableStandby(a as Entry) ? 'variabel' : '';
+          const rows: [string, string, string][] = [];
+          if (svc) rows.push(['build', 'Service', svc]);
+          if (time) rows.push(['clock', 'Zeit', time]);
+          rows.push(['users', 'Team', a.team]);
+          if (w) rows.push([w.shift === 'Homeoffice' ? 'home' : 'work', 'Arbeitsort', w.shift]);
+          if (a.kind === 'Arbeitsort') rows.push([a.shift === 'Homeoffice' ? 'home' : 'work', 'Arbeitsort', a.shift]);
+          if (a.note) rows.push(['chat', 'Bemerkung', a.note]);
+          const flags: [string, string][] = [];
+          if ((a as Entry).approval === 'pending') flags.push(['warn', 'Warten auf Freigabe']);
+          else if ((a as Entry).approval === 'approved') flags.push(['ok', (a as Entry).approvalNote || 'Bestätigt']);
+          if (c) flags.push(['bad', 'Konflikt']);
+          return JSON.stringify({
+            t: a.employee,
+            s: a.kind === 'Arbeitsort' ? 'Arbeitsort' : `${a.isAbsence ? 'Abwesenheit: ' : a.kind === 'Bereitschaft' ? 'Bereitschaft · ' : ''}${a.shift}`,
+            c: colorOf(a as Entry),
+            r: rows,
+            f: flags,
+          });
+        })()}
         style={shiftVars(a)}
         draggable={drag}
         onDragStart={(e) => {
@@ -845,6 +869,12 @@ export function Calendar({ area }: { area: Area }) {
         <b className="ca-emp">
           <span>{a.employee}</span>
         </b>
+        {a.kind === 'Bereitschaft' && svcOf(a) && (
+          <span className="ca-svc">
+            <Icon name="build" />
+            <span>{svcOf(a)}</span>
+          </span>
+        )}
         {a.kind === 'Arbeitsort' ? (
           /* Nur Arbeitsort (kein Dienst): gleich wie beim Dienst – Symbol neben dem Namen */
           <span className={`ca-wp ${a.shift === 'Homeoffice' ? 'is-home' : 'is-office'}`} aria-label={`Arbeitsort: ${a.shift}`}>
@@ -3359,19 +3389,31 @@ function StandbyContact({ id, onClose }: { id: string; onClose: () => void }) {
 }
 
 
-/* Sofort erscheinende Beschriftung für Elemente mit data-tip (fixiert, wird nicht von Zellen abgeschnitten) */
+/* Sofort erscheinende Beschriftung für Elemente mit data-tip (fixiert, wird nicht von Zellen abgeschnitten).
+   Einträge liefern zusätzlich data-tip-card (JSON) → aufgeräumte Karte mit Kopf und Zeilen. */
+type TipCard = { t: string; s: string; c: string; r: [string, string, string][]; f: [string, string][] };
 function HoverTip() {
-  const [tip, setTip] = useState<{ text: string; x: number; y: number; below: boolean } | null>(null);
+  const [tip, setTip] = useState<{ text: string; card: TipCard | null; x: number; top: number; bottom: number } | null>(null);
   useEffect(() => {
     const over = (e: MouseEvent) => {
       const tg = e.target as HTMLElement | null;
       // Notiz-Symbol (eigene Vorschau) und ⋯-Menü ohne Beschriftung der Karte
       if (tg?.closest?.('[data-notes-open],.duty-actions')) return setTip(null);
-      const el = tg?.closest?.('[data-tip]') as HTMLElement | null;
+      const el = tg?.closest?.('[data-tip],[data-tip-card]') as HTMLElement | null;
       if (!el) return setTip(null);
-      const r = el.getBoundingClientRect();
-      const below = r.top < 44;
-      setTip({ text: el.dataset.tip || '', x: Math.min(Math.max(r.left + r.width / 2, 90), window.innerWidth - 90), y: below ? r.bottom + 6 : r.top - 6, below });
+      /* Ein eigenes data-tip (z. B. Bereitschafts-Kürzel) innerhalb der Karte hat Vorrang */
+      const own = tg?.closest?.('[data-tip]') as HTMLElement | null;
+      let card: TipCard | null = null;
+      if (el.dataset.tipCard && (!own || own === el)) {
+        try {
+          card = JSON.parse(el.dataset.tipCard);
+        } catch {
+          card = null;
+        }
+      }
+      const src = card ? el : own || el;
+      const r = src.getBoundingClientRect();
+      setTip((prev) => (prev && prev.text === (src.dataset.tip || '') && prev.top === r.top && prev.x === r.left + r.width / 2 ? prev : { text: src.dataset.tip || '', card, x: r.left + r.width / 2, top: r.top, bottom: r.bottom }));
     };
     const hide = () => setTip(null);
     document.addEventListener('mouseover', over);
@@ -3383,18 +3425,58 @@ function HoverTip() {
       document.removeEventListener('pointerdown', hide);
     };
   }, []);
-  /* Ganze Beschriftung zeigen: nach dem Messen so verschieben, dass sie vollständig im Fenster bleibt */
+  /* Nach dem Messen: über dem Element, sonst darunter; seitlich immer ganz im Fenster */
   const ref = useRef<HTMLDivElement>(null);
-  const [x, setX] = useState<number | null>(null);
+  const [pos, setPos] = useState<{ left: number; top: number; below: boolean } | null>(null);
   useLayoutEffect(() => {
-    if (!tip || !ref.current) return setX(null);
-    const w = ref.current.offsetWidth;
-    const pad = 8;
-    setX(Math.min(Math.max(tip.x, w / 2 + pad), window.innerWidth - w / 2 - pad));
+    if (!tip || !ref.current) return setPos(null);
+    const w = ref.current.offsetWidth,
+      h = ref.current.offsetHeight,
+      pad = 8,
+      gap = 8;
+    const below = tip.top - h - gap < pad;
+    const top = below ? Math.min(tip.bottom + gap, window.innerHeight - h - pad) : tip.top - h - gap;
+    setPos({ left: Math.min(Math.max(tip.x - w / 2, pad), window.innerWidth - w - pad), top, below });
   }, [tip]);
-  if (!tip || !tip.text) return null;
+  if (!tip || (!tip.text && !tip.card)) return null;
+  const style = { left: pos?.left ?? -9999, top: pos?.top ?? -9999, transform: 'none' } as CSSProperties;
+  if (tip.card) {
+    const k = tip.card;
+    return (
+      <div ref={ref} className={`dp-hover-card${pos?.below ? ' below' : ''}`} role="tooltip" style={{ ...style, ['--tc' as string]: k.c }}>
+        <div className="hc-head">
+          <i className="hc-bar" />
+          <span className="hc-av">{k.t.split(/\s+/).map((x) => x[0]).join('').slice(0, 2).toUpperCase()}</span>
+          <span className="hc-title">
+            <b>{k.t}</b>
+            <small>{k.s}</small>
+          </span>
+        </div>
+        {k.r.length > 0 && (
+          <div className="hc-rows">
+            {k.r.map(([ic, label, val]) => (
+              <div className={`hc-row${label === 'Service' ? ' is-svc' : ''}`} key={label + val}>
+                <Icon name={ic} />
+                <span className="hc-l">{label}</span>
+                <span className="hc-v">{val}</span>
+              </div>
+            ))}
+          </div>
+        )}
+        {k.f.length > 0 && (
+          <div className="hc-flags">
+            {k.f.map(([kind, t]) => (
+              <span key={t} className={`hc-flag ${kind}`}>
+                {t}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
   return (
-    <div ref={ref} className={`dp-hover-tip ${tip.below ? 'below' : ''}`} role="tooltip" style={{ left: x ?? tip.x, top: tip.y }}>
+    <div ref={ref} className="dp-hover-tip" role="tooltip" style={style}>
       {tip.text}
     </div>
   );
