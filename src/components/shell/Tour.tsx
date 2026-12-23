@@ -1,5 +1,5 @@
 'use client';
-/* Einführungs-Tour: beim ersten Login (oder über „Mein Konto → Einführung starten“) die wichtigsten Stellen zeigen */
+/* Einführungs-Tour: Pflicht beim ersten Einstieg – erst nach „Fertig“ geht es weiter */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useApp } from '../AppProvider';
 import { Icon } from '../ui';
@@ -13,7 +13,7 @@ interface Step {
 }
 
 const STEPS: Step[] = [
-  { sel: [], icon: 'logo', title: 'Willkommen bei DienstPlan Pro', text: 'In einer Minute zeigen wir dir die wichtigsten Stellen. Du kannst die Tour jederzeit beenden und später unter „Mein Konto“ wieder starten.' },
+  { sel: [], icon: 'logo', title: 'Willkommen bei DienstPlan Pro', text: 'Bevor es losgeht, zeigen wir dir in einer Minute die wichtigsten Stellen. Klicke dich mit „Weiter“ durch – danach kannst du direkt loslegen.' },
   { sel: ['#main-nav [data-page="Dashboard"]', '.bottom-nav [data-page="Dashboard"]'], icon: 'grid', title: 'Dashboard', text: 'Deine nächsten Dienste und Bereitschaften, wer heute im Dienst ist und offene Punkte – alles auf einen Blick. Über „Dashboard anpassen“ ordnest du die Bereiche selbst an.' },
   { sel: ['#main-nav [data-page="Dienstplan"]', '.bottom-nav [data-page="Dienstplan"]'], icon: 'cal', title: 'Dienstplan', text: 'Tag, Woche, Monat oder Team-Ansicht. Ein Rechtsklick auf einen Tag zeigt alle Aktionen – z. B. Dienst eintragen, kopieren oder Urlaub eintragen.' },
   { sel: ['#main-nav [data-page="Bereitschaft"]', '.bottom-nav [data-page="Bereitschaft"]'], icon: 'moon', title: 'Bereitschaft', text: 'Alle eingetragenen Bereitschaften. Ein Klick auf einen Eintrag zeigt Nummer, Service und Teams-Anruf.' },
@@ -82,7 +82,8 @@ export function Tour({ onClose }: { onClose: () => void }) {
   }, [i]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      /* Pflicht-Tour: kein Schließen mit Esc – nur Weiter/Zurück */
+      if (e.key === 'Escape') e.preventDefault();
       else if (e.key === 'ArrowRight') setI((x) => Math.min(steps.length - 1, x + 1));
       else if (e.key === 'ArrowLeft') setI((x) => Math.max(0, x - 1));
     };
@@ -107,9 +108,6 @@ export function Tour({ onClose }: { onClose: () => void }) {
           <small className="tour-n">
             Schritt {i + 1} von {steps.length}
           </small>
-          <button type="button" className="icon-btn" aria-label="Tour beenden" onClick={onClose}>
-            ×
-          </button>
         </div>
         <h2 id="tour-title">{i === 0 ? `Hallo ${first}! ${step.title}` : step.title}</h2>
         <p>{step.text}</p>
@@ -120,9 +118,7 @@ export function Tour({ onClose }: { onClose: () => void }) {
         </div>
         <div className="tour-actions">
           {i === 0 ? (
-            <button type="button" className="btn ghost" onClick={onClose}>
-              Überspringen
-            </button>
+            <span />
           ) : (
             <button type="button" className="btn ghost" onClick={() => setI(i - 1)}>
               Zurück

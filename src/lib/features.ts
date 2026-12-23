@@ -12,7 +12,7 @@ export const FEATURES = [
   { key: 'standbyReminder', group: 'Bereitschaft', icon: 'bell', title: 'Erinnerung vor der Bereitschaft', sub: 'Automatische Erinnerung vor Beginn der eigenen Bereitschaft (Glocke, Push, E-Mail/Teams).' },
   { key: 'birthdays', group: 'Oberfläche', icon: 'star', title: 'Geburtstage', sub: 'Eigenen Geburtstag eintragen; Anzeige im Kalender für Kolleg:innen der eigenen Teams.' },
   { key: 'undoHistory', group: 'Oberfläche', icon: 'undo', title: 'Verlauf (Rückgängig / Wiederherstellen)', sub: 'Symbol oben rechts mit den letzten Änderungen. Strg Z funktioniert weiterhin.' },
-  { key: 'tour', group: 'Oberfläche', icon: 'spark', title: 'Einführungs-Tour', sub: 'Kurze Tour beim ersten Öffnen und unter „Mein Konto → Einführung“.' },
+  { key: 'tour', group: 'Oberfläche', icon: 'spark', title: 'Einführungs-Tour', sub: 'Pflicht-Tour beim ersten Einstieg: jede Person klickt sich einmal durch die wichtigsten Stellen.' },
 ] as const;
 
 export type FeatureKey = (typeof FEATURES)[number]['key'];

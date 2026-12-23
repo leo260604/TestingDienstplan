@@ -141,13 +141,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [focus, setFocus] = useState(false);
   const focusInit = useRef(false);
   const [search, setSearch] = useState(false);
-  /* Einführungs-Tour: beim allerersten Öffnen automatisch, sonst über „Mein Konto → Einführung starten“ */
+  /* Einführungs-Tour: Pflicht beim ersten Einstieg (jede Person einmal, bis „Fertig“) */
   const [tour, setTour] = useState(false);
   useEffect(() => {
     const start = () => setTour(true);
     window.addEventListener('dp-tour', start);
     let t: ReturnType<typeof setTimeout> | undefined;
-    if (!prefs.tourDone && !prefs.seenVersion && featureOn(ctx.data.settings, 'tour')) t = setTimeout(() => !document.querySelector('.modal-backdrop') && setTour(true), 1200);
+    if (!prefs.tourDone && featureOn(ctx.data.settings, 'tour')) t = setTimeout(() => setTour(true), 900);
     return () => {
       window.removeEventListener('dp-tour', start);
       clearTimeout(t);
@@ -802,19 +802,6 @@ function AccountMenu({ place }: { place: 'side' | 'top' }) {
               <Icon name="gear" />
               Einstellungen
             </Link>
-            {featureOn(data.settings, 'tour') && (
-              <button
-                type="button"
-                className="btn ghost"
-                onClick={() => {
-                  setOpen(false);
-                  window.dispatchEvent(new Event('dp-tour'));
-                }}
-              >
-                <Icon name="spark" />
-                Einführung
-              </button>
-            )}
             <button type="button" className="btn" onClick={async () => {
                 await forgetDevice();
                 void logout();
