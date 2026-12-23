@@ -160,6 +160,8 @@ export function computeRestIssues(list: Entry[], minHours = REST_MIN_HOURS): Map
     const v = Math.max(0, min) / 60;
     return (Math.round(v * 10) / 10).toLocaleString('de-AT');
   };
+  const dm = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`;
+  const add = (id: string, msg: string) => out.set(id, out.has(id) ? `${out.get(id)} · ${msg}` : msg);
   Object.values(by).forEach((items) => {
     items.sort((x, y) => x.s - y.s);
     for (let i = 1; i < items.length; i++) {
@@ -168,9 +170,14 @@ export function computeRestIssues(list: Entry[], minHours = REST_MIN_HOURS): Map
       const gap = cur.s - prev.e;
       if (gap >= minHours * 60) continue;
       if (gap < 0 && cur.a.date === prev.a.date) continue; // gleiche Tages-Überschneidung zeigt der Konflikt
-      const msg = gap < 0 ? 'Dienste überschneiden sich' : `Nur ${h(gap)} h Ruhezeit (mind. ${minHours} h)`;
-      if (!out.has(prev.a.id)) out.set(prev.a.id, msg + ' bis zum nächsten Dienst');
-      out.set(cur.a.id, msg + ' nach dem vorherigen Dienst');
+      /* Klar benennen, zwischen welchen beiden Diensten die Ruhezeit zu kurz ist */
+      if (gap < 0) {
+        add(prev.a.id, `Überschneidung mit ${cur.a.shift} am ${dm(cur.a.date)} (ab ${cur.a.start})`);
+        add(cur.a.id, `Überschneidung mit ${prev.a.shift} am ${dm(prev.a.date)} (bis ${prev.a.end})`);
+      } else {
+        add(prev.a.id, `Nur ${h(gap)} h Ruhezeit bis ${cur.a.shift} am ${dm(cur.a.date)} um ${cur.a.start} (mind. ${minHours} h)`);
+        add(cur.a.id, `Nur ${h(gap)} h Ruhezeit nach ${prev.a.shift} am ${dm(prev.a.date)} bis ${prev.a.end} (mind. ${minHours} h)`);
+      }
     }
   });
   return out;
